@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BrainZoom</title>
+  <meta name="description" content="Explorador 3D com zoom contínuo do cérebro humano: da superfície real obtida por ressonância magnética, passando por um corte histológico com coloração de Nissl, pelas camadas e colunas do córtex e pelos neurônios, até a sinapse em detalhe molecular.">
+  <meta name="theme-color" content="#05070c">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="BrainZoom — do cérebro inteiro à sinapse">
+  <meta property="og:description" content="Zoom contínuo por 7 ordens de grandeza: do cérebro humano real (~15 cm) até a sinapse (~20 nm).">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": {
+        "three": "./vendor/three/three.module.js" } }
+  </script>
+  <script>
+    // Mostra no lugar do "Carregando…" o que impediu o aplicativo de começar: navegador sem
+    // WebGL, arquivo que não carregou ou erro de script. A primeira mensagem vale; depois que o
+    // aplicativo está pronto (window.appReady), os erros não mexem mais na tela.
+    window.showLoadError = function (msg) {
+      if (window.appReady || window.loadErrorShown) return;
+      window.loadErrorShown = true;
+      var box = document.getElementById('loading');
+      if (!box) return;
+      if (location.protocol === 'file:')
+        msg = 'Esta página precisa ser aberta por um servidor HTTP, não direto do disco. Use iniciar.bat (Windows), iniciar.command (macOS) ou iniciar.sh (Linux).';
+      var text = document.getElementById('loadText');
+      if (!text) { box.textContent = ''; text = box.appendChild(document.createElement('div')); }
+      text.textContent = msg;
+      var again = document.createElement('button');
+      again.className = 'reload'; again.textContent = 'Recarregar';
+      again.onclick = function () { location.reload(); };
+      text.appendChild(document.createElement('br'));
+      text.appendChild(again);
+      box.classList.add('error');
+    };
+    window.addEventListener('error', function (e) {
+      showLoadError('Não foi possível iniciar o aplicativo' + (e.message ? ' (' + e.message + ')' : '') + '. Recarregue a página; se o erro continuar, tente um Chrome, Edge, Firefox ou Safari atualizado.');
+    });
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e.reason;
+      showLoadError('Não foi possível iniciar o aplicativo' + (r && r.message ? ' (' + r.message + ')' : '') + '. Recarregue a página; se o erro continuar, tente um Chrome, Edge, Firefox ou Safari atualizado.');
+    });
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="labels"></div>
+  <div id="tooltip" hidden></div>
+
+  <header id="top">
+    <div class="brand"><span class="logo"></span>BrainZoom<small>do cérebro inteiro à sinapse</small></div>
+    <input id="search" list="structList" placeholder="Buscar estrutura (ex.: hipocampo, giro pré-central)…" autocomplete="off">
+    <datalist id="structList"></datalist>
+    <button class="btn" id="srcBtn" title="Origem dos dados e bibliografia">Dados e fontes</button>
+    <button class="btn" id="homeBtn" title="Voltar ao cérebro inteiro">⌂</button>
+    <button class="btn accent" id="tourBtn">▶ Viagem guiada</button>
+  </header>
+
+  <nav id="levels" aria-label="Níveis de escala"></nav>
+
+  <aside id="panel"></aside>
+
+  <section id="brainCtl">
+    <div class="grp"><span class="gl">Cor</span>
+      <label><input type="radio" name="color" value="natural" checked> Natural</label>
+      <label><input type="radio" name="color" value="regions"> Regiões</label>
+      <label><input type="radio" name="color" value="lobes"> Lobos</label>
+    </div>
+    <div class="grp"><span class="gl">Córtex</span><input type="range" id="opacity" min="0" max="1" step="0.01" value="1"></div>
+    <div class="grp"><span class="gl">Mostrar</span>
+      <label><input type="checkbox" id="lh" checked> Hem. esq.</label>
+      <label><input type="checkbox" id="rh" checked> Hem. dir.</label>
+      <label><input type="checkbox" id="sub" checked> Subcortical</label>
+    </div>
+    <div class="grp"><span class="gl">Corte</span>
+      <select id="clipAxis"><option value="none">nenhum</option><option value="sag">sagital</option><option value="cor">coronal</option><option value="axi">axial</option></select>
+      <input type="range" id="clipPos" min="-1" max="1" step="0.005" value="0" disabled>
+    </div>
+  </section>
+
+  <div id="hud">
+    <div id="levelName"></div>
+    <div class="bar"><div id="barLine"></div><span id="barText"></span></div>
+    <div id="fov"></div>
+  </div>
+  <div id="zoomTrack"><div id="zoomFill"></div></div>
+  <div id="hint" class="hidden">Substância branca: aqui só há axônios e glia, sem sinapses. Volte e mergulhe no córtex ou em um núcleo.</div>
+
+  <div id="sources" hidden role="dialog" aria-modal="true" aria-labelledby="sourcesTitle">
+    <div class="sbox">
+      <button class="sclose" title="Fechar (Esc)" aria-label="Fechar">×</button>
+      <h2 id="sourcesTitle">Dados e fontes · BrainZoom</h2>
+      <h3>Origem dos dados</h3>
+      <table><thead><tr><th>Dado</th><th>Origem</th><th>Como entrou no projeto</th><th>Onde é usado</th></tr></thead><tbody>
+      <tr><td>Malhas 3D: superfície pial com 68 regiões corticais e 32 estruturas subcorticais (~506 mil vértices, ~890 mil triângulos)</td><td><i>Brain for Blender</i>, Anderson M. Winkler (brainder.org): arquivos <code>pial_DK_obj.tar.bz2</code> e <code>subcortical_obj.tar.bz2</code>. Um único cérebro real, com média de 12 aquisições de ressonância processadas no FreeSurfer</td><td><code>tools/convert-meshes.ps1</code> converte os OBJ em binário compacto, sem editar a geometria → <code>data/brain.bin</code> e <code>data/brain.json</code></td><td>Cérebro inteiro, regiões, cortes, corte histológico</td></tr>
+      <tr><td>Divisão do córtex em 34 regiões por hemisfério</td><td>Atlas Desikan-Killiany, aplicado pelo FreeSurfer (já vem nas malhas)</td><td>Nomes das malhas</td><td>Regiões, cores, busca</td></tr>
+      <tr><td>Estruturas subcorticais (tálamo, núcleos da base, hipocampo, amígdala, cerebelo, tronco, ventrículos, corpo caloso)</td><td>Segmentação automática do FreeSurfer (<code>aseg</code>), já nas malhas</td><td>Nomes das malhas</td><td>Estruturas internas, busca</td></tr>
+      <tr><td>Nomes em português, lobos, áreas de Brodmann, descrições e funções</td><td>Escritos para este projeto a partir de conhecimento geral de neuroanatomia. A correspondência entre as regiões Desikan-Killiany e as áreas de Brodmann é aproximada</td><td><code>src/regions.js</code></td><td>Painel de informações, busca</td></tr>
+      <tr><td>Corte histológico com coloração de Nissl</td><td>Gerado na GPU por um shader procedural a partir das malhas. Não são imagens de lâminas reais. O estilo visual se inspira no brainmaps.org, mas nenhum dado de lá foi usado</td><td><code>src/section.js</code>, <code>src/section-worker.js</code></td><td>Nível do corte histológico</td></tr>
+      <tr><td>Camadas, minicolunas, neurônios, espinhos dendríticos e sinapse</td><td><b>Modelos procedurais.</b> Os valores (espessura das camadas, minicolunas de ~35 µm, ~1 espinho/µm, espinho de ~1 µm, vesícula de ~40 nm, fenda de ~20 nm, componentes moleculares e etapas da transmissão) seguem valores típicos da neuro-histologia, escritos a partir de conhecimento geral. Nenhum tecido específico foi reconstruído e nenhuma fonte foi consultada valor a valor durante a criação</td><td><code>src/micro.js</code>, <code>src/morph.js</code>, <code>src/synapse.js</code>, <code>src/cellshape.js</code></td><td>Níveis micro e nano</td></tr>
+      </tbody></table>
+      <p><b>Software:</b> Three.js r160 (MIT), incluído em <code>vendor/three/</code>.</p>
+      <h3>Bibliografia</h3>
+      <h4>Fontes dos dados</h4>
+      <ul><li>Winkler, A. M. <i>Brain for Blender</i>. brainder.org. <a href="https://brainder.org/research/brain-for-blender/" target="_blank" rel="noopener">https://brainder.org/research/brain-for-blender/</a> (licença CC BY-SA 3.0; aviso em <code>data/LICENSE-meshes.txt</code>).</li><li>Fischl, B. FreeSurfer. <i>NeuroImage</i>, 62(2), 774–781, 2012.</li><li>Desikan, R. S.; Ségonne, F.; Fischl, B. et al. An automated labeling system for subdividing the human cerebral cortex on MRI scans into gyral based regions of interest. <i>NeuroImage</i>, 31(3), 968–980, 2006.</li><li>Fischl, B.; Salat, D. H.; Busa, E. et al. Whole brain segmentation: automated labeling of neuroanatomical structures in the human brain. <i>Neuron</i>, 33(3), 341–355, 2002.</li><li>Brodmann, K. <i>Vergleichende Lokalisationslehre der Grosshirnrinde</i>. Leipzig: J. A. Barth, 1909.</li></ul>
+      <h4>Para conferir os modelos procedurais</h4>
+      <p>Estas obras não foram consultadas durante a criação. São referências clássicas onde os valores dos modelos micro e nano podem ser conferidos:</p>
+      <ul><li>Kandel, E. R.; Koester, J. D.; Mack, S. H.; Siegelbaum, S. A. (orgs.). <i>Principles of Neural Science</i>. 6. ed. McGraw-Hill, 2021.</li><li>Peters, A.; Palay, S. L.; Webster, H. deF. <i>The Fine Structure of the Nervous System</i>. 3. ed. Oxford University Press, 1991.</li><li>Mountcastle, V. B. The columnar organization of the neocortex. <i>Brain</i>, 120(4), 701–722, 1997.</li><li>Harris, K. M.; Kater, S. B. Dendritic spines: cellular specializations imparting both stability and flexibility to synaptic function. <i>Annual Review of Neuroscience</i>, 17, 341–371, 1994.</li><li>Südhof, T. C. Neurotransmitter release: the last millisecond in the life of a synaptic vesicle. <i>Neuron</i>, 80(3), 675–690, 2013.</li></ul>
+      <h4>Inspiração visual</h4>
+      <ul><li>brainmaps.org: atlas de lâminas histológicas de alta resolução. Só o estilo de navegação serviu de inspiração; nenhum dado foi usado.</li></ul>
+    </div>
+  </div><!-- /sources -->
+
+  <footer id="credits">
+    <div>Malhas: <a href="https://brainder.org/research/brain-for-blender/" target="_blank" rel="noopener">Brain for Blender</a> — A. M. Winkler, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a> (convertidas para binário, geometria sem edição)</div>
+    <div>Microcircuitos e sinapse: modelos procedurais baseados em dados histológicos</div>
+    <div>Código: <a href="LICENSE.txt" target="_blank" rel="noopener">licença MIT</a></div>
+    <div class="author">Desenvolvido por <a href="https://github.com/userhardt" target="_blank" rel="noopener">Daniel Hardt Lima</a> • Coautoria: Claude Opus 5.5</div>
+  </footer>
+
+  <div id="loading"><div class="lbox"><div class="logo big"></div><div id="loadText">Carregando o cérebro…</div><div class="lbar"><div id="loadBar"></div></div></div></div>
+
+  <script type="module" src="src/main.js" onerror="showLoadError('Não foi possível carregar os scripts do aplicativo. Verifique a conexão e recarregue a página.')"></script>
+  <script id="sourcesJs">
+    (() => {
+      const box = document.getElementById('sources');
+      const open = () => { box.hidden = false; box.querySelector('.sbox').scrollTop = 0; };
+      const close = () => { box.hidden = true; };
+      document.getElementById('srcBtn').addEventListener('click', open);
+      box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('.sclose')) close(); });
+      // com o painel aberto, as teclas não chegam ao aplicativo
+      window.addEventListener('keydown', (e) => {
+        if (box.hidden) return;
+        if (e.key === 'Escape') close();
+        e.stopImmediatePropagation();
+      }, true);
+    })();
+  </script>
+</body>
+</html>
