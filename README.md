@@ -5,6 +5,8 @@ ordens de grandeza. A visita começa na superfície real de um cérebro humano, 
 ressonância magnética, atravessa um corte histológico com coloração de Nissl, entra nas camadas e
 colunas do córtex e chega aos neurônios, aos espinhos dendríticos e à sinapse em detalhe molecular.
 
+**Abrir no navegador:** <https://userhardt.github.io/BrainZoom/>
+
 ## Como executar
 
 Não precisa instalar nada. No Windows, basta dar dois cliques em:
