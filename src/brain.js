@@ -9,6 +9,40 @@ const NATURAL = {
   vent: [0.45, 0.65, 0.95], cbl: [0.84, 0.66, 0.60], stem: [0.88, 0.82, 0.76],
 };
 
+// Download the gzip-packed meshes and decompress them in the browser, reporting progress (0..1).
+// A server that sends the file with Content-Encoding: gzip has the browser decompress it already:
+// the first bytes tell which case it is (gzip starts with 1f 8b).
+async function readPacked(res, manifest, progress) {
+  if (!res.body) throw new Error('este navegador não lê downloads em partes; atualize-o');
+  const reader = res.body.getReader();
+  const first = await reader.read();
+  const gz = !first.done && first.value[0] === 0x1f && first.value[1] === 0x8b;
+  const total = gz ? manifest.bytes : manifest.rawBytes;
+  let got = 0;
+  const count = (chunk) => { got += chunk.length; progress(Math.min(1, got / total)); return chunk; };
+  let stream = new ReadableStream({
+    start(c) { if (first.done) c.close(); else c.enqueue(count(first.value)); },
+    async pull(c) { const { done, value } = await reader.read(); if (done) c.close(); else c.enqueue(count(value)); },
+    cancel(why) { return reader.cancel(why); },
+  });
+  if (gz) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('este navegador não descompacta gzip (DecompressionStream); atualize-o');
+    stream = stream.pipeThrough(new DecompressionStream('gzip'));
+  }
+  const out = new Uint8Array(manifest.rawBytes);
+  const r = stream.getReader();
+  let o = 0;
+  for (;;) {
+    const { done, value } = await r.read();
+    if (done) break;
+    if (o + value.length > out.length) { r.cancel(); throw new Error(`${manifest.file}: maior que o esperado`); }
+    out.set(value, o);
+    o += value.length;
+  }
+  if (o !== out.length) throw new Error(`${manifest.file}: incompleto (${o} de ${out.length} bytes)`);
+  return out;
+}
+
 export class BrainScene {
   constructor() {
     this.unit = 1e-3;
@@ -46,36 +80,38 @@ export class BrainScene {
     };
     const manifest = await (await get('brain.json')).json();
     onProgress?.(0.05);
-    // download the binary in pieces so the bar moves with the bytes (0.05 → 0.85); the size comes
-    // from the index, because Content-Length is missing or compressed on some servers
-    const res = await get('brain.bin');
-    const total = manifest.meshes.reduce((s, mm) => Math.max(s, mm.idxOffset + mm.icount * (mm.wide ? 4 : 2)), 0);
-    let ab;
-    if (res.body && total > 0) {
-      const reader = res.body.getReader();
-      let buf = new Uint8Array(total), got = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (got + value.length > buf.length) { const b2 = new Uint8Array(Math.max(buf.length * 2, got + value.length)); b2.set(buf); buf = b2; }
-        buf.set(value, got);
-        got += value.length;
-        onProgress?.(0.05 + 0.8 * Math.min(1, got / total));
-      }
-      ab = buf.length === got ? buf.buffer : buf.buffer.slice(0, got);
-    } else ab = await res.arrayBuffer();
+    // the bar moves with the bytes downloaded (0.05 → 0.85)
+    const u = await readPacked(await get(manifest.file), manifest, (f) => onProgress?.(0.05 + 0.8 * f));
     onProgress?.(0.85);
     await new Promise(r => setTimeout(r, 0));
     this.source = manifest.source;
 
+    // decode (format in tools/compress-brain.ps1): per mesh, positions then indices, each value
+    // zigzag(v[i] - v[i-1]) as a low-byte plane followed by a high-byte plane
+    let o = 0;
     for (const mm of manifest.meshes) {
-      const raw = new Int16Array(ab, mm.posOffset, mm.vcount * 3);
-      const pos = new Float32Array(mm.vcount * 3);
-      for (let i = 0; i < pos.length; i++) pos[i] = raw[i] * manifest.scale;
-      const idx = mm.wide ? new Uint32Array(ab, mm.idxOffset, mm.icount) : new Uint16Array(ab, mm.idxOffset, mm.icount);
+      const n = mm.vcount, len = n * 3;
+      const pos = new Float32Array(len);
+      for (let c = 0; c < 3; c++) {
+        let v = 0;
+        for (let i = 0; i < n; i++) {
+          const k = o + c * n + i, z = u[k] | (u[k + len] << 8);
+          v += (z >>> 1) ^ -(z & 1);
+          pos[i * 3 + c] = v * manifest.scale;
+        }
+      }
+      o += len * 2;
+      const ni = mm.icount;
+      const idx = mm.wide ? new Uint32Array(ni) : new Uint16Array(ni);
+      for (let i = 0, v = 0; i < ni; i++) {
+        const z = u[o + i] | (u[o + ni + i] << 8);
+        v += (z >>> 1) ^ -(z & 1);
+        idx[i] = v;
+      }
+      o += ni * 2;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      g.setIndex(new THREE.BufferAttribute(idx.slice(), 1));
+      g.setIndex(new THREE.BufferAttribute(idx, 1));
       g.computeVertexNormals();
       g.computeBoundingSphere();
       const info = describeMesh(mm.name);
@@ -87,6 +123,7 @@ export class BrainScene {
       this.ras.add(mesh);
       this.meshes.push(mesh);
     }
+    if (o !== u.length) throw new Error(`${manifest.file}: tamanho inesperado (${u.length} bytes, esperados ${o})`);
     // centre the brain at the origin
     const box = new THREE.Box3().setFromObject(this.root);
     this.root.position.sub(box.getCenter(new V3()));

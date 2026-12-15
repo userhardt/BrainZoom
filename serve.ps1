@@ -7,7 +7,7 @@ $root = $PSScriptRoot
 $rootPrefix = $root.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
 $mime = @{
   '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.css' = 'text/css; charset=utf-8'
-  '.json' = 'application/json'; '.bin' = 'application/octet-stream'; '.png' = 'image/png'; '.svg' = 'image/svg+xml'; '.ico' = 'image/x-icon'; '.txt' = 'text/plain; charset=utf-8'
+  '.json' = 'application/json'; '.bin' = 'application/octet-stream'; '.gz' = 'application/gzip'; '.png' = 'image/png'; '.svg' = 'image/svg+xml'; '.ico' = 'image/x-icon'; '.txt' = 'text/plain; charset=utf-8'
 }
 # Se a porta estiver ocupada, tenta as 19 seguintes.
 $listener = $null

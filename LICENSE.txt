@@ -27,7 +27,7 @@ SOFTWARE.
 Escopo: esta licença MIT cobre só o código e os textos originais deste projeto
 (index.html, folhas de estilo, scripts, ferramentas e README). NÃO cobre:
 
-- data/brain.bin, data/brain.json: obras derivadas das malhas "Brain for
+- data/brain.mesh.gz, data/brain.json: obras derivadas das malhas "Brain for
   Blender" de Anderson M. Winkler, licença CC BY-SA 3.0. Ver
   data/LICENSE-meshes.txt.
 - vendor/three/: Three.js, licença MIT própria (vendor/three/LICENSE).

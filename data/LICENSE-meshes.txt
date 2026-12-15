@@ -1,5 +1,5 @@
-Malhas anatômicas do cérebro (data/brain.bin, data/brain.json)
-==============================================================
+Malhas anatômicas do cérebro (data/brain.mesh.gz, data/brain.json)
+==================================================================
 
 Origem: "Brain for Blender", Anderson M. Winkler
         https://brainder.org/research/brain-for-blender/
@@ -10,9 +10,10 @@ Licença: Creative Commons Atribuição-CompartilhaIgual 3.0 (CC BY-SA 3.0)
          Texto legal completo: https://creativecommons.org/licenses/by-sa/3.0/legalcode
 
 Alterações: as malhas originais (OBJ) foram convertidas para um formato binário
-compacto (Int16) por tools/convert-meshes.ps1. A geometria não foi editada.
+compacto (Int16) por tools/convert-meshes.ps1 e compactadas sem perdas por
+tools/compress-brain.ps1. A geometria não foi editada.
 
-data/brain.bin e data/brain.json são obras derivadas e são distribuídas sob a
+data/brain.mesh.gz e data/brain.json são obras derivadas e são distribuídas sob a
 mesma licença CC BY-SA 3.0. Quem redistribuir esses arquivos, modificados ou não,
 deve manter este aviso, dar o crédito acima e usar a mesma licença.
 

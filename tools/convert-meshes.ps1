@@ -1,10 +1,12 @@
 # Converts the Brain-for-Blender OBJ meshes (A. Winkler, CC BY-SA 3.0) into a compact
-# binary pack (data/brain.bin) plus a manifest (data/brain.json).
-# Usage: powershell -File tools\convert-meshes.ps1 -CortexDir <dir with *.pial.DK.*.obj> -SubDir <dir with subcortical *.obj>
+# binary pack (data/brain.bin) plus a manifest (data/brain.json), then compresses the pack into
+# data/brain.mesh.gz with compress-brain.ps1 (the file the app loads).
+# Usage: powershell -File tools\convert-meshes.ps1 -CortexDir <dir with *.pial.DK.*.obj> -SubDir <dir with subcortical *.obj> [-KeepBin]
 param(
   [Parameter(Mandatory)] [string]$CortexDir,
   [Parameter(Mandatory)] [string]$SubDir,
-  [string]$OutDir = ''
+  [string]$OutDir = '',
+  [switch]$KeepBin
 )
 
 Add-Type -TypeDefinition @'
@@ -72,3 +74,6 @@ Get-ChildItem $SubDir -Filter '*.obj' | Sort-Object Name | ForEach-Object {
 $manifest = [ObjPack]::Pack($files, $names, (Join-Path $OutDir 'brain.bin'))
 [IO.File]::WriteAllText((Join-Path $OutDir 'brain.json'), "{`"scale`":0.01,`"units`":`"mm`",`"source`":`"Brain for Blender - A. M. Winkler (brainder.org), CC BY-SA 3.0`",`"meshes`":$manifest}")
 "Packed $($files.Count) meshes -> $OutDir"
+# the app loads the compressed pack; brain.bin is only the intermediate step (-KeepBin keeps it)
+& (Join-Path $PSScriptRoot 'compress-brain.ps1') -Data $OutDir
+if (-not $KeepBin) { Remove-Item (Join-Path $OutDir 'brain.bin') }

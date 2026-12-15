@@ -35,7 +35,7 @@ powershell -ExecutionPolicy Bypass -File serve.ps1          # abre http://localh
 
 Se a porta 8080 estiver ocupada, o servidor usa a próxima livre (8081, 8082...) e mostra qual escolheu.
 
-Use um navegador com WebGL2 (Chrome, Edge, Firefox ou Safari). O Three.js (r160) está em
+Use um navegador com WebGL2 e descompactação gzip (Chrome ou Edge 80+, Firefox 113+, Safari 16.4+). O Three.js (r160) está em
 `vendor/` e as malhas do cérebro estão em `data/`, então funciona offline. Abrir o `index.html`
 direto do disco (`file://`) não funciona, porque os navegadores bloqueiam módulos ES e `fetch`
 nesse modo.
@@ -66,11 +66,11 @@ Servidor escrito em PowerShell, sem nada para instalar:
 4. **Navegador:** abre a página automaticamente (`-NoBrowser` desliga isso).
 5. **Atendimento:** para cada pedido, converte o caminho da URL num arquivo dentro da pasta do
    projeto (`/` vira `index.html`) e devolve o conteúdo com o tipo certo: `.html`, `.js`, `.css`,
-   `.json`, `.bin`, `.png`, `.svg`, `.ico` e `.txt`. Outros tipos vão como binário genérico.
+   `.json`, `.bin`, `.gz`, `.png`, `.svg`, `.ico` e `.txt`. Outros tipos vão como binário genérico.
    - Pedidos que tentam sair da pasta (`../`) ou apontam para arquivos inexistentes recebem 404.
    - O cabeçalho `Cache-Control: no-cache` faz o navegador sempre buscar a versão atual dos
      arquivos depois de uma edição, sem precisar limpar o cache.
-   - Um erro num pedido (por exemplo, o navegador cancelou o download de `data/brain.bin`) não
+   - Um erro num pedido (por exemplo, o navegador cancelou o download de `data/brain.mesh.gz`) não
      derruba o servidor.
 6. **Parar:** `Ctrl+C` ou fechar a janela do PowerShell.
 
@@ -142,8 +142,8 @@ O tecido mostrado depende de onde você mergulha:
 
 ## Dados: malhas reais do cérebro
 
-`data/brain.bin` guarda a geometria 3D de um cérebro humano real: 100 malhas de triângulos, com
-cerca de 506 mil vértices e 890 mil triângulos (8,4 MB).
+`data/brain.mesh.gz` guarda a geometria 3D de um cérebro humano real: 100 malhas de triângulos, com
+cerca de 506 mil vértices e 890 mil triângulos (3,4 MB compactados; 8,4 MB depois de descompactar).
 
 - **68 malhas do córtex:** a superfície pial dividida nas 34 regiões do atlas Desikan-Killiany, em
   cada hemisfério.
@@ -153,18 +153,26 @@ cerca de 506 mil vértices e 890 mil triângulos (8,4 MB).
 
 O cérebro inteiro mede cerca de 139 × 170 × 124 mm.
 
-**Formato:** um binário sem cabeçalho. Para cada malha, em sequência: as posições dos vértices em
-inteiros de 16 bits (centésimos de milímetro, precisão de 0,01 mm, muito acima da resolução da
-ressonância, de ~1 mm) e os índices dos triângulos em 16 bits. Cada bloco começa num múltiplo de 4
-bytes, para o JavaScript ler direto como `Int16Array`/`Uint16Array`, sem copiar.
-`data/brain.json` é o índice: nome de cada malha (`ctx.lh.precentral`, `sub.Left-Hippocampus`…),
-número de vértices e índices, posição no binário, caixa envolvente em mm, escala e crédito da fonte.
+**Formato:** as posições dos vértices são inteiros em centésimos de milímetro (precisão de
+0,01 mm, muito acima da resolução da ressonância, de ~1 mm). Os índices dos triângulos apontam para
+esses vértices. Dentro do gzip, para cada malha em sequência, vêm primeiro as posições (todos os x,
+depois todos os y, depois todos os z) e depois os índices. Cada valor é guardado como a diferença
+para o anterior, em 16 bits sem sinal (codificação *zigzag*: 0, −1, 1, −2… viram 0, 1, 2, 3…).
+Primeiro vêm todos os bytes baixos do bloco, depois todos os altos. Vértices e índices vizinhos são
+próximos, então as diferenças são pequenas e quase todos os bytes altos são 0. Assim o gzip reduz
+8,4 MB para 3,4 MB; só com gzip, o binário cairia para 5,8 MB. A compressão não perde nada: o
+navegador descompacta o arquivo (`DecompressionStream`) e refaz exatamente os mesmos números.
+`data/brain.json` é o índice: arquivo e formato, tamanhos compactado e descompactado, e, para cada
+malha, o nome (`ctx.lh.precentral`, `sub.Left-Hippocampus`…), o número de vértices e de índices, a
+caixa envolvente em mm, a escala e o crédito da fonte.
 
 **Como é gerado:** `tools/convert-meshes.ps1` lê os arquivos OBJ do *Brain for Blender*, que são
 texto puro. As linhas `v x y z` viram vértices (multiplicados por 100 e arredondados) e as linhas
 `f a b c` viram triângulos. As malhas `*.unknown.obj` (áreas sem região do atlas) são descartadas.
-O conversor é um trecho de C# que o próprio PowerShell compila. A geometria não é editada, só muda
-de formato.
+O conversor é um trecho de C# que o próprio PowerShell compila. Ele grava um binário intermediário
+(`data/brain.bin`) e chama `tools/compress-brain.ps1`, que gera `data/brain.mesh.gz`. Antes de gravar,
+o compressor descompacta o resultado e confere cada valor com o binário. Depois o binário
+intermediário é apagado; a opção `-KeepBin` o mantém. A geometria não é editada, só muda de formato.
 
 Para regenerar `data/`, baixe `pial_DK_obj.tar.bz2` e `subcortical_obj.tar.bz2` em
 <https://brainder.org/research/brain-for-blender/>, extraia os dois e rode:
@@ -215,9 +223,10 @@ src/morph.js              geração procedural de morfologias, shaders de neurit
 src/synapse.js            cena nano (nm): sinapse e animação da transmissão
 src/cellshape.js          superfícies orgânicas das células (campos de distância + surface nets)
 src/regions.js            metadados anatômicos (nomes em português, funções, áreas de Brodmann)
-data/brain.bin|json       malhas compactadas (Int16, 8 MB)
+data/brain.mesh.gz|json   malhas compactadas (3,4 MB) e índice
 data/LICENSE-meshes.txt   licença das malhas (CC BY-SA 3.0)
-tools/convert-meshes.ps1  conversor OBJ → binário
+tools/convert-meshes.ps1  conversor OBJ → binário → brain.mesh.gz
+tools/compress-brain.ps1  compressor sem perdas do binário (diferenças + gzip), com verificação
 vendor/three/             Three.js r160 (MIT)
 iniciar.bat, serve.ps1    servidor local (Windows)
 iniciar.sh                servidor local (Linux e macOS)
@@ -233,7 +242,7 @@ do campo de visão em metros) sobre uma estrutura, `depth` em mm abaixo da super
 
 | Dado | Origem | Como entrou no projeto | Onde é usado |
 |---|---|---|---|
-| Malhas 3D: superfície pial com 68 regiões corticais e 32 estruturas subcorticais (~506 mil vértices, ~890 mil triângulos) | *Brain for Blender*, Anderson M. Winkler (brainder.org): arquivos `pial_DK_obj.tar.bz2` e `subcortical_obj.tar.bz2`. Um único cérebro real, com média de 12 aquisições de ressonância processadas no FreeSurfer | `tools/convert-meshes.ps1` converte os OBJ em binário compacto, sem editar a geometria → `data/brain.bin` e `data/brain.json` | Cérebro inteiro, regiões, cortes, corte histológico |
+| Malhas 3D: superfície pial com 68 regiões corticais e 32 estruturas subcorticais (~506 mil vértices, ~890 mil triângulos) | *Brain for Blender*, Anderson M. Winkler (brainder.org): arquivos `pial_DK_obj.tar.bz2` e `subcortical_obj.tar.bz2`. Um único cérebro real, com média de 12 aquisições de ressonância processadas no FreeSurfer | `tools/convert-meshes.ps1` e `tools/compress-brain.ps1` convertem os OBJ em binário compacto e o compactam sem perdas, sem editar a geometria → `data/brain.mesh.gz` e `data/brain.json` | Cérebro inteiro, regiões, cortes, corte histológico |
 | Divisão do córtex em 34 regiões por hemisfério | Atlas Desikan-Killiany, aplicado pelo FreeSurfer (já vem nas malhas) | Nomes das malhas | Regiões, cores, busca |
 | Estruturas subcorticais (tálamo, núcleos da base, hipocampo, amígdala, cerebelo, tronco, ventrículos, corpo caloso) | Segmentação automática do FreeSurfer (`aseg`), já nas malhas | Nomes das malhas | Estruturas internas, busca |
 | Nomes em português, lobos, áreas de Brodmann, descrições e funções | Escritos para este projeto a partir de conhecimento geral de neuroanatomia. A correspondência entre as regiões Desikan-Killiany e as áreas de Brodmann é aproximada | `src/regions.js` | Painel de informações, busca |
@@ -287,7 +296,7 @@ cobre os dados descritos abaixo nem o Three.js (`vendor/three/LICENSE`, MIT).
 ### Licença dos dados
 
 As malhas do *Brain for Blender* são de Anderson M. Winkler, liberadas sob a licença **Creative
-Commons Atribuição-CompartilhaIgual 3.0** (CC BY-SA 3.0). `data/brain.bin` e `data/brain.json` são
+Commons Atribuição-CompartilhaIgual 3.0** (CC BY-SA 3.0). `data/brain.mesh.gz` e `data/brain.json` são
 obras derivadas e seguem a mesma licença: quem redistribuir esses arquivos, modificados ou não, deve
 dar o crédito, manter o aviso de `data/LICENSE-meshes.txt` e usar a mesma licença. Essa licença
 permite uso comercial. O crédito aparece também no rodapé, no canto inferior direito do aplicativo,

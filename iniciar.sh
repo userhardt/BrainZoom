@@ -57,7 +57,7 @@ class Atende(SimpleHTTPRequestHandler):
     extensions_map = dict(SimpleHTTPRequestHandler.extensions_map)
     extensions_map.update({
         ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-        ".css": "text/css; charset=utf-8", ".json": "application/json", ".bin": "application/octet-stream",
+        ".css": "text/css; charset=utf-8", ".json": "application/json", ".bin": "application/octet-stream", ".gz": "application/gzip",
         ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon",
         ".txt": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8", "": "application/octet-stream",
     })
