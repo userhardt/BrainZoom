@@ -200,7 +200,8 @@ test('com "reduzir movimento" a sinapse não dispara sozinha', async ({ page }) 
   await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
   expect(await page.evaluate(() => window.__brainZoom.syn.auto)).toBe(false);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  expect(await page.evaluate(() => window.__brainZoom.syn.auto)).toBe(true);
+  // o evento change do matchMedia chega depois: espera por ele
+  await page.waitForFunction(() => window.__brainZoom.syn.auto === true, null, { timeout: 5_000 });
 });
 
 test('janela "Dados e fontes" prende o foco e o devolve', async ({ page }) => {
