@@ -33,6 +33,12 @@ renderer.autoClear = false;
 const brain = new BrainScene();
 const micro = new MicroScene();
 const syn = new SynapseScene();
+// "Reduce motion" in the system settings: the synapse fires only when asked, the impulses along the
+// neurites stand still and flights are shorter (the logo of the loading screen stops in style.css)
+const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)');
+const applyReduce = () => { syn.auto = !REDUCE.matches; const c = document.getElementById('autoFire'); if (c) c.checked = syn.auto; };
+applyReduce();
+REDUCE.addEventListener('change', applyReduce);
 let section = null;
 
 // Zoom is a single continuous value: L = log10(height of the field of view in metres).
@@ -566,6 +572,7 @@ function fly({ L: L1 = view.L, target = null, dir = null, duration = 2.5 } = {})
   return new Promise((resolve) => {
     anchor = null;
     pendingBlock = pendingPitch = debugL = null;   // a flight replaces a view link still on its way down
+    if (REDUCE.matches) duration *= 0.4;
     flying = { t: 0, duration, L0: view.L, L1, resolve, T0: view.T.clone(), target: target ? target.clone() : null, o0: offsetDir(), dir: dir ? dir.clone().normalize() : null };
   });
 }
@@ -722,7 +729,7 @@ async function tourSteps(tok) {
 
 // ------------------------------------------------------------------ input
 const pointers = new Map();
-let dragMoved = 0, lastPinch = 0, lastHover = 0;
+let dragMoved = 0, lastHover = 0;
 const ray = new THREE.Raycaster();
 function setRay(s, x, y) {
   ray.setFromCamera(new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1), s.camera);
@@ -734,9 +741,13 @@ function masterRay(x, y) {
   const nx = (x / window.innerWidth) * 2 - 1, ny = -(y / window.innerHeight) * 2 + 1;
   return new THREE.Ray(cam.P.clone(), new V3(nx * TAN * a, ny * TAN, -1).normalize().applyQuaternion(cam.q));
 }
+// What the zoom anchor is taken from: the dive (none), the cut plane or the brain surface
+const anchorMode = () => (frozen && micro.diveIndex >= 0 ? 'dive'
+  : section?.applied?.own && secReq && band(view.L, CUT[0], CUT[1]) > 0.5 ? 'cut' : 'mesh');
 function anchorFor(x, y) {
-  if (frozen && micro.diveIndex >= 0) return null;
-  if (section?.applied?.own && secReq && band(view.L, CUT[0], CUT[1]) > 0.5) {
+  const mode = anchorMode();
+  if (mode === 'dive') return null;
+  if (mode === 'cut') {
     const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(section.applied.m, section.applied.point);
     return masterRay(x, y).intersectPlane(pl, new V3());
   }
@@ -744,10 +755,24 @@ function anchorFor(x, y) {
   const h = brain.pick(ray);
   return h ? h.point.clone() : null;
 }
-function zoomBy(dl, x, y) {
+// The anchor stays under the cursor while zooming, so the next wheel step at the same spot can
+// reuse it (picking costs a ray test against the brain); a pinch keeps its own for the gesture.
+let wheelAnchor = null;   // { x, y, t, mode, p }
+function zoomBy(dl, x, y, given) {
   cancelAuto();
   Lgoal = clamp(Lgoal + dl, minL(), L_MAX);
-  anchor = dl < 0 ? anchorFor(x, y) : null;
+  if (dl >= 0) { anchor = null; return; }
+  if (given !== undefined) { anchor = given; return; }
+  const now = performance.now(), mode = anchorMode(), w = wheelAnchor;
+  if (w && now - w.t < 400 && Math.abs(w.x - x) <= 2 && Math.abs(w.y - y) <= 2 && w.mode === mode) { w.t = now; anchor = w.p; return; }
+  anchor = anchorFor(x, y);
+  wheelAnchor = { x, y, t: now, mode, p: anchor };
+}
+function panBy(dx, dy) {
+  const upp = viewH() / window.innerHeight;
+  const right = new V3(1, 0, 0).applyQuaternion(cam.q), up = new V3(0, 1, 0).applyQuaternion(cam.q);
+  view.T.addScaledVector(right, -dx * upp).addScaledVector(up, dy * upp);
+  if (frozen && micro.diveIndex >= 0) setDive(-1);
 }
 
 canvas.addEventListener('wheel', (e) => {
@@ -756,11 +781,19 @@ canvas.addEventListener('wheel', (e) => {
   zoomBy(e.deltaY * k, e.clientX, e.clientY);
 }, { passive: false });
 
+// Two fingers: apart/together zooms around the point between them, moving them together drags
+// the view (like a map). That point of the brain stays between the fingers, so it is picked once.
+let pinch = null;   // { d, mx, my, anchor }
+const twoFingers = () => {
+  const [a, b] = [...pointers.values()];
+  return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+};
 canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey });
   dragMoved = 0;
-  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; lastPinch = Math.hypot(a.x - b.x, a.y - b.y); }
+  wheelAnchor = null;
+  if (pointers.size === 2) { pinch = twoFingers(); pinch.anchor = undefined; }
 });
 canvas.addEventListener('pointermove', (e) => {
   const p = pointers.get(e.pointerId);
@@ -769,20 +802,19 @@ canvas.addEventListener('pointermove', (e) => {
   p.x = e.clientX; p.y = e.clientY;
   dragMoved += Math.abs(dx) + Math.abs(dy);
   if (dragMoved > 3) cancelAuto();
-  if (pointers.size === 2) {
-    const [a, b] = [...pointers.values()];
-    const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (lastPinch > 0) zoomBy(-Math.log10(d / lastPinch), (a.x + b.x) / 2, (a.y + b.y) / 2);
-    lastPinch = d;
+  if (pointers.size === 2 && pinch) {
+    const now = twoFingers();
+    panBy(now.mx - pinch.mx, now.my - pinch.my);
+    if (now.d > 0 && pinch.d > 0 && now.d !== pinch.d) {
+      const dl = -Math.log10(now.d / pinch.d);
+      if (dl < 0 && pinch.anchor === undefined) pinch.anchor = anchorFor(now.mx, now.my);
+      zoomBy(dl, now.mx, now.my, dl < 0 ? pinch.anchor : undefined);
+    }
+    Object.assign(pinch, now);
     return;
   }
-  if (p.button === 2 || p.button === 1 || p.shift) {
-    const upp = viewH() / window.innerHeight;
-    const right = new V3(1, 0, 0).applyQuaternion(cam.q), up = new V3(0, 1, 0).applyQuaternion(cam.q);
-    view.T.addScaledVector(right, -dx * upp).addScaledVector(up, dy * upp);
-    anchor = null;
-    if (frozen && micro.diveIndex >= 0) setDive(-1);
-  } else {
+  if (p.button === 2 || p.button === 1 || p.shift) { panBy(dx, dy); anchor = null; }
+  else {
     view.yaw -= dx * 0.006;
     view.pitch = clamp(view.pitch + dy * 0.006, -1.5, 1.5);
   }
@@ -790,7 +822,7 @@ canvas.addEventListener('pointermove', (e) => {
 const endPointer = (e) => {
   const p = pointers.get(e.pointerId);
   pointers.delete(e.pointerId);
-  lastPinch = 0;
+  if (pointers.size < 2) pinch = null;
   if (p && dragMoved < 4 && pointers.size === 0 && e.type === 'pointerup' && p.button === 0) click(e.clientX, e.clientY);
 };
 canvas.addEventListener('pointerup', endPointer);
@@ -1023,7 +1055,30 @@ const clock = new THREE.Clock();
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta());
-  tick(dt, clock.elapsedTime, performance.now(), true);
+  const t = performance.now(), drawn = drawStats.drawn;
+  tick(dt, clock.elapsedTime, t, true);
+  watchFrameRate(t, drawStats.drawn > drawn);
+}
+
+// Adaptive resolution: phones draw at twice the CSS resolution, which the animated tissue levels
+// may not sustain. The time between two drawn frames in a row is averaged over 45 of them; above
+// 26 ms (under ~38 frames per second) the resolution goes down a step (2 → 1.5 → 1), never below
+// one pixel per CSS pixel. It only goes down: going back up could make it go back and forth.
+// Gaps over 100 ms (a stall, a hidden or throttled tab) are not counted.
+const PR_MIN = Math.min(1, window.devicePixelRatio);
+const rate = { last: 0, drew: false, sum: 0, n: 0 };
+drawStats.pixelRatio = renderer.getPixelRatio();
+function watchFrameRate(t, drew) {
+  if (drew && rate.drew && t - rate.last < 100 && !document.hidden) { rate.sum += t - rate.last; rate.n++; }
+  rate.drew = drew; rate.last = t;
+  if (rate.n < 45) return;
+  const avg = rate.sum / rate.n, pr = renderer.getPixelRatio();
+  rate.sum = rate.n = 0;
+  if (avg > 26 && pr > PR_MIN + 0.01) {
+    renderer.setPixelRatio(Math.max(PR_MIN, pr - 0.5));
+    drawStats.pixelRatio = renderer.getPixelRatio();
+    resize();
+  }
 }
 
 function tick(dt, time, now, render) {
@@ -1090,7 +1145,7 @@ function tick(dt, time, now, render) {
   lastWSyn = wSyn;
   brain.setHideAll(view.L < BRAIN_HIDE);
   pose(brain, null, null, 1, view.L < BRAIN_HIDE ? 1 : 600);
-  if (microA > 0.003) { pose(micro, frozen.O, frozen.q, 1e-3, 3e3); micro.update(time); micro.setFade(microA); micro.setDark(darkA); }
+  if (microA > 0.003) { pose(micro, frozen.O, frozen.q, 1e-3, 3e3); micro.update(REDUCE.matches ? 0 : time); micro.setFade(microA); micro.setDark(darkA); }
   const pxScale = renderer.domElement.height / (2 * TAN);
   if (diving) {
     const sp = micro.focal.spines[micro.diveIndex];
@@ -1118,7 +1173,7 @@ function tick(dt, time, now, render) {
     if (darkA > 0.001 && darkA < 0.999) { darkMat.uniforms.opacity.value = darkA; renderer.render(darkScene, compCam); }
     if (microA > 0.003) { renderer.clearDepth(); renderer.render(micro.scene, micro.camera); }
   };
-  if (!needsDraw(microA > 0.003 || wSyn > 0.001)) drawStats.skipped++;
+  if (!needsDraw((microA > 0.003 && !REDUCE.matches) || wSyn > 0.001)) drawStats.skipped++;
   else {
     if (wSyn < 0.002) renderTissue(null);
     else if (wSyn > 0.998) { renderer.setRenderTarget(null); renderer.clear(); renderer.render(syn.scene, syn.camera); }
@@ -1199,12 +1254,17 @@ async function simulate(q) {
       downloaded = p;
       if (phase === 'prep') { prep = true; $('loadText').textContent = 'Preparando o cérebro…'; }
     });
-    // The synapse membranes (~0.8 s of work, in two parts). On a slow connection the page only waits
+    // The synapse membranes (~0.8 s of work, in slices of ~10 ms). On a slow connection the page only waits
     // for the brain data, so they are built then (still under half the download after 250 ms); on a
-    // fast one or from the cache that would delay the start, so they wait for an idle moment after it.
+    // fast one or from the cache that would delay the start, so they wait for idle moments after it.
     const afterReady = (f) => (!window.appReady ? setTimeout(() => afterReady(f), 300)
       : window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 500));
-    syn.buildSurfacesIdle((f) => setTimeout(() => (!prep && downloaded < 0.45 ? f() : afterReady(f)), 250));
+    let slowNet = null;   // decided once, 250 ms into the download
+    syn.buildSurfacesIdle((f) => {
+      if (slowNet === null) setTimeout(() => { slowNet = !prep && downloaded < 0.45; (slowNet ? f : () => afterReady(f))(); }, 250);
+      else if (slowNet && !prep) setTimeout(f, 0);
+      else afterReady(f);
+    });
     await loading;
   } catch (err) {
     window.showLoadError?.(`Não foi possível carregar os dados do cérebro (${err.message}). Verifique a conexão e recarregue a página.`);
@@ -1241,7 +1301,7 @@ async function simulate(q) {
   $('loading').classList.add('done');
   brainPanel();
   window.appReady = true;
-  window.__brainZoom = { brain, micro, syn, section, view, drawStats, viewLink };
+  window.__brainZoom = { brain, micro, syn, section, view, drawStats, viewLink, renderer, resize };
   const q = new URLSearchParams(location.search);
   if (q.has('L')) { // debug: jump straight to a zoom level above a structure (?L=-2.8&at=ctx.lh.precentral&depth=1.5)
     const m = brain.meshes.find(x => x.name === (q.get('at') || 'ctx.lh.precentral'));
@@ -1301,4 +1361,5 @@ function warmUp() {
   // only the block the tour and most zooms reach; the others are built ahead as the zoom approaches
   // them (the prediction in tick), so opening the page does not build blocks nobody may visit
   prewarm('motor');
+  brain.buildPickIndexIdle((f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 50)));
 }

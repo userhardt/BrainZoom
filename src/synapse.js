@@ -6,7 +6,7 @@
 // micro scene, so the cross-fade from the dendritic spine lines up.
 import * as THREE from 'three';
 import { Rng } from './morph.js';
-import { Field, surfaceNet, makeNoise, ellipsoid, cone, smin, smax, smooth01 } from './cellshape.js';
+import { Field, surfaceNetSteps, makeNoise, ellipsoid, cone, smin, smax, smooth01 } from './cellshape.js';
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0);
@@ -459,25 +459,33 @@ export class SynapseScene {
     this.started = true;
   }
 
-  // The membranes take ~0.8 s to build (marching over a distance field). The app has them built one
-  // surface at a time when the page would otherwise wait (buildSurfacesIdle: during the brain
-  // download, or at an idle moment). If the synapse comes into view first, update() builds the rest.
+  // The membranes take ~0.8 s to build (marching over a distance field). The app has them built
+  // when the page would otherwise wait (buildSurfacesIdle: during the brain download, or at idle
+  // moments), in slices of ~10 ms. If the synapse comes into view first, update() builds the rest.
   buildSurfaces() {
-    while (this.surfaces?.length) this.buildOneSurface();
+    while (this.surfaces?.length) this.advanceSurfaces(Infinity);
     this.surfaces = null;
   }
-  buildOneSurface() {
-    const [[outer, inner], field, box, h] = this.surfaces.shift();
-    const geo = surfaceNet(field, box, h);
-    outer.geometry.dispose(); inner.geometry.dispose();
-    outer.geometry = geo; inner.geometry = offsetGeo(geo, -MEM);
+  // Works on the first pending membrane for up to `ms`; true when none is left.
+  advanceSurfaces(ms) {
+    const t0 = performance.now();
+    while (this.surfaces?.length) {
+      const s = this.surfaces[0];
+      const [[outer, inner], field, box, h] = s;
+      s.steps ??= surfaceNetSteps(field, box, h);
+      let r;
+      do r = s.steps.next(); while (!r.done && performance.now() - t0 < ms);
+      if (!r.done) return false;
+      outer.geometry.dispose(); inner.geometry.dispose();
+      outer.geometry = r.value; inner.geometry = offsetGeo(r.value, -MEM);
+      this.surfaces.shift();
+      if (performance.now() - t0 >= ms) break;
+    }
+    if (!this.surfaces?.length) { this.surfaces = null; return true; }
+    return false;
   }
   buildSurfacesIdle(idle) {
-    const step = () => {
-      if (!this.surfaces?.length) { this.surfaces = null; return; }
-      this.buildOneSurface();
-      idle(step);
-    };
+    const step = () => { if (!this.advanceSurfaces(10)) idle(step); };
     idle(step);
   }
 

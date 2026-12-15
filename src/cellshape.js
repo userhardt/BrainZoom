@@ -80,7 +80,17 @@ export class Field {
 
 // Surface nets over the box [x0,y0,z0,x1,y1,z1] with cell size h. Returns an indexed geometry
 // with outward normals (field gradient).
+// Synchronous: the whole mesh at once.
 export function surfaceNet(field, box, h) {
+  const it = surfaceNetSteps(field, box, h);
+  let r;
+  do r = it.next(); while (!r.done);
+  return r.value;
+}
+
+// The same work as a generator that pauses (yield) every few slices and every few thousand
+// vertices, so a caller can spread it over idle moments; it returns the geometry.
+export function* surfaceNetSteps(field, box, h) {
   const [x0, y0, z0] = box;
   const nx = Math.ceil((box[3] - x0) / h) + 1, ny = Math.ceil((box[4] - y0) / h) + 1, nz = Math.ceil((box[5] - z0) / h) + 1;
   const cx = nx - 1, cy = ny - 1;
@@ -183,6 +193,7 @@ export function surfaceNet(field, box, h) {
     }
     [S0, S1] = [S1, S0]; R0 = R1;
     [C0, C1] = [C1, C0];
+    if (k % 4 === 3) yield;
   }
 
   // pull every vertex onto the surface (one Newton step: the vertices are already within a
@@ -199,6 +210,7 @@ export function surfaceNet(field, box, h) {
     n.normalize();
     pos[v] = p.x; pos[v + 1] = p.y; pos[v + 2] = p.z;
     nor[v] = n.x; nor[v + 1] = n.y; nor[v + 2] = n.z;
+    if (v % 24000 === 23997) yield;
   }
   // wind every triangle so that it faces along the normals
   for (let t = 0; t < idx.length; t += 3) {

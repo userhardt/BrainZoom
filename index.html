@@ -53,7 +53,7 @@
   </script>
 </head>
 <body>
-  <canvas id="view"></canvas>
+  <canvas id="view" role="img" aria-label="Vista 3D do BrainZoom. O que está em foco é descrito no painel de informações; os níveis de zoom e a busca levam a cada estrutura."></canvas>
   <div id="labels"></div>
   <div id="tooltip" hidden></div>
 
@@ -148,15 +148,34 @@
   <script type="module" src="src/main.js" onerror="showLoadError('Não foi possível carregar os scripts do aplicativo. Verifique a conexão e recarregue a página.')"></script>
   <script id="sourcesJs">
     (() => {
-      const box = document.getElementById('sources');
-      const open = () => { box.hidden = false; box.querySelector('.sbox').scrollTop = 0; };
-      const close = () => { box.hidden = true; };
+      const box = document.getElementById('sources'), sbox = box.querySelector('.sbox');
+      // o foco entra na janela ao abrir, o Tab fica dentro dela e, ao fechar, volta ao botão que a
+      // abriu (ou ao menu "⋯", em telas pequenas, onde o botão fica escondido)
+      let returnTo = null;
+      const visible = (el) => el && el.getClientRects().length > 0;
+      const open = () => {
+        returnTo = document.activeElement;
+        box.hidden = false; sbox.scrollTop = 0;
+        box.querySelector('.sclose').focus();
+      };
+      const close = () => {
+        box.hidden = true;
+        const back = visible(returnTo) ? returnTo : document.getElementById('moreBtn');
+        if (visible(back)) back.focus();
+      };
       document.getElementById('srcBtn').addEventListener('click', open);
       box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('.sclose')) close(); });
       // com o painel aberto, as teclas não chegam ao aplicativo
       window.addEventListener('keydown', (e) => {
         if (box.hidden) return;
         if (e.key === 'Escape') close();
+        else if (e.key === 'Tab') {
+          const f = [...sbox.querySelectorAll('button, a[href]')].filter(visible);
+          const first = f[0], last = f[f.length - 1];
+          if (!sbox.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+          else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
         e.stopImmediatePropagation();
       }, true);
     })();

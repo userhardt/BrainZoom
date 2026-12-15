@@ -4,6 +4,70 @@ import * as THREE from 'three';
 import { describeMesh, LOBES } from './regions.js';
 
 const V3 = THREE.Vector3;
+
+// ---------------------------------------------------------------- fast ray picking
+// three.js tests a ray against every triangle of a mesh: 10–25 ms per ray over the ~890 k triangles
+// of the brain, on every hover, wheel step and pinch step. Here each mesh gets its triangles sorted
+// along a Morton curve (neighbours in space end up next to each other) in chunks of PICK_CHUNK, each
+// with a bounding box; a ray only tests the triangles of the boxes it crosses.
+const PICK_CHUNK = 64;
+function buildPickIndex(geo) {
+  const pos = geo.attributes.position.array, idx = geo.index.array, nt = idx.length / 3;
+  geo.computeBoundingBox();
+  const { min, max } = geo.boundingBox;
+  const sx = 1023 / Math.max(1e-9, max.x - min.x), sy = 1023 / Math.max(1e-9, max.y - min.y), sz = 1023 / Math.max(1e-9, max.z - min.z);
+  const spread = (v) => { v = (v | (v << 16)) & 0x030000ff; v = (v | (v << 8)) & 0x0300f00f; v = (v | (v << 4)) & 0x030c30c3; return (v | (v << 2)) & 0x09249249; };
+  const keys = new Float64Array(nt);   // morton code (30 bits) * 2^22 + triangle (< 2^22): sorts as one number
+  for (let t = 0; t < nt; t++) {
+    const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+    const x = ((pos[a] + pos[b] + pos[c]) / 3 - min.x) * sx, y = ((pos[a + 1] + pos[b + 1] + pos[c + 1]) / 3 - min.y) * sy, z = ((pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3 - min.z) * sz;
+    keys[t] = ((spread(x | 0) | (spread(y | 0) << 1) | (spread(z | 0) << 2)) >>> 0) * 4194304 + t;
+  }
+  keys.sort();
+  const tris = new Uint32Array(nt);
+  for (let t = 0; t < nt; t++) tris[t] = keys[t] % 4194304;
+  const nc = Math.ceil(nt / PICK_CHUNK), box = new Float32Array(nc * 6);
+  for (let c = 0; c < nc; c++) {
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (let k = c * PICK_CHUNK, e = Math.min(nt, k + PICK_CHUNK); k < e; k++) {
+      for (let j = 0; j < 3; j++) {
+        const v = idx[tris[k] * 3 + j] * 3, x = pos[v], y = pos[v + 1], z = pos[v + 2];
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+      }
+    }
+    box.set([x0, y0, z0, x1, y1, z1], c * 6);
+  }
+  return { tris, box };
+}
+const _inv = new THREE.Matrix4(), _ray = new THREE.Ray(), _box = new THREE.Box3(), _sphere = new THREE.Sphere();
+const _a = new V3(), _b = new V3(), _c = new V3(), _hit = new V3();
+// Replaces Mesh.raycast for the brain meshes: same hits (point, distance, object), all of them,
+// so that BrainScene.pick can still skip the ones on the removed side of a cut.
+function chunkedRaycast(raycaster, intersects) {
+  const geo = this.geometry;
+  if (!geo.userData.pick) geo.userData.pick = buildPickIndex(geo);
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  _sphere.copy(geo.boundingSphere).applyMatrix4(this.matrixWorld);
+  if (!raycaster.ray.intersectsSphere(_sphere)) return;
+  _inv.copy(this.matrixWorld).invert();
+  _ray.copy(raycaster.ray).applyMatrix4(_inv);
+  const { tris, box } = geo.userData.pick, pos = geo.attributes.position.array, idx = geo.index.array, nt = tris.length;
+  for (let c = 0, nc = box.length / 6; c < nc; c++) {
+    _box.min.set(box[c * 6], box[c * 6 + 1], box[c * 6 + 2]);
+    _box.max.set(box[c * 6 + 3], box[c * 6 + 4], box[c * 6 + 5]);
+    if (!_ray.intersectsBox(_box)) continue;
+    for (let k = c * PICK_CHUNK, e = Math.min(nt, k + PICK_CHUNK); k < e; k++) {
+      const t = tris[k] * 3;
+      _a.fromArray(pos, idx[t] * 3); _b.fromArray(pos, idx[t + 1] * 3); _c.fromArray(pos, idx[t + 2] * 3);
+      if (!_ray.intersectTriangle(_a, _b, _c, false, _hit)) continue;   // double-sided material
+      const point = _hit.clone().applyMatrix4(this.matrixWorld);
+      const distance = raycaster.ray.origin.distanceTo(point);
+      if (distance < raycaster.near || distance > raycaster.far) continue;
+      intersects.push({ distance, point, object: this, faceIndex: tris[k] });
+    }
+  }
+}
+
 const NATURAL = {
   cortex: [0.86, 0.70, 0.66], gray: [0.74, 0.60, 0.58], white: [0.93, 0.91, 0.85],
   vent: [0.45, 0.65, 0.95], cbl: [0.84, 0.66, 0.60], stem: [0.88, 0.82, 0.76],
@@ -128,6 +192,7 @@ export class BrainScene {
       const mat = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.0, vertexColors: true, side: THREE.DoubleSide });
       addSurfaceDetail(mat, info.kind === 'cortex');
       const mesh = new THREE.Mesh(g, mat);
+      mesh.raycast = chunkedRaycast;
       mesh.name = mm.name;
       mesh.userData.info = info;
       this.ras.add(mesh);
@@ -264,6 +329,19 @@ export class BrainScene {
     this.clipPlane.constant = t * half * 1.02;
     this.clipOn = true;
     this.applyMaterials();
+  }
+
+  // Builds the picking index of every mesh ahead (one mesh per idle moment), so the first hover
+  // over a structure does not pay for it.
+  buildPickIndexIdle(idle) {
+    const todo = this.meshes.map(m => m.geometry);
+    const step = () => {
+      const g = todo.shift();
+      if (!g) return;
+      if (!g.userData.pick) g.userData.pick = buildPickIndex(g);
+      idle(step);
+    };
+    idle(step);
   }
 
   pickables() {

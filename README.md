@@ -35,7 +35,7 @@ powershell -ExecutionPolicy Bypass -File serve.ps1          # abre http://localh
 
 Se a porta 8080 estiver ocupada, o servidor usa a próxima livre (8081, 8082...) e mostra qual escolheu.
 
-Use um navegador com WebGL2 e descompactação gzip (Chrome ou Edge 80+, Firefox 113+, Safari 16.4+). O Three.js (r160) está em
+Use um navegador com WebGL2, descompactação gzip e Web Workers em módulo (Chrome ou Edge 80+, Firefox 114+, Safari 16.4+). O Three.js (r160) está em
 `vendor/` e as malhas do cérebro estão em `data/`, então funciona offline. Abrir o `index.html`
 direto do disco (`file://`) não funciona, porque os navegadores bloqueiam módulos ES e `fetch`
 nesse modo.
@@ -131,7 +131,7 @@ O tecido mostrado depende de onde você mergulha:
 ## Controles
 
 - **Roda do mouse / pinça**: zoom em direção ao cursor. Perto do córtex, a vista se inclina e o corte aparece. Continuar dando zoom mostra as camadas, as colunas, os neurônios, os espinhos e a sinapse.
-- **Arrastar**: girar. **Botão direito ou Shift + arrastar**: mover.
+- **Arrastar**: girar. **Botão direito ou Shift + arrastar**: mover. **Dois dedos** (toque): afastar ou juntar aproxima e afasta em torno do ponto entre eles; mover os dois juntos arrasta a vista, como num mapa.
 - **Clique**: mostra informações da estrutura ou do tipo celular. **Duplo clique**: aproxima.
 - **Barra lateral de níveis**: voa até o nível escolhido.
 - **Busca**: digite o nome de uma estrutura, com ou sem acentos (ex.: "cortex motor", "pos-central"). O nome do FreeSurfer em inglês também funciona (ex.: `precentral`, `Hippocampus`).
@@ -141,7 +141,8 @@ O tecido mostrado depende de onde você mergulha:
 - **Dados e fontes** (barra superior): origem de cada dado e bibliografia, como nas seções abaixo.
 - **Copiar link** (barra superior): copia um link que reabre a vista atual em qualquer nível, do cérebro inteiro à sinapse, com a estrutura selecionada, as cores, os hemisférios visíveis, a transparência e o corte. Abaixo da superfície, o link desce até o corte e monta o mesmo bloco de tecido; como os modelos procedurais usam sementes fixas, voltam os mesmos neurônios.
 - **Leitores de tela**: um aviso discreto lê, quando a vista se acomoda, o nível de zoom e um resumo do painel (estrutura, tecido ou célula selecionada), sem ler o painel inteiro a cada mudança. O nível atual fica marcado na barra de níveis.
-- **Celular e telas pequenas** (até 900 px de largura ou 560 px de altura): a barra de níveis mostra só o nível atual e abre a lista ao toque; os controles do cérebro ficam atrás de **⚙ Controles**; **Dados e fontes** e **Copiar link** ficam no menu **⋯**; o painel de informações fica embaixo e pode ser recolhido até o título (**▾**/**▴**; no celular ele já começa recolhido). Tocar fora de um menu ou **Esc** o fecha.
+- **Celular e telas pequenas** (até 900 px de largura ou 560 px de altura): a barra de níveis mostra só o nível atual e abre a lista ao toque; os controles do cérebro ficam atrás de **⚙ Controles**; **Dados e fontes** e **Copiar link** ficam no menu **⋯**; o painel de informações fica embaixo e pode ser recolhido até o título (**▾**/**▴**; no celular ele já começa recolhido). Tocar fora de um menu ou **Esc** o fecha. Se o aparelho não sustenta a animação, o aplicativo desenha com menos pixels: mede o tempo dos quadros e, abaixo de ~38 quadros por segundo, baixa a resolução em degraus (de 2 até 1 pixel por pixel da tela).
+- **Reduzir movimento** (configuração do sistema): a sinapse só dispara quando pedido, os impulsos dos neurônios ficam parados, os voos ficam mais curtos e o logo do carregamento não pulsa.
 
 ## Testes
 
@@ -157,6 +158,11 @@ por software. Eles conferem:
   tecido e ao mesmo espinho dendrítico, com o zoom e o ponto em foco iguais.
 - **Celular (390 × 760):** nenhum painel cobre outro nem sai da tela, com o painel recolhido ou
   aberto, e a lista de níveis e o menu **⋯** abrem e fecham.
+- **Dois dedos:** afastar os dedos aproxima, e movê-los juntos arrasta a vista na mesma medida.
+- **Seleção rápida:** a seleção por raio (índice de blocos de triângulos) acha a mesma estrutura, no
+  mesmo ponto, que a do three.js, que testa os triângulos um a um.
+- **Reduzir movimento:** com a preferência ligada, a sinapse não dispara sozinha.
+- **Janela "Dados e fontes":** o foco entra nela, o Tab não sai dela e o Esc devolve o foco ao botão.
 
 Qualquer erro de script ou mensagem de erro no console reprova o teste. A viagem e o voo usam o
 modo de simulação do aplicativo (`?debug&sim=tour`, `?debug&sim=level&to=6`): a lógica real de
@@ -268,7 +274,8 @@ vendor/three/             Three.js r160 (MIT)
 iniciar.bat, serve.ps1    servidor local (Windows)
 iniciar.sh                servidor local (Linux e macOS)
 iniciar.command           atalho de dois cliques para o macOS
-tests/                    testes de navegador (Playwright): carregamento, viagem, sinapse, busca, link, celular
+tests/                    testes de navegador (Playwright): carregamento, viagem, sinapse, busca, link, celular, toque, acessibilidade
+
 .github/workflows/        roda os testes no GitHub Actions a cada envio
 LICENSE.txt               licença MIT do código
 ```

@@ -139,3 +139,80 @@ test('no celular nada se sobrepõe e os menus abrem', async ({ page }) => {
   expect(await overlaps()).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('seleção rápida acha o mesmo que a do three.js', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
+  const r = await page.evaluate(async () => {
+    const { brain } = window.__brainZoom, T = await import('three'), rc = new T.Raycaster();
+    let seed = 12345; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pick = (fn) => {
+      const ms = brain.pickables(), saved = ms.map((m) => m.raycast);
+      if (fn) ms.forEach((m) => { m.raycast = fn; });
+      const h = brain.pick(rc);
+      ms.forEach((m, i) => { m.raycast = saved[i]; });
+      return h;
+    };
+    let rays = 0, hits = 0, different = 0;
+    for (let k = 0; k < 120; k++) {
+      rc.setFromCamera(new T.Vector2(rnd() * 0.8 - 0.4, rnd() * 0.8 - 0.4), brain.camera);
+      const a = pick(null), b = pick(T.Mesh.prototype.raycast);
+      rays++;
+      if (b) hits++;
+      if (!!a !== !!b || (a && (a.object !== b.object || a.point.distanceTo(b.point) > 1e-6))) different++;
+    }
+    return { rays, hits, different };
+  });
+  expect(r.hits).toBeGreaterThan(30);
+  expect(r.different).toBe(0);
+});
+
+test('dois dedos aproximam e arrastam a vista', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
+  const r = await page.evaluate(async () => {
+    const z = window.__brainZoom, c = document.getElementById('view');
+    c.setPointerCapture = () => {};   // ponteiros sintéticos não podem ser capturados
+    const ev = (type, id, x, y) => c.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, button: 0, bubbles: true }));
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    const cx = innerWidth / 2 - 150, cy = innerHeight / 2;
+    const L0 = z.view.L;
+    ev('pointerdown', 1, cx - 40, cy); ev('pointerdown', 2, cx + 40, cy);
+    for (let k = 1; k <= 20; k++) { ev('pointermove', 1, cx - 40 - k * 4, cy); ev('pointermove', 2, cx + 40 + k * 4, cy); await wait(16); }
+    ev('pointerup', 1, cx - 120, cy); ev('pointerup', 2, cx + 120, cy);
+    await wait(1500);
+    const L1 = z.view.L, T0 = z.view.T.clone(), yaw0 = z.view.yaw;
+    ev('pointerdown', 3, cx - 40, cy); ev('pointerdown', 4, cx + 40, cy);
+    for (let k = 1; k <= 15; k++) { ev('pointermove', 3, cx - 40 + k * 6, cy); ev('pointermove', 4, cx + 40 + k * 6, cy); await wait(16); }
+    ev('pointerup', 3, cx + 50, cy); ev('pointerup', 4, cx + 130, cy);
+    await wait(300);
+    const mmPerPx = Math.pow(10, z.view.L) * 1000 / innerHeight;
+    return { zoomIn: L0 - L1, moved: z.view.T.distanceTo(T0), expected: 90 * mmPerPx, rotated: z.view.yaw !== yaw0 };
+  });
+  expect(r.zoomIn).toBeGreaterThan(0.3);                         // afastar os dedos aproxima
+  expect(Math.abs(r.moved - r.expected) / r.expected).toBeLessThan(0.05);   // o conteúdo segue os dedos
+  expect(r.rotated).toBe(false);
+});
+
+test('com "reduzir movimento" a sinapse não dispara sozinha', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
+  expect(await page.evaluate(() => window.__brainZoom.syn.auto)).toBe(false);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await page.evaluate(() => window.__brainZoom.syn.auto)).toBe(true);
+});
+
+test('janela "Dados e fontes" prende o foco e o devolve', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
+  await page.click('#srcBtn');
+  await expect(page.locator('#sources .sclose')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');                        // do primeiro, volta ao último
+  expect(await page.evaluate(() => document.querySelector('#sources .sbox').contains(document.activeElement))).toBe(true);
+  for (let k = 0; k < 30; k++) await page.keyboard.press('Tab');   // e nunca sai da janela
+  expect(await page.evaluate(() => document.querySelector('#sources .sbox').contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sources')).toBeHidden();
+  await expect(page.locator('#srcBtn')).toBeFocused();
+});
