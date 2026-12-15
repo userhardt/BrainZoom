@@ -70,6 +70,7 @@ export class BrainScene {
     this.hideAll = false;       // deep zoom: only the section face is drawn
     this.hovered = null; this.selected = null;
     this.labelsSpec = [];
+    this.onChange = null;       // called when the look of the scene changes (main.js redraws)
   }
 
   async load(baseUrl, onProgress) {
@@ -217,6 +218,7 @@ export class BrainScene {
       mat.needsUpdate = true;
       m.visible = !this.hideAll && (isCtx ? this.vis[info.hemi === 'L' ? 'lh' : 'rh'] && op > 0.01 : this.vis.sub);
     }
+    this.onChange?.();   // every change of colour, selection, hover or cut passes here: redraw
   }
 
   activePlane() { return this.sectionPlane || (this.clipOn ? this.clipPlane : null); }

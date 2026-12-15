@@ -214,7 +214,7 @@ dimensões do cérebro.
 ```
 index.html, style.css     interface e aba "Dados e fontes"
 favicon.svg               ícone da aba do navegador
-src/main.js               vista única em mm (float64), referenciais de cada escala, inclinação e corte automáticos, voos, UI
+src/main.js               vista única em mm (float64), referenciais de cada escala, inclinação e corte automáticos, voos, UI; só redesenha quando algo muda
 src/brain.js              cena macro (mm): malhas reais, sombreamento de sulcos, seleção, cortes
 src/section.js            corte histológico: shader da coloração de Nissl e consulta do tecido sob um ponto
 src/section-worker.js     fatia das malhas reais e grade de aceleração, num Web Worker (o zoom não trava)

@@ -129,7 +129,33 @@ const darkMat = new THREE.ShaderMaterial({
 const darkScene = new THREE.Scene();
 darkScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), darkMat));
 
+// ------------------------------------------------------------------ redraw only on change
+// The brain and the stained section have no animation of their own: once the camera stops and
+// nothing else changes, the last frame stays on the canvas and the GPU rests (laptop and phone
+// batteries). The neurons (action-potential pulses) and the synapse are animated: always drawn.
+// What changes the picture: the camera (compared with the last drawn frame, so a slow drift still
+// adds up), the stained face appearing, and the scenes' own onChange (materials, selection, hover,
+// cuts, a new slice from the worker), plus a resize, which clears the canvas.
+let dirty = 2;                       // frames still to draw after a change
+const invalidate = () => { dirty = 2; };
+const lastDrawn = { P: new V3(1e9, 1e9, 1e9), q: new THREE.Quaternion(), L: 1e9, sec: false };
+const drawStats = { drawn: 0, skipped: 0 };
+brain.onChange = invalidate;
+function needsDraw(animated) {
+  if (animated || dirty > 0) return true;
+  if (!!section?.mesh.visible !== lastDrawn.sec || Math.abs(view.L - lastDrawn.L) > 1e-6) return true;
+  // below ~1/100 of a pixel the move would not show
+  return cam.P.distanceTo(lastDrawn.P) > viewH() / window.innerHeight * 0.01 || cam.q.angleTo(lastDrawn.q) > 1e-5;
+}
+function markDrawn() {
+  dirty = Math.max(0, dirty - 1);
+  lastDrawn.P.copy(cam.P); lastDrawn.q.copy(cam.q); lastDrawn.L = view.L; lastDrawn.sec = !!section?.mesh.visible;
+  drawStats.drawn++;
+}
+document.addEventListener('visibilitychange', invalidate);
+
 function resize() {
+  invalidate();
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   const pr = renderer.getPixelRatio();
@@ -882,14 +908,18 @@ function tick(dt, time, now, render) {
     if (darkA > 0.001 && darkA < 0.999) { darkMat.uniforms.opacity.value = darkA; renderer.render(darkScene, compCam); }
     if (microA > 0.003) { renderer.clearDepth(); renderer.render(micro.scene, micro.camera); }
   };
-  if (wSyn < 0.002) renderTissue(null);
-  else if (wSyn > 0.998) { renderer.setRenderTarget(null); renderer.clear(); renderer.render(syn.scene, syn.camera); }
+  if (!needsDraw(microA > 0.003 || wSyn > 0.001)) drawStats.skipped++;
   else {
-    renderTissue(rtA);
-    renderer.setRenderTarget(rtB); renderer.clear(); renderer.render(syn.scene, syn.camera);
-    renderer.setRenderTarget(null); renderer.clear();
-    compMat.uniforms.t.value = wSyn;
-    renderer.render(compScene, compCam);
+    if (wSyn < 0.002) renderTissue(null);
+    else if (wSyn > 0.998) { renderer.setRenderTarget(null); renderer.clear(); renderer.render(syn.scene, syn.camera); }
+    else {
+      renderTissue(rtA);
+      renderer.setRenderTarget(rtB); renderer.clear(); renderer.render(syn.scene, syn.camera);
+      renderer.setRenderTarget(null); renderer.clear();
+      compMat.uniforms.t.value = wSyn;
+      renderer.render(compScene, compCam);
+    }
+    markDrawn();
   }
   document.body.classList.toggle('light', view.L < -1.85 && wSyn < 0.5 && darkA < 0.5);
   drawLabels(microA, wSyn);
@@ -958,6 +988,7 @@ async function simulate(q) {
   }
   section = new Section(brain);
   section.onApplied = onSectionApplied;
+  section.onChange = invalidate;
   // search list
   const dl = $('structList');
   // comparação sem acentos, maiúsculas nem pontuação: "cortex motor" acha "Córtex motor",
@@ -983,7 +1014,7 @@ async function simulate(q) {
   $('loading').classList.add('done');
   brainPanel();
   window.appReady = true;
-  window.__brainZoom = { brain, micro, syn, section, view };
+  window.__brainZoom = { brain, micro, syn, section, view, drawStats };
   const q = new URLSearchParams(location.search);
   if (q.has('L')) { // debug: jump straight to a zoom level above a structure (?L=-2.8&at=ctx.lh.precentral&depth=1.5)
     const m = brain.meshes.find(x => x.name === (q.get('at') || 'ctx.lh.precentral'));

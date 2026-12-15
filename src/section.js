@@ -379,6 +379,7 @@ export class Section {
     this.uvO = null; this.uvX = null;
     this.pending = null; this.inFlight = null; this.reqId = 0;
     this.onApplied = null;
+    this.onChange = null;   // a new slice or column origin changes the look of the face: redraw
     this.worker = new Worker(new URL('./section-worker.js', import.meta.url), { type: 'module' });
     this.worker.onmessage = (e) => this.onResult(e.data);
     // a failed slice must not block the next ones: forget it and go on with the newest request
@@ -493,6 +494,7 @@ export class Section {
     this.mesh.updateMatrixWorld();
     this.refreshUV();
     this.onApplied?.(this.applied);
+    this.onChange?.();
     this.pump();
   }
 
@@ -503,7 +505,7 @@ export class Section {
     return dataTex(data, w, h, format);
   }
   /** Origin and tangent of the cell-column coordinate (so columns line up with the tissue block). */
-  setUV(O, xAxis) { this.uvO = O ? O.clone() : null; this.uvX = xAxis ? xAxis.clone() : null; this.refreshUV(); }
+  setUV(O, xAxis) { this.uvO = O ? O.clone() : null; this.uvX = xAxis ? xAxis.clone() : null; this.refreshUV(); this.onChange?.(); }
   // The column coordinate counts from O (the tissue block) when there is one, else from the
   // centre of the cut.
   refreshUV() {
