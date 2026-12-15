@@ -66,3 +66,76 @@ test('botão de nível "Sinapse" chega à sinapse', async ({ page }) => {
   expect(r.L, r.log).toBeLessThan(-5.45);
   expect(errors).toEqual([]);
 });
+
+test('busca acha a estrutura sem acentos nem hífen', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
+  await page.fill('#search', 'pos central');
+  await page.press('#search', 'Enter');
+  // giro pós-central (de um dos hemisférios), selecionado e no painel
+  await page.waitForFunction(() => /postcentral$/.test(window.__brainZoom.brain.selected?.name ?? ''), null, { timeout: 30_000 });
+  await expect(page.locator('#panelBody h2')).toContainText('pós-central', { timeout: 30_000 });
+  expect(errors).toEqual([]);
+});
+
+test('link da vista reabre a mesma sinapse', async ({ page }) => {
+  const errors = watchErrors(page);
+  await runSim(page, 'sim=level&to=6&secs=30');
+  const before = await page.evaluate(() => {
+    const z = window.__brainZoom;
+    return { hash: new URL(z.viewLink()).hash, L: z.view.L, T: z.view.T.toArray(), tissue: z.micro.profileKey, dive: z.micro.diveIndex };
+  });
+  expect(before.dive).toBeGreaterThanOrEqual(0);
+  // página nova só com o link (o tempo passa no modo de simulação, sem gestos)
+  await page.goto('/?debug&sim=idle&secs=20' + before.hash);
+  await page.waitForFunction(() => window.__simDone, null, { timeout: 200_000 });
+  const after = await page.evaluate(() => {
+    const z = window.__brainZoom;
+    return { L: z.view.L, T: z.view.T.toArray(), tissue: z.micro.profileKey, dive: z.micro.diveIndex };
+  });
+  expect(after.tissue).toBe(before.tissue);
+  expect(after.dive).toBe(before.dive);                  // o mesmo espinho dendrítico
+  expect(Math.abs(after.L - before.L)).toBeLessThan(0.01);
+  const dT = Math.hypot(...after.T.map((v, i) => v - before.T[i]));
+  expect(dT).toBeLessThan(1e-4);                         // mm: o link guarda 4 casas (0,1 µm)
+  expect(errors).toEqual([]);
+});
+
+test('no celular nada se sobrepõe e os menus abrem', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.goto('/');
+  await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
+  const overlaps = () => page.evaluate(() => {
+    const vis = (el) => el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
+    const boxes = {
+      topo: [...document.querySelectorAll('#top > *:not(#more)')].filter(vis),
+      niveis: [document.getElementById('levels')], controles: [document.getElementById('brainCtl')],
+      painel: [document.getElementById('panel')], regua: [document.getElementById('hud')],
+    };
+    const r = {};
+    for (const [k, els] of Object.entries(boxes)) {
+      const rs = els.filter(vis).map((e) => e.getBoundingClientRect());
+      if (rs.length) r[k] = { l: Math.min(...rs.map((x) => x.left)), t: Math.min(...rs.map((x) => x.top)), r: Math.max(...rs.map((x) => x.right)), b: Math.max(...rs.map((x) => x.bottom)) };
+    }
+    const out = [], ks = Object.keys(r);
+    for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) {
+      const a = r[ks[i]], b = r[ks[j]];
+      if (a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1) out.push(ks[i] + ' × ' + ks[j]);
+    }
+    for (const k of ks) if (r[k].r > innerWidth + 1 || r[k].b > innerHeight + 1 || r[k].l < -1) out.push(k + ' fora da tela');
+    return out;
+  });
+  expect(await overlaps()).toEqual([]);
+  await expect(page.locator('.lvl:visible')).toHaveCount(1);    // só o nível atual
+  await page.locator('.lvl.on').click();
+  await expect(page.locator('.lvl:visible')).toHaveCount(7);    // a lista abriu
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.lvl:visible')).toHaveCount(1);
+  await page.click('#moreBtn');
+  await expect(page.locator('#linkBtn')).toBeVisible();
+  await page.click('#panelToggle');                              // painel aberto por inteiro
+  expect(await overlaps()).toEqual([]);
+  expect(errors).toEqual([]);
+});

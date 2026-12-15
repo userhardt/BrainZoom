@@ -10,7 +10,12 @@
   <meta property="og:locale" content="pt_BR">
   <meta property="og:title" content="BrainZoom — do cérebro inteiro à sinapse">
   <meta property="og:description" content="Zoom contínuo por 7 ordens de grandeza: do cérebro humano real (~15 cm) até a sinapse (~20 nm).">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:url" content="https://userhardt.github.io/BrainZoom/">
+  <meta property="og:image" content="https://userhardt.github.io/BrainZoom/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Cérebro humano em 3D ao lado do título BrainZoom: do cérebro inteiro à sinapse">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
@@ -56,19 +61,28 @@
     <div class="brand"><span class="logo"></span>BrainZoom<small>do cérebro inteiro à sinapse</small></div>
     <input id="search" list="structList" placeholder="Buscar estrutura (ex.: hipocampo, giro pré-central)…" autocomplete="off">
     <datalist id="structList"></datalist>
-    <button class="btn" id="srcBtn" title="Origem dos dados e bibliografia">Dados e fontes</button>
-    <button class="btn" id="linkBtn" title="Copia um link que reabre esta vista: posição, zoom, estrutura selecionada, cores e corte">Copiar link</button>
-    <button class="btn" id="homeBtn" title="Voltar ao cérebro inteiro">⌂</button>
+    <!-- em telas pequenas estes dois viram o menu "⋯" -->
+    <div id="more">
+      <button class="btn" id="srcBtn" title="Origem dos dados e bibliografia">Dados e fontes</button>
+      <button class="btn" id="linkBtn" title="Copia um link que reabre esta vista: posição, zoom, estrutura selecionada, cores e corte">Copiar link</button>
+    </div>
+    <button class="btn" id="homeBtn" title="Voltar ao cérebro inteiro" aria-label="Voltar ao cérebro inteiro">⌂</button>
     <button class="btn accent" id="tourBtn">▶ Viagem guiada</button>
+    <button class="btn compact-only" id="moreBtn" title="Mais opções" aria-label="Mais opções" aria-expanded="false" aria-controls="more">⋯</button>
   </header>
 
   <nav id="levels" aria-label="Níveis de escala"></nav>
 
-  <aside id="panel" aria-label="Informações da estrutura em foco"></aside>
+  <aside id="panel" aria-label="Informações da estrutura em foco">
+    <button class="compact-only" id="panelToggle" aria-expanded="true" aria-controls="panelBody" title="Recolher ou expandir as informações"></button>
+    <div id="panelBody"></div>
+  </aside>
   <!-- leitores de tela: resumo curto do que mudou (nível, estrutura, célula), sem ler o painel inteiro -->
   <div id="announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-  <section id="brainCtl">
+  <section id="brainCtl" aria-label="Controles do cérebro">
+    <button class="btn compact-only" id="ctlBtn" aria-expanded="false" aria-controls="brainCtlBody">⚙ Controles</button>
+    <div id="brainCtlBody">
     <div class="grp"><span class="gl">Cor</span>
       <label><input type="radio" name="color" value="natural" checked> Natural</label>
       <label><input type="radio" name="color" value="regions"> Regiões</label>
@@ -84,6 +98,7 @@
       <select id="clipAxis"><option value="none">nenhum</option><option value="sag">sagital</option><option value="cor">coronal</option><option value="axi">axial</option></select>
       <input type="range" id="clipPos" min="-1" max="1" step="0.005" value="0" disabled>
     </div>
+    </div>
   </section>
 
   <div id="hud">
@@ -98,6 +113,7 @@
     <div class="sbox">
       <button class="sclose" title="Fechar (Esc)" aria-label="Fechar">×</button>
       <h2 id="sourcesTitle">Dados e fontes · BrainZoom</h2>
+      <!-- sources:begin (gerado de README.md por tools/build-sources.ps1; edite o README) -->
       <h3>Origem dos dados</h3>
       <table><thead><tr><th>Dado</th><th>Origem</th><th>Como entrou no projeto</th><th>Onde é usado</th></tr></thead><tbody>
       <tr><td>Malhas 3D: superfície pial com 68 regiões corticais e 32 estruturas subcorticais (~506 mil vértices, ~890 mil triângulos)</td><td><i>Brain for Blender</i>, Anderson M. Winkler (brainder.org): arquivos <code>pial_DK_obj.tar.bz2</code> e <code>subcortical_obj.tar.bz2</code>. Um único cérebro real, com média de 12 aquisições de ressonância processadas no FreeSurfer</td><td><code>tools/convert-meshes.ps1</code> e <code>tools/compress-brain.ps1</code> convertem os OBJ em binário compacto e o compactam sem perdas, sem editar a geometria → <code>data/brain.mesh.gz</code> e <code>data/brain.json</code></td><td>Cérebro inteiro, regiões, cortes, corte histológico</td></tr>
@@ -116,6 +132,7 @@
       <ul><li>Kandel, E. R.; Koester, J. D.; Mack, S. H.; Siegelbaum, S. A. (orgs.). <i>Principles of Neural Science</i>. 6. ed. McGraw-Hill, 2021.</li><li>Peters, A.; Palay, S. L.; Webster, H. deF. <i>The Fine Structure of the Nervous System</i>. 3. ed. Oxford University Press, 1991.</li><li>Mountcastle, V. B. The columnar organization of the neocortex. <i>Brain</i>, 120(4), 701–722, 1997.</li><li>Harris, K. M.; Kater, S. B. Dendritic spines: cellular specializations imparting both stability and flexibility to synaptic function. <i>Annual Review of Neuroscience</i>, 17, 341–371, 1994.</li><li>Südhof, T. C. Neurotransmitter release: the last millisecond in the life of a synaptic vesicle. <i>Neuron</i>, 80(3), 675–690, 2013.</li></ul>
       <h4>Inspiração visual</h4>
       <ul><li>brainmaps.org: atlas de lâminas histológicas de alta resolução. Só o estilo de navegação serviu de inspiração; nenhum dado foi usado.</li></ul>
+      <!-- sources:end -->
     </div>
   </div><!-- /sources -->
 

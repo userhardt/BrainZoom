@@ -1,5 +1,6 @@
-# Testa o aplicativo num Chromium sem janela a cada envio e pull request:
-# carregamento das malhas, viagem guiada e voo até a sinapse (pasta tests/).
+# Testa o aplicativo num Chromium sem janela a cada envio e pull request: carregamento das
+# malhas, viagem guiada, voo até a sinapse, busca, link da vista e layout no celular (pasta tests/),
+# e confere se a janela "Dados e fontes" do index.html está em dia com o README.
 name: Testes
 
 on:
@@ -19,6 +20,12 @@ jobs:
         working-directory: tests
     steps:
       - uses: actions/checkout@v7
+
+      # a janela "Dados e fontes" do index.html é gerada a partir do README.md
+      - name: Conferir "Dados e fontes" com o README
+        shell: pwsh
+        working-directory: .
+        run: ./tools/build-sources.ps1 -Check
 
       - uses: actions/setup-node@v7
         with:

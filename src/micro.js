@@ -6,6 +6,7 @@ import { Rng, grow, LineBuffer, makeNeuriteMaterial, buildTubes, pyramidSomaGeom
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0);
+const MAX_BLOCKS = 3;    // tissue blocks kept built (see MicroScene.evict)
 
 export const CELL_TYPES = {
   pyr23: { pt: 'Neurônio piramidal (camadas II/III)', color: [0.25, 0.9, 0.8], desc: 'Excitatório (glutamato). Forma conexões córtico-corticais entre áreas vizinhas e, pelo corpo caloso, com o outro hemisfério.' },
@@ -346,7 +347,11 @@ export class MicroScene {
     if (this.group) this.scene.remove(this.group);
     this.profileKey = key;
     this.fade = -1;
-    if (this.cache.has(key)) { Object.assign(this, this.cache.get(key)); this.scene.add(this.group); return; }
+    if (this.cache.has(key)) {
+      const hit = this.cache.get(key);
+      this.cache.delete(key); this.cache.set(key, hit);   // most recently used last
+      Object.assign(this, hit); this.scene.add(this.group); return;
+    }
     const P = PROFILES[key];
     const rng = new Rng(seed * 131 + key.length * 977);
     const group = new THREE.Group();
@@ -474,6 +479,20 @@ export class MicroScene {
     this.cache.set(key, data);
     Object.assign(this, data);
     this.scene.add(group);
+    this.evict();
+  }
+
+  // Keeps at most MAX_BLOCKS tissue blocks (each holds ~8â€“12 MB of geometry). The oldest one that
+  // is not on screen goes, GPU buffers included; it is seeded, so building it again gives the same block.
+  evict() {
+    while (this.cache.size > MAX_BLOCKS) {
+      const old = [...this.cache.keys()].find(k => k !== this.profileKey);
+      if (old === undefined) return;
+      const data = this.cache.get(old);
+      this.cache.delete(old);
+      this.scene.remove(data.group);
+      disposeTree(data.group, this.lineMat);
+    }
   }
 
   buildFocal(cell, type, rng) {
@@ -542,7 +561,7 @@ export class MicroScene {
 
   // Presynaptic axon passing through the bouton of the locked spine.
   setDiveSpine(i) {
-    if (this.diveAxon) { this.diveAxon.parent?.remove(this.diveAxon); this.diveAxon = null; }
+    if (this.diveAxon) { this.diveAxon.parent?.remove(this.diveAxon); disposeTree(this.diveAxon); this.diveAxon = null; }
     this.diveIndex = i;
     if (i < 0 || !this.focal) return;
     const sp = this.focal.spines[i];
@@ -595,6 +614,16 @@ export class MicroScene {
       mat.depthWrite = !t;
     });
   }
+}
+
+// Frees the GPU buffers of a subtree: geometries and materials, except a shared material (keep).
+function disposeTree(root, keep) {
+  const mats = new Set();
+  root.traverse((o) => {
+    o.geometry?.dispose();
+    for (const m of [].concat(o.material ?? [])) if (m !== keep) mats.add(m);
+  });
+  for (const m of mats) m.dispose();
 }
 
 function mergeGeos(geos) {

@@ -133,13 +133,46 @@ body.light #hud { background: rgba(8, 12, 22, 0.55); padding: 6px 12px; border-r
 .lbar { margin-top: 12px; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
 #loadBar { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent2), var(--accent)); }
 
-@media (max-width: 900px) {
-  #panel { top: auto; bottom: 54px; left: 12px; right: 12px; width: auto; max-height: 34vh; }
-  #levels { top: 60px; padding: 4px; }
-  .lvl .ls, .brand small, #credits { display: none; }
-  #brainCtl { bottom: calc(34vh + 64px); }
-  #zoomTrack { display: none; }
-  #top { flex-wrap: wrap; }
+/* only on small screens (below): the "⋯" menu, the panel and controls toggles */
+.compact-only { display: none; }
+#more { display: contents; }
+#brainCtlBody { display: flex; flex-direction: column; gap: 8px; }
+#panelToggle {
+  position: sticky; top: -6px; float: right; margin: -8px -10px 0 8px; width: 30px; height: 30px; border-radius: 8px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 15px; line-height: 1; cursor: pointer;
+}
+
+/* Small screens (phones, tablets, short laptop screens): one row at the top, the levels as a pill
+   that opens, the brain controls behind a button, the info panel as a sheet at the bottom that can
+   be reduced to its title. Nothing overlaps and the brain stays in view. */
+@media (max-width: 900px), (max-height: 560px) {
+  .compact-only { display: inline-flex; align-items: center; justify-content: center; }
+  #top { gap: 8px; }
+  .brand { margin-right: 0; font-size: 16px; }
+  .brand small, #credits, #zoomTrack { display: none; }
+  #search { min-width: 0; padding: 8px 10px; }
+  .btn { padding: 7px 10px; }
+  #more {
+    display: none; position: fixed; top: 56px; right: 12px; z-index: 8; flex-direction: column; gap: 6px; padding: 8px;
+    background: var(--glass); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(10px);
+  }
+  #more.open { display: flex; }
+  #levels { top: 58px; padding: 4px; }
+  #levels:not(.open) .lvl:not(.on) { display: none; }
+  #levels:not(.open) .lvl.on .ln::after { content: " ▾"; }
+  #levels.open .lvl.on .ln::after { content: " ▴"; }
+  .lvl .ls { display: none; }
+  #brainCtl { top: 58px; bottom: auto; left: auto; right: 12px; padding: 0; background: none; border: 0; backdrop-filter: none; align-items: flex-end; }
+  #brainCtlBody { display: none; background: var(--glass); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; backdrop-filter: blur(10px); }
+  #brainCtl.open #brainCtlBody { display: flex; }
+  #panel { top: auto; bottom: 66px; left: 12px; right: 12px; width: auto; max-height: 38vh; padding: 12px 14px; }
+  #panel.min { overflow: hidden; }
+  #panel.min #panelBody > :not(h2):not(.sub) { display: none; }
+  #panel.min #panelBody > .sub { margin-bottom: 0; }
+  #hud { bottom: 8px; }
+}
+@media (max-width: 400px) {
+  .brand { font-size: 0; gap: 0; }   /* only the logo: the search box needs the room */
 }
 
 /* ---------- aba "Dados e fontes" ---------- */

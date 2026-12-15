@@ -10,6 +10,7 @@ import { Field, surfaceNet, makeNoise, ellipsoid, cone, smin, smax, smooth01 } f
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0);
+const DOT_SCALE = new V3(0.85, 0.85, 0.85);   // transmitter dots inside the vesicles
 
 export const STEPS = [
   { t: 0.0, title: '1. Potencial de ação', text: 'Uma onda de despolarização percorre o axônio: canais de Na⁺ dependentes de voltagem se abrem em sequência e o impulso chega ao botão pré-sináptico.' },
@@ -456,17 +457,28 @@ export class SynapseScene {
     ];
     this.update(0, 0, 800);
     this.started = true;
-    if (typeof setTimeout === 'function') setTimeout(() => this.buildSurfaces(), 0);
   }
 
+  // The membranes take ~0.8 s to build (marching over a distance field). The app has them built one
+  // surface at a time when the page would otherwise wait (buildSurfacesIdle: during the brain
+  // download, or at an idle moment). If the synapse comes into view first, update() builds the rest.
   buildSurfaces() {
-    if (!this.surfaces) return;
-    for (const [[outer, inner], field, box, h] of this.surfaces) {
-      const geo = surfaceNet(field, box, h);
-      outer.geometry.dispose(); inner.geometry.dispose();
-      outer.geometry = geo; inner.geometry = offsetGeo(geo, -MEM);
-    }
+    while (this.surfaces?.length) this.buildOneSurface();
     this.surfaces = null;
+  }
+  buildOneSurface() {
+    const [[outer, inner], field, box, h] = this.surfaces.shift();
+    const geo = surfaceNet(field, box, h);
+    outer.geometry.dispose(); inner.geometry.dispose();
+    outer.geometry = geo; inner.geometry = offsetGeo(geo, -MEM);
+  }
+  buildSurfacesIdle(idle) {
+    const step = () => {
+      if (!this.surfaces?.length) { this.surfaces = null; return; }
+      this.buildOneSurface();
+      idle(step);
+    };
+    idle(step);
   }
 
   // ---------------------------------------------------------------- membranes and organelles
@@ -495,8 +507,8 @@ export class SynapseScene {
     const preIn = this.membrane(0x3f78c8, { rim: 0x6a98d8, glow: 0x80b8ff, kind: 0, opacity: 0.26 });
     // one continuous surface per cell: axon + bouton + next varicosity; dendrite + spines
     const S = this.shape = buildShapes(new Rng(7));
-    // the meshes take ~1 s to build: they are made just after start-up (buildSurfaces), while the
-    // brain data downloads; until then the membranes are empty
+    // the meshes take ~0.8 s to build: they are made after start-up (buildSurfacesIdle); until then
+    // the membranes are empty
     this.surfaces = [[this.bilayer(g, new THREE.BufferGeometry(), pre, preIn), S.pre, S.preBox, 14]];
     // postsynaptic: spine head, neck, dendritic shaft and the neighbouring spines
     const post = this.membrane(0xe8a060, { rim: 0xffd0a0, glow: 0xffa040, kind: 1 });
@@ -906,7 +918,9 @@ export class SynapseScene {
     const tau = this.tau, rng = this.rng, U = this.U;
     const on = (a, b) => tau >= a && tau < b;
     const ramp = (a, b) => Math.min(1, Math.max(0, (tau - a) / (b - a)));
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new V3(), tmp = new V3();
+    const m4 = this._m4 ??= new THREE.Matrix4(), q = this._q ??= new THREE.Quaternion(), sc = this._sc ??= new V3(), tmp = this._tmp ??= new V3();
+    // scratch objects, reused for every instance (no garbage at 60 frames per second)
+    const col = this._col ??= new THREE.Color(), va = this._va ??= new V3(), vb = this._vb ??= new V3();
 
     // particles keep a minimum on-screen size: ~1.3 px at the cleft
     const d = this.camera.position.length();
@@ -921,14 +935,14 @@ export class SynapseScene {
     this.naCh.forEach((c, i) => {
       const s = c.x + 2300 + 0;   // same path coordinate as in the membrane shader
       const g = tau >= 0 ? Math.exp(-Math.pow((s - U.front.value) / 300, 2)) : 0;
-      this.pores.setColorAt(nPore + nCa + i, new THREE.Color(0.3, 0.6, 1.0).multiplyScalar(g * 2.2));
+      this.pores.setColorAt(nPore + nCa + i, col.setRGB(0.3, 0.6, 1.0).multiplyScalar(g * 2.2));
     });
 
     // 2. Ca2+ channels open; Ca2+ enters at the active zone
     const caOpen = on(0.8, 1.9) ? Math.sin(Math.PI * ramp(0.8, 1.9)) : 0;
     this.caCh.forEach((p, i) => {
-      this.pores.setColorAt(nPore + i, new THREE.Color(0.5, 1.0, 0.3).multiplyScalar(caOpen * 2.2));
-      if (caOpen > 0.3 && rng.next() < dt * 22) this.spawn('ca', tmp.set(p.x, 7, p.z), new V3(rng.range(-6, 6), rng.range(30, 50), rng.range(-6, 6)), rng.range(0.6, 1.1));
+      this.pores.setColorAt(nPore + i, col.setRGB(0.5, 1.0, 0.3).multiplyScalar(caOpen * 2.2));
+      if (caOpen > 0.3 && rng.next() < dt * 22) this.spawn('ca', tmp.set(p.x, 7, p.z), va.set(rng.range(-6, 6), rng.range(30, 50), rng.range(-6, 6)), rng.range(0.6, 1.1));
     });
 
     // 3. vesicles: Brownian jitter of the reserve pool; docking, fusion and recycling of three
@@ -947,9 +961,8 @@ export class SynapseScene {
       const v = this.vesicles[s.v];
       const vis = v.docked && v.state !== 'gone' && v.scale > 0.5 && !v.coat;
       if (!vis) { this.snareMesh.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }
-      const a = new V3(v.pos.x + Math.cos(s.a) * 16, 10 + MEM, v.pos.z + Math.sin(s.a) * 16);
-      const b = new V3(v.pos.x + Math.cos(s.a) * 9, v.pos.y - 17, v.pos.z + Math.sin(s.a) * 9);
-      const dir = b.clone().sub(a), L = Math.max(2, dir.length());
+      const a = va.set(v.pos.x + Math.cos(s.a) * 16, 10 + MEM, v.pos.z + Math.sin(s.a) * 16);
+      const dir = vb.set(v.pos.x + Math.cos(s.a) * 9, v.pos.y - 17, v.pos.z + Math.sin(s.a) * 9).sub(a), L = Math.max(2, dir.length());
       q.setFromUnitVectors(UP, dir.normalize());
       this.snareMesh.setMatrixAt(i, m4.compose(a, q, sc.set(1, L / 10, 1)));
     });
@@ -958,10 +971,10 @@ export class SynapseScene {
       const v = this.vesicles[s.v];
       const vis = v.docked && v.scale > 0.5 && !v.coat && v.state !== 'gone';
       if (!vis) { this.sytMesh.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }
-      const p = new V3(v.pos.x + Math.cos(s.a) * 12, v.pos.y - 18, v.pos.z + Math.sin(s.a) * 12);
+      const p = va.set(v.pos.x + Math.cos(s.a) * 12, v.pos.y - 18, v.pos.z + Math.sin(s.a) * 12);
       q.setFromAxisAngle(UP, s.a);
       this.sytMesh.setMatrixAt(i, m4.compose(p, q, sc.set(1, 1, 1)));
-      this.sytMesh.setColorAt(i, new THREE.Color(1, 1, 1).multiplyScalar(1 + syGlow * 1.8));
+      this.sytMesh.setColorAt(i, col.setScalar(1 + syGlow * 1.8));
     });
     this.sytMesh.instanceMatrix.needsUpdate = true; this.sytMesh.instanceColor.needsUpdate = true;
 
@@ -972,15 +985,14 @@ export class SynapseScene {
       const active = tau >= t0 && tau < t0 + 1.9;
       pit.cage.visible = active;
       if (active) {
-        const c = pit.p.clone().addScaledVector(pit.n, -(4 + 30 * grow + 10 * pinch));
+        const c = (pit.center ??= new V3()).copy(pit.p).addScaledVector(pit.n, -(4 + 30 * grow + 10 * pinch));
         pit.cage.position.copy(c);
         pit.cage.scale.setScalar(0.35 + 0.65 * grow + 0.25 * uncoat);
         pit.cage.material.opacity = 1 - uncoat;
-        pit.center = c;
       }
       pit.dyn.visible = tau >= t0 + 0.75 && tau < t0 + 1.45;
       if (pit.dyn.visible) {
-        pit.dyn.position.copy(pit.p.clone().addScaledVector(pit.n, -6));
+        pit.dyn.position.copy(pit.p).addScaledVector(pit.n, -6);
         pit.dyn.scale.setScalar(1 - 0.55 * pinch);
       }
     });
@@ -1034,12 +1046,12 @@ export class SynapseScene {
     U.frontPost.value = tau >= 2.1 ? (tau - 2.1) * 650 : -1e4;
     U.ampPost.value = Math.min(1, this.epsp * 1.4);
     this.receptors.forEach((r, i) => {
-      const c = r.kind === 'AMPA' ? new THREE.Color(0.4, 0.75, 1.0) : new THREE.Color(0.55, 1.0, 0.35);
+      const c = r.kind === 'AMPA' ? col.setRGB(0.4, 0.75, 1.0) : col.setRGB(0.55, 1.0, 0.35);
       this.pores.setColorAt(i, c.multiplyScalar(r.open * 2.4));
       if (r.open > 0.5 && rng.next() < dt * (r.kind === 'AMPA' ? 28 : 16)) {
-        const p = new V3(r.p.x + rng.range(-0.5, 0.5), r.p.y + 2, r.p.z + rng.range(-0.5, 0.5));
-        if (r.kind === 'AMPA') this.spawn('na', p, new V3(rng.range(-5, 5), -70, rng.range(-5, 5)), rng.range(1.0, 1.6));
-        else this.spawn('caPost', p, new V3(rng.range(-5, 5), -60, rng.range(-5, 5)), rng.range(1.0, 1.6));
+        const p = va.set(r.p.x + rng.range(-0.5, 0.5), r.p.y + 2, r.p.z + rng.range(-0.5, 0.5));
+        if (r.kind === 'AMPA') this.spawn('na', p, vb.set(rng.range(-5, 5), -70, rng.range(-5, 5)), rng.range(1.0, 1.6));
+        else this.spawn('caPost', p, vb.set(rng.range(-5, 5), -60, rng.range(-5, 5)), rng.range(1.0, 1.6));
       }
       // Mg2+ is expelled once the spine is depolarised
       if (r.kind === 'NMDA' && r.mg === 1 && this.epsp > 0.35 && rng.next() < dt * 6) {
@@ -1083,17 +1095,17 @@ export class SynapseScene {
 
     // CaMKII, mGluR and EAAT light up when active
     this.camkiiAct = this.camkiiAct.map((a, i) => {
-      this.camkii.setColorAt(i, new THREE.Color(1, 1, 1).multiplyScalar(1 + a * 1.6));
+      this.camkii.setColorAt(i, col.setScalar(1 + a * 1.6));
       return Math.max(0, a - dt * 0.35);
     });
     this.camkii.instanceColor.needsUpdate = true;
     this.mglurPos.forEach((mp, i) => {
       if (tau > 2 && tau < 6) for (let k = 0; k < glu.n; k += 4) if (glu.alive[k] && glu.p[k].distanceToSquared(mp) < 400) { this.mglurAct[i] = 1; break; }
-      this.mglur.setColorAt(i, new THREE.Color(1, 1, 1).multiplyScalar(1 + this.mglurAct[i] * 1.5));
+      this.mglur.setColorAt(i, col.setScalar(1 + this.mglurAct[i] * 1.5));
       this.mglurAct[i] = Math.max(0, this.mglurAct[i] - dt * 0.6);
     });
     this.mglur.instanceColor.needsUpdate = true;
-    this.eaatAct = this.eaatAct.map((a, i) => { this.eaatMesh.setColorAt(i, new THREE.Color(1, 1, 1).multiplyScalar(1 + a * 1.8)); return Math.max(0, a - dt * 1.5); });
+    this.eaatAct = this.eaatAct.map((a, i) => { this.eaatMesh.setColorAt(i, col.setScalar(1 + a * 1.8)); return Math.max(0, a - dt * 1.5); });
     this.eaatMesh.instanceColor.needsUpdate = true;
 
     // membrane depolarisation colours (shader) are driven by U; the presynaptic one fades with tau
@@ -1200,7 +1212,7 @@ export class SynapseScene {
         const show = f > 0.02 && (k / D) < f + 0.001;
         if (!show) { this.dots.setMatrixAt(i, m4.makeScale(0, 0, 0)); continue; }
         const wob = Math.sin(this.time * 3 + i) * 0.8;
-        m4.compose(sc.copy(l).multiplyScalar(v.scale).add(v.pos).addScalar(wob), q.identity(), new V3(0.85, 0.85, 0.85));
+        m4.compose(sc.copy(l).multiplyScalar(v.scale).add(v.pos).addScalar(wob), q.identity(), DOT_SCALE);
         this.dots.setMatrixAt(i, m4);
       }
     });

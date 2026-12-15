@@ -155,6 +155,9 @@ function markDrawn() {
   drawStats.drawn++;
 }
 document.addEventListener('visibilitychange', invalidate);
+// phones drop the WebGL context of background tabs; three.js keeps it restorable and re-uploads its
+// resources when it comes back, but the scene is static: nothing would be drawn until the next touch
+renderer.domElement.addEventListener('webglcontextrestored', invalidate);
 
 function resize() {
   invalidate();
@@ -169,7 +172,7 @@ resize();
 
 // ------------------------------------------------------------------ DOM helpers
 const $ = (id) => document.getElementById(id);
-const panel = $('panel'), tooltip = $('tooltip'), labelsEl = $('labels');
+const panelBox = $('panel'), panel = $('panelBody'), tooltip = $('tooltip'), labelsEl = $('labels');
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function fmtLen(m) {
@@ -195,9 +198,48 @@ LEVELS.forEach((lv, i) => {
   const b = document.createElement('button');
   b.className = 'lvl';
   b.innerHTML = `<span class="dot"></span><span class="ln">${lv.name}</span><span class="ls">${lv.scale}</span>`;
-  b.onclick = () => goLevel(i);
+  b.onclick = () => {
+    // small screens: the levels are a pill with the current one; a tap opens the list
+    if (COMPACT.matches && !levelsEl.classList.contains('open')) { closePopups('levels'); setOpen('levels', true); return; }
+    setOpen('levels', false);
+    goLevel(i);
+  };
   levelsEl.appendChild(b);
 });
+
+// ------------------------------------------------------------------ small screens
+// Same query as the compact layout in style.css. The levels list, the "⋯" menu and the brain
+// controls open on demand; a tap elsewhere or Esc closes them. The info panel can be reduced to its
+// title (it starts that way on phones, so the brain is in view).
+const COMPACT = window.matchMedia('(max-width: 900px), (max-height: 560px)');
+const popups = { levels: levelsEl, more: $('more'), ctl: $('brainCtl') };
+const popupBtns = { more: $('moreBtn'), ctl: $('ctlBtn') };
+function setOpen(name, open) {
+  popups[name].classList.toggle('open', open);
+  popupBtns[name]?.setAttribute('aria-expanded', open);
+}
+function closePopups(except) { for (const k in popups) if (k !== except) setOpen(k, false); }
+const anyPopupOpen = () => Object.values(popups).some(p => p.classList.contains('open'));
+for (const k of ['more', 'ctl']) popupBtns[k].onclick = () => { const o = !popups[k].classList.contains('open'); closePopups(k); setOpen(k, o); };
+$('more').addEventListener('click', (e) => { if (e.target.closest('#more button')) setOpen('more', false); });
+document.addEventListener('pointerdown', (e) => {
+  if (!anyPopupOpen()) return;
+  const inside = Object.entries(popups).some(([k, p]) => p.contains(e.target) || popupBtns[k]?.contains(e.target));
+  if (!inside) closePopups();
+}, true);
+COMPACT.addEventListener('change', () => closePopups());
+
+const panelToggle = $('panelToggle');
+function setPanelMin(min) {
+  panelBox.classList.toggle('min', min);
+  panelToggle.textContent = min ? '▴' : '▾';
+  panelToggle.setAttribute('aria-expanded', !min);
+  panelToggle.setAttribute('aria-label', min ? 'Mostrar as informações' : 'Recolher as informações');
+}
+panelToggle.onclick = () => setPanelMin(!panelBox.classList.contains('min'));
+// reduced: a tap on the title opens it again
+panel.addEventListener('click', (e) => { if (panelBox.classList.contains('min') && e.target.closest('h2, .sub')) setPanelMin(false); });
+setPanelMin(window.matchMedia('(max-width: 600px)').matches);
 
 // ------------------------------------------------------------------ screen readers
 // The panel is long and changes often (moving over the cut, every step of the synapse), so it is
@@ -226,7 +268,7 @@ function announce(part, text) {
 
 // ------------------------------------------------------------------ info panel
 function showPanel(html, key) {
-  panelKey = key; panel.innerHTML = html; panel.scrollTop = 0;
+  panelKey = key; panel.innerHTML = html; panelBox.scrollTop = 0;
   const txt = (sel) => panel.querySelector(sel)?.textContent.trim().replace(/\s+/g, ' ');
   announce('panel', [txt('h2'), txt('.sub'), txt('.card h3')].filter(Boolean).join(' — '));
 }
@@ -794,7 +836,8 @@ window.addEventListener('keydown', (e) => {
   // espaço ou Enter num botão em foco aciona o botão, não o atalho
   if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
   const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
-  if (e.key === 'Escape') { if (flying || tourActive === tourToken) cancelAuto(); else return; }
+  if (e.key === 'Escape' && anyPopupOpen()) closePopups();   // first Esc closes an open menu
+  else if (e.key === 'Escape') { if (flying || tourActive === tourToken) cancelAuto(); else return; }
   else if (e.key === '+' || e.key === '=') zoomBy(-0.25, cx, cy);
   else if (e.key === '-') zoomBy(0.25, cx, cy);
   else if (e.key === 'ArrowLeft') view.yaw += 0.1;
@@ -1137,6 +1180,8 @@ async function simulate(q) {
     goLevel(+q.get('to')); await steps(60 * +(q.get('secs') ?? 14));
   } else if (mode === 'tour') {
     tour(); await steps(60 * +(q.get('secs') ?? 50));
+  } else if (mode === 'idle') {
+    await steps(60 * +(q.get('secs') ?? 10));   // just time passing: e.g. a view link (#T=…) settling
   }
   const pre = document.createElement('pre');
   pre.id = 'simlog'; pre.textContent = log.join('\n'); pre.hidden = true;
@@ -1148,12 +1193,27 @@ async function simulate(q) {
 // ------------------------------------------------------------------ boot
 (async () => {
   try {
-    await brain.load('data/', (p) => { $('loadBar').style.width = (p * 100).toFixed(0) + '%'; });
+    let downloaded = 0, prep = false;
+    const loading = brain.load('data/', (p, phase) => {
+      $('loadBar').style.width = (p * 100).toFixed(0) + '%';
+      downloaded = p;
+      if (phase === 'prep') { prep = true; $('loadText').textContent = 'Preparando o cérebro…'; }
+    });
+    // The synapse membranes (~0.8 s of work, in two parts). On a slow connection the page only waits
+    // for the brain data, so they are built then (still under half the download after 250 ms); on a
+    // fast one or from the cache that would delay the start, so they wait for an idle moment after it.
+    const afterReady = (f) => (!window.appReady ? setTimeout(() => afterReady(f), 300)
+      : window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 500));
+    syn.buildSurfacesIdle((f) => setTimeout(() => (!prep && downloaded < 0.45 ? f() : afterReady(f)), 250));
+    await loading;
   } catch (err) {
     window.showLoadError?.(`Não foi possível carregar os dados do cérebro (${err.message}). Verifique a conexão e recarregue a página.`);
     return;
   }
   section = new Section(brain);
+  // compile the brain's shaders while the loading screen is still up, in parallel where the browser
+  // can (KHR_parallel_shader_compile), instead of all at once inside the first frame
+  try { await Promise.race([renderer.compileAsync(brain.scene, brain.camera), new Promise(r => setTimeout(r, 2000))]); } catch { /* first frame compiles */ }
   section.onApplied = onSectionApplied;
   section.onChange = invalidate;
   // search list
@@ -1181,7 +1241,7 @@ async function simulate(q) {
   $('loading').classList.add('done');
   brainPanel();
   window.appReady = true;
-  window.__brainZoom = { brain, micro, syn, section, view, drawStats };
+  window.__brainZoom = { brain, micro, syn, section, view, drawStats, viewLink };
   const q = new URLSearchParams(location.search);
   if (q.has('L')) { // debug: jump straight to a zoom level above a structure (?L=-2.8&at=ctx.lh.precentral&depth=1.5)
     const m = brain.meshes.find(x => x.name === (q.get('at') || 'ctx.lh.precentral'));
@@ -1238,5 +1298,7 @@ function warmUp() {
   section.mesh.visible = true;
   compileScene(brain.scene, brain.camera);
   section.mesh.visible = v;
-  for (const k of ['motor', 'association', 'sensory', 'v1', 'whitematter']) prewarm(k);
+  // only the block the tour and most zooms reach; the others are built ahead as the zoom approaches
+  // them (the prediction in tick), so opening the page does not build blocks nobody may visit
+  prewarm('motor');
 }

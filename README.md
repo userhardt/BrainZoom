@@ -141,24 +141,31 @@ O tecido mostrado depende de onde você mergulha:
 - **Dados e fontes** (barra superior): origem de cada dado e bibliografia, como nas seções abaixo.
 - **Copiar link** (barra superior): copia um link que reabre a vista atual em qualquer nível, do cérebro inteiro à sinapse, com a estrutura selecionada, as cores, os hemisférios visíveis, a transparência e o corte. Abaixo da superfície, o link desce até o corte e monta o mesmo bloco de tecido; como os modelos procedurais usam sementes fixas, voltam os mesmos neurônios.
 - **Leitores de tela**: um aviso discreto lê, quando a vista se acomoda, o nível de zoom e um resumo do painel (estrutura, tecido ou célula selecionada), sem ler o painel inteiro a cada mudança. O nível atual fica marcado na barra de níveis.
+- **Celular e telas pequenas** (até 900 px de largura ou 560 px de altura): a barra de níveis mostra só o nível atual e abre a lista ao toque; os controles do cérebro ficam atrás de **⚙ Controles**; **Dados e fontes** e **Copiar link** ficam no menu **⋯**; o painel de informações fica embaixo e pode ser recolhido até o título (**▾**/**▴**; no celular ele já começa recolhido). Tocar fora de um menu ou **Esc** o fecha.
 
 ## Testes
 
 A pasta `tests/` tem testes que abrem o aplicativo num Chromium sem janela (Playwright), com WebGL
-por software. Eles conferem três coisas:
+por software. Eles conferem:
 
 - **Carregamento:** as 100 malhas chegam completas, com 506.143 vértices e 890.432 triângulos.
 - **Viagem guiada:** vai do cérebro inteiro até a sinapse, monta o bloco de tecido do córtex motor,
   mergulha num espinho dendrítico e, no fim, o botão volta a "▶ Viagem guiada".
 - **Botão de nível "Sinapse":** chega à sinapse pelo mesmo caminho.
+- **Busca:** "pos central", sem acento nem hífen, acha e seleciona o giro pós-central.
+- **Link da vista:** um link copiado na sinapse, aberto numa página nova, volta ao mesmo bloco de
+  tecido e ao mesmo espinho dendrítico, com o zoom e o ponto em foco iguais.
+- **Celular (390 × 760):** nenhum painel cobre outro nem sai da tela, com o painel recolhido ou
+  aberto, e a lista de níveis e o menu **⋯** abrem e fecham.
 
 Qualquer erro de script ou mensagem de erro no console reprova o teste. A viagem e o voo usam o
 modo de simulação do aplicativo (`?debug&sim=tour`, `?debug&sim=level&to=6`): a lógica real de
 cada quadro roda a 60 passos por segundo sem desenhar, então o teste leva segundos e não depende
 da placa de vídeo.
 
-O GitHub Actions roda os testes a cada envio e pull request (`.github/workflows/testes.yml`). Para
-rodar localmente, com Node.js e Python 3 instalados:
+O GitHub Actions roda os testes a cada envio e pull request (`.github/workflows/testes.yml`) e
+também confere se a janela "Dados e fontes" do `index.html` está em dia com este README (veja
+`tools/build-sources.ps1` abaixo). Para rodar os testes localmente, com Node.js e Python 3 instalados:
 
 ```
 cd tests
@@ -241,6 +248,7 @@ dimensões do cérebro.
 ```
 index.html, style.css     interface e aba "Dados e fontes"
 favicon.svg               ícone da aba do navegador
+og-image.png              imagem da pré-visualização do link (1200 × 630), feita por tools/og-card.html
 src/main.js               vista única em mm (float64), referenciais de cada escala, inclinação e corte automáticos, voos, UI; só redesenha quando algo muda
 src/brain.js              cena macro (mm): malhas reais, sombreamento de sulcos, seleção, cortes
 src/section.js            corte histológico: shader da coloração de Nissl e consulta do tecido sob um ponto
@@ -254,11 +262,13 @@ data/brain.mesh.gz|json   malhas compactadas (3,4 MB) e índice
 data/LICENSE-meshes.txt   licença das malhas (CC BY-SA 3.0)
 tools/convert-meshes.ps1  conversor OBJ → binário → brain.mesh.gz
 tools/compress-brain.ps1  compressor sem perdas do binário (diferenças + gzip), com verificação
+tools/build-sources.ps1   copia "Origem dos dados" e "Bibliografia" deste README para a janela "Dados e fontes"
+tools/og-card.html        cartão de pré-visualização do link (fotografado num navegador sem janela)
 vendor/three/             Three.js r160 (MIT)
 iniciar.bat, serve.ps1    servidor local (Windows)
 iniciar.sh                servidor local (Linux e macOS)
 iniciar.command           atalho de dois cliques para o macOS
-tests/                    testes de navegador (Playwright): carregamento, viagem guiada, voo até a sinapse
+tests/                    testes de navegador (Playwright): carregamento, viagem, sinapse, busca, link, celular
 .github/workflows/        roda os testes no GitHub Actions a cada envio
 LICENSE.txt               licença MIT do código
 ```
@@ -269,7 +279,12 @@ URLs de depuração: `?L=-2.8&at=ctx.lh.precentral&depth=1.7` vai direto a um n�
 do campo de visão em metros) sobre uma estrutura, `depth` em mm abaixo da superfície.
 `?level=0..6` voa até um nível, `?tour` inicia a viagem guiada e `?clip=cor&pos=0.1` liga um corte.
 
+As seções "Origem dos dados" e "Bibliografia" abaixo também aparecem no aplicativo, na janela
+"Dados e fontes". Edite-as só aqui e rode `tools/build-sources.ps1`, que reescreve o trecho
+correspondente do `index.html` (o CI reprova o envio se os dois estiverem diferentes).
+
 ## Origem dos dados
+
 
 | Dado | Origem | Como entrou no projeto | Onde é usado |
 |---|---|---|---|

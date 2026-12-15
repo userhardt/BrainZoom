@@ -30,4 +30,7 @@ Escopo: esta licença MIT cobre só o código e os textos originais deste projet
 - data/brain.mesh.gz, data/brain.json: obras derivadas das malhas "Brain for
   Blender" de Anderson M. Winkler, licença CC BY-SA 3.0. Ver
   data/LICENSE-meshes.txt.
+- og-image.png: imagem da pré-visualização do link, gerada a partir
+  dessas malhas; também CC BY-SA 3.0 (atribuição: Anderson M. Winkler,
+  Brain for Blender, brainder.org).
 - vendor/three/: Three.js, licença MIT própria (vendor/three/LICENSE).

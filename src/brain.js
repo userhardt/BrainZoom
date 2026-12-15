@@ -83,7 +83,16 @@ export class BrainScene {
     onProgress?.(0.05);
     // the bar moves with the bytes downloaded (0.05 → 0.85)
     const u = await readPacked(await get(manifest.file), manifest, (f) => onProgress?.(0.05 + 0.8 * f));
-    onProgress?.(0.85);
+    // building the meshes (~0.5 s on a desktop, more on a phone) runs in slices that give the page
+    // back to the browser, so the bar keeps moving (0.85 → 1) and nothing looks frozen
+    onProgress?.(0.85, 'prep');
+    let slice = performance.now();
+    const breathe = async (f) => {
+      if (performance.now() - slice < 40) return;
+      onProgress?.(f, 'prep');
+      await new Promise(r => setTimeout(r, 0));
+      slice = performance.now();
+    };
     await new Promise(r => setTimeout(r, 0));
     this.source = manifest.source;
 
@@ -123,6 +132,7 @@ export class BrainScene {
       mesh.userData.info = info;
       this.ras.add(mesh);
       this.meshes.push(mesh);
+      await breathe(0.85 + 0.1 * o / u.length);
     }
     if (o !== u.length) throw new Error(`${manifest.file}: tamanho inesperado (${u.length} bytes, esperados ${o})`);
     // centre the brain at the origin
@@ -130,27 +140,34 @@ export class BrainScene {
     this.root.position.sub(box.getCenter(new V3()));
     this.root.updateMatrixWorld(true);
     this.box = new THREE.Box3().setFromObject(this.root);
-    this.computeSulcalShading();
+    await this.computeSulcalShading((f) => breathe(0.95 + 0.05 * f));
     this.applyMaterials();
+    onProgress?.(1, 'prep');
   }
 
   // Darken vertices that lie deep inside sulci (distance below the hemisphere's outer envelope),
   // which reproduces the look of gyri and sulci on the pial surface.
-  computeSulcalShading() {
+  // breathe(fraction done) is awaited between the hemispheres (the page stays responsive at load)
+  async computeSulcalShading(breathe = async () => {}) {
     const NT = 72, NP = 144;
-    for (const hemi of ['lh', 'rh']) {
+    for (const [h, hemi] of ['lh', 'rh'].entries()) {
+      await breathe(h / 2);
       const ms = this.meshes.filter(m => m.name.startsWith('ctx.' + hemi));
       const c = new V3(); let n = 0;
       for (const m of ms) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i += 7) { c.x += p.getX(i); c.y += p.getY(i); c.z += p.getZ(i); n++; } }
       c.multiplyScalar(1 / n);
       const env = new Float32Array(NT * NP);
+      // envelope bin of a vertex; its distance to the centre is left in binR (no array per vertex)
+      let binR = 0;
       const bin = (x, y, z) => {
         const dx = x - c.x, dy = y - c.y, dz = z - c.z, r = Math.hypot(dx, dy, dz) || 1;
         const t = Math.min(NT - 1, Math.floor((Math.acos(dz / r) / Math.PI) * NT));
         const ph = Math.min(NP - 1, Math.floor(((Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) * NP));
-        return [t * NP + ph, r];
+        binR = r;
+        return t * NP + ph;
       };
-      for (const m of ms) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const [b, r] = bin(p.getX(i), p.getY(i), p.getZ(i)); if (r > env[b]) env[b] = r; } }
+      for (const m of ms) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const b = bin(p.getX(i), p.getY(i), p.getZ(i)); if (binR > env[b]) env[b] = binR; } }
+      await breathe(h / 2 + 0.2);
       // dilate then blur the envelope
       const dil = new Float32Array(env.length);
       for (let t = 0; t < NT; t++) for (let ph = 0; ph < NP; ph++) {
@@ -174,8 +191,8 @@ export class BrainScene {
         const p = m.geometry.attributes.position;
         const col = new Float32Array(p.count * 3);
         for (let i = 0; i < p.count; i++) {
-          const [b, r] = bin(p.getX(i), p.getY(i), p.getZ(i));
-          const depth = Math.max(0, blur[b] - r);
+          const b = bin(p.getX(i), p.getY(i), p.getZ(i));
+          const depth = Math.max(0, blur[b] - binR);
           const s = 1 - 0.62 * THREE.MathUtils.smoothstep(depth, 1.5, 16);
           col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = s;
         }
