@@ -134,8 +134,8 @@ O tecido mostrado depende de onde você mergulha:
 - **Arrastar**: girar. **Botão direito ou Shift + arrastar**: mover.
 - **Clique**: mostra informações da estrutura ou do tipo celular. **Duplo clique**: aproxima.
 - **Barra lateral de níveis**: voa até o nível escolhido.
-- **Busca**: digite o nome de uma estrutura.
-- **Viagem guiada**: faz o percurso automático do cérebro até a sinapse.
+- **Busca**: digite o nome de uma estrutura, com ou sem acentos (ex.: "cortex motor", "pos-central"). O nome do FreeSurfer em inglês também funciona (ex.: `precentral`, `Hippocampus`).
+- **Viagem guiada**: faz o percurso automático do cérebro até a sinapse. Durante a viagem o botão vira **■ Parar viagem**; **Esc**, arrastar ou usar a roda do mouse também a interrompem.
 - **Nível do cérebro**: cores (natural, regiões FreeSurfer, lobos), transparência do córtex, mostrar/ocultar cada hemisfério ou as estruturas subcorticais, cortes sagital, coronal e axial.
 - **Nível da sinapse**: botão para disparar um potencial de ação; **espaço** faz o mesmo.
 - **Dados e fontes** (barra superior): origem de cada dado e bibliografia, como nas seções abaixo.

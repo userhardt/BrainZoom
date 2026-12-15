@@ -45,9 +45,26 @@ export class BrainScene {
       return res;
     };
     const manifest = await (await get('brain.json')).json();
-    onProgress?.(0.15);
-    const ab = await (await get('brain.bin')).arrayBuffer();
-    onProgress?.(0.6);
+    onProgress?.(0.05);
+    // download the binary in pieces so the bar moves with the bytes (0.05 → 0.85); the size comes
+    // from the index, because Content-Length is missing or compressed on some servers
+    const res = await get('brain.bin');
+    const total = manifest.meshes.reduce((s, mm) => Math.max(s, mm.idxOffset + mm.icount * (mm.wide ? 4 : 2)), 0);
+    let ab;
+    if (res.body && total > 0) {
+      const reader = res.body.getReader();
+      let buf = new Uint8Array(total), got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (got + value.length > buf.length) { const b2 = new Uint8Array(Math.max(buf.length * 2, got + value.length)); b2.set(buf); buf = b2; }
+        buf.set(value, got);
+        got += value.length;
+        onProgress?.(0.05 + 0.8 * Math.min(1, got / total));
+      }
+      ab = buf.length === got ? buf.buffer : buf.buffer.slice(0, got);
+    } else ab = await res.arrayBuffer();
+    onProgress?.(0.85);
     await new Promise(r => setTimeout(r, 0));
     this.source = manifest.source;
 

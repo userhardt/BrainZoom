@@ -477,7 +477,7 @@ function waitFrozen(ms = 4000) {
     chk();
   });
 }
-function cancelAuto() { tourToken++; if (flying) { const r = flying.resolve; flying = null; r(); } }
+function cancelAuto() { tourToken++; if (flying) { const r = flying.resolve; flying = null; r(); } syncTourBtn(); }
 
 async function flyToStructure(mesh, { L: Lt = null, dur = 3 } = {}) {
   const tok = tourToken;
@@ -563,8 +563,27 @@ function goLevel(i) {
   return levelFlights(i, () => tok === tourToken);
 }
 
+// token of the guided tour in progress: it is running while tourActive === tourToken (any other
+// flight, zoom or drag bumps tourToken and so stops it)
+let tourActive = -1;
+let tourBtnOn = false;
+function syncTourBtn() {
+  const on = tourActive === tourToken;
+  if (on === tourBtnOn) return;
+  tourBtnOn = on;
+  const b = $('tourBtn');
+  b.textContent = on ? '■ Parar viagem' : '▶ Viagem guiada';
+  b.title = on ? 'Parar a viagem guiada (Esc)' : '';
+  b.setAttribute('aria-pressed', on);
+}
+
 async function tour() {
   const tok = ++tourToken;
+  tourActive = tok;
+  syncTourBtn();
+  try { await tourSteps(tok); } finally { if (tourActive === tok) tourActive = -1; syncTourBtn(); }
+}
+async function tourSteps(tok) {
   const ok = () => tok === tourToken;
   brain.vis = { lh: true, rh: true, sub: true }; brain.cortexOpacity = 1; brain.setSelected(null); syncControls(); brain.applyMaterials();
   await fly({ target: new V3(), L: -0.55, dir: dirYawPitch(-2.0, 0.3), duration: 2.5 }); if (!ok()) return;
@@ -691,9 +710,14 @@ function hover(x, y) {
 }
 
 window.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT') return;
+  // campos de formulário (busca, seletor de corte, controles deslizantes) ficam com as próprias teclas
+  const tag = e.target.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.target.isContentEditable) return;
+  // espaço ou Enter num botão em foco aciona o botão, não o atalho
+  if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
   const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
-  if (e.key === '+' || e.key === '=') zoomBy(-0.25, cx, cy);
+  if (e.key === 'Escape') { if (flying || tourActive === tourToken) cancelAuto(); else return; }
+  else if (e.key === '+' || e.key === '=') zoomBy(-0.25, cx, cy);
   else if (e.key === '-') zoomBy(0.25, cx, cy);
   else if (e.key === 'ArrowLeft') view.yaw += 0.1;
   else if (e.key === 'ArrowRight') view.yaw -= 0.1;
@@ -715,7 +739,7 @@ for (const k of ['lh', 'rh', 'sub']) $(k).onchange = (e) => { brain.vis[k] = e.t
 const clipUpdate = () => brain.setClip($('clipAxis').value, +$('clipPos').value);
 $('clipAxis').onchange = () => { $('clipPos').disabled = $('clipAxis').value === 'none'; clipUpdate(); };
 $('clipPos').oninput = clipUpdate;
-$('tourBtn').onclick = () => tour();
+$('tourBtn').onclick = () => { if (tourActive === tourToken) cancelAuto(); else tour(); };
 $('homeBtn').onclick = () => goLevel(0);
 
 // ------------------------------------------------------------------ labels
@@ -757,6 +781,7 @@ function drawHud() {
   $('zoomFill').style.height = (((L_MAX - view.L) / (L_MAX - L_MIN)) * 100).toFixed(1) + '%';
   $('brainCtl').classList.toggle('hidden', view.L < -2.0);
   $('hint').classList.toggle('hidden', !(frozen && frozen.key && !micro.focal && view.L < -4.3));
+  syncTourBtn();
 }
 
 // ------------------------------------------------------------------ main loop
@@ -935,12 +960,22 @@ async function simulate(q) {
   section.onApplied = onSectionApplied;
   // search list
   const dl = $('structList');
-  const entries = brain.meshes.map(m => { const i = m.userData.info; return { m, label: i.title + (i.hemi ? (i.hemi === 'L' ? ' — esquerdo' : ' — direito') : '') }; })
-    .sort((a, b) => a.label.localeCompare(b.label, 'pt'));
+  // comparação sem acentos, maiúsculas nem pontuação: "cortex motor" acha "Córtex motor",
+  // "pos-central" acha "pós-central"; o nome FreeSurfer em inglês (precentral, Hippocampus) também vale
+  const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const entries = brain.meshes.map(m => {
+    const i = m.userData.info;
+    const label = i.title + (i.hemi ? (i.hemi === 'L' ? ' — esquerdo' : ' — direito') : '');
+    return { m, label, key: fold(label), en: fold(m.name.replace(/^(ctx\.[lr]h|sub)\./, '')).replace(/ /g, '') };
+  }).sort((a, b) => a.label.localeCompare(b.label, 'pt'));
   for (const e of entries) { const o = document.createElement('option'); o.value = e.label; dl.appendChild(o); }
   $('search').addEventListener('change', (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    const hit = entries.find(x => x.label.toLowerCase() === q) || entries.find(x => x.label.toLowerCase().includes(q));
+    const q = fold(e.target.value);
+    if (!q) return;
+    const words = q.split(' ');
+    const all = (s) => words.every(w => s.includes(w));
+    const hit = entries.find(x => x.key === q) || entries.find(x => x.key.includes(q)) || entries.find(x => all(x.key))
+      || entries.find(x => x.en === q.replace(/ /g, '')) || entries.find(x => x.en.includes(q.replace(/ /g, '')) || all(x.en));
     if (hit) { cancelAuto(); flyToStructure(hit.m); }
     e.target.blur();
   });
