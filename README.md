@@ -142,6 +142,31 @@ O tecido mostrado depende de onde você mergulha:
 - **Copiar link** (barra superior): copia um link que reabre a vista atual em qualquer nível, do cérebro inteiro à sinapse, com a estrutura selecionada, as cores, os hemisférios visíveis, a transparência e o corte. Abaixo da superfície, o link desce até o corte e monta o mesmo bloco de tecido; como os modelos procedurais usam sementes fixas, voltam os mesmos neurônios.
 - **Leitores de tela**: um aviso discreto lê, quando a vista se acomoda, o nível de zoom e um resumo do painel (estrutura, tecido ou célula selecionada), sem ler o painel inteiro a cada mudança. O nível atual fica marcado na barra de níveis.
 
+## Testes
+
+A pasta `tests/` tem testes que abrem o aplicativo num Chromium sem janela (Playwright), com WebGL
+por software. Eles conferem três coisas:
+
+- **Carregamento:** as 100 malhas chegam completas, com 506.143 vértices e 890.432 triângulos.
+- **Viagem guiada:** vai do cérebro inteiro até a sinapse, monta o bloco de tecido do córtex motor,
+  mergulha num espinho dendrítico e, no fim, o botão volta a "▶ Viagem guiada".
+- **Botão de nível "Sinapse":** chega à sinapse pelo mesmo caminho.
+
+Qualquer erro de script ou mensagem de erro no console reprova o teste. A viagem e o voo usam o
+modo de simulação do aplicativo (`?debug&sim=tour`, `?debug&sim=level&to=6`): a lógica real de
+cada quadro roda a 60 passos por segundo sem desenhar, então o teste leva segundos e não depende
+da placa de vídeo.
+
+O GitHub Actions roda os testes a cada envio e pull request (`.github/workflows/testes.yml`). Para
+rodar localmente, com Node.js e Python 3 instalados:
+
+```
+cd tests
+npm install
+npx playwright install chromium
+npx playwright test
+```
+
 ## Dados: malhas reais do cérebro
 
 `data/brain.mesh.gz` guarda a geometria 3D de um cérebro humano real: 100 malhas de triângulos, com
@@ -233,6 +258,8 @@ vendor/three/             Three.js r160 (MIT)
 iniciar.bat, serve.ps1    servidor local (Windows)
 iniciar.sh                servidor local (Linux e macOS)
 iniciar.command           atalho de dois cliques para o macOS
+tests/                    testes de navegador (Playwright): carregamento, viagem guiada, voo até a sinapse
+.github/workflows/        roda os testes no GitHub Actions a cada envio
 LICENSE.txt               licença MIT do código
 ```
 

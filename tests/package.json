@@ -1,0 +1,12 @@
+{
+  "name": "brainzoom-testes",
+  "private": true,
+  "type": "module",
+  "description": "Testes de navegador do BrainZoom (Playwright). Não fazem parte do aplicativo.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}
