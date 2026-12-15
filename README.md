@@ -139,6 +139,7 @@ O tecido mostrado depende de onde você mergulha:
 - **Nível do cérebro**: cores (natural, regiões FreeSurfer, lobos), transparência do córtex, mostrar/ocultar cada hemisfério ou as estruturas subcorticais, cortes sagital, coronal e axial.
 - **Nível da sinapse**: botão para disparar um potencial de ação; **espaço** faz o mesmo.
 - **Dados e fontes** (barra superior): origem de cada dado e bibliografia, como nas seções abaixo.
+- **Copiar link** (barra superior): copia um link que reabre a vista atual em qualquer nível, do cérebro inteiro à sinapse, com a estrutura selecionada, as cores, os hemisférios visíveis, a transparência e o corte. Abaixo da superfície, o link desce até o corte e monta o mesmo bloco de tecido; como os modelos procedurais usam sementes fixas, voltam os mesmos neurônios.
 
 ## Dados: malhas reais do cérebro
 
@@ -233,6 +234,8 @@ iniciar.sh                servidor local (Linux e macOS)
 iniciar.command           atalho de dois cliques para o macOS
 LICENSE.txt               licença MIT do código
 ```
+
+Links de vista (botão "Copiar link") ficam depois do `#`: `T` é o ponto em foco (mm), `L` o zoom, `o` os ângulos da órbita, `n` a normal da superfície, `b`, `k` e `bm` o bloco de tecido, e `sel`, `cor`, `ver`, `op` e `corte` os controles do cérebro. Colar um link na mesma aba também funciona.
 
 URLs de depuração: `?L=-2.8&at=ctx.lh.precentral&depth=1.7` vai direto a um nível de zoom (log10
 do campo de visão em metros) sobre uma estrutura, `depth` em mm abaixo da superfície.

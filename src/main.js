@@ -62,6 +62,8 @@ let panelKey = '';
 let secReq = null, predictAt = 0, secInfo = null, secInfoAt = 0;
 let lastWSyn = 0;
 let pendingDepth = null, debugL = null;   // debug URL: depth below the surface, final zoom level
+let pendingPitch = null;                  // view link: pitch to restore once the descent to debugL is done
+let pendingBlock = null;                  // view link: tissue block to place at the next freeze { O, n, m, key, mesh }
 const sectionPlane = new THREE.Plane();
 
 const viewH = (l = view.L) => Math.pow(10, l) * 1e3;   // field of view height in mm
@@ -413,6 +415,7 @@ function freeze() {
   const A = section.applied;
   // use the cut on screen (the worker's newest slice), once it passes through the point in focus
   if (!A || !A.own || Math.abs(view.T.clone().sub(A.point).dot(A.m)) > viewH() * 0.02) return;
+  if (pendingBlock) { freezeAt(pendingBlock); pendingBlock = null; return; }
   const m = A.m.clone();
   const info = section.classify(view.T);
   let key = null, O = view.T.clone(), n = A.e2.clone(), region = null, mesh = null, centred = true;
@@ -434,6 +437,20 @@ function freeze() {
   const x = new V3().crossVectors(n, m);
   const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n, m));
   if (key && centred) O.addScaledVector(n, PROFILES[key].layers.reduce((s, l) => s + l.t, 0) * 0.5e-3);
+  placeBlock({ O, n, m, x, q, key, region, mesh });
+}
+// a view link brings the block of the original view: same place, same orientation, same tissue
+// (the cut then follows it, because the cut of a frozen view is parallel to the block)
+function freezeAt(B) {
+  const n = B.n.clone(), m = B.m.clone().normalize();
+  n.addScaledVector(m, -n.dot(m)).normalize();
+  const x = new V3().crossVectors(n, m);
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n, m));
+  const mesh = brain.meshes.find(mm => mm.name === B.mesh) || null;
+  const key = B.key && PROFILES[B.key] ? B.key : null;
+  placeBlock({ O: B.O.clone(), n, m, x, q, key, region: mesh?.userData.info ?? null, mesh });
+}
+function placeBlock({ O, n, m, x, q, key, region, mesh }) {
   frozen = { O, n, m, q, key, region, mesh };
   clearMicroLabels();
   if (key) { micro.build(key); clearMicroLabels(); }
@@ -477,6 +494,7 @@ const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 function fly({ L: L1 = view.L, target = null, dir = null, duration = 2.5 } = {}) {
   return new Promise((resolve) => {
     anchor = null;
+    pendingBlock = pendingPitch = debugL = null;   // a flight replaces a view link still on its way down
     flying = { t: 0, duration, L0: view.L, L1, resolve, T0: view.T.clone(), target: target ? target.clone() : null, o0: offsetDir(), dir: dir ? dir.clone().normalize() : null };
   });
 }
@@ -503,7 +521,12 @@ function waitFrozen(ms = 4000) {
     chk();
   });
 }
-function cancelAuto() { tourToken++; if (flying) { const r = flying.resolve; flying = null; r(); } syncTourBtn(); }
+function cancelAuto() {
+  tourToken++;
+  if (flying) { const r = flying.resolve; flying = null; r(); }
+  pendingBlock = pendingPitch = debugL = null;   // a view link still on its way down: the user took over
+  syncTourBtn();
+}
 
 async function flyToStructure(mesh, { L: Lt = null, dur = 3 } = {}) {
   const tok = tourToken;
@@ -766,6 +789,113 @@ const clipUpdate = () => brain.setClip($('clipAxis').value, +$('clipPos').value)
 $('clipAxis').onchange = () => { $('clipPos').disabled = $('clipAxis').value === 'none'; clipUpdate(); };
 $('clipPos').oninput = clipUpdate;
 $('tourBtn').onclick = () => { if (tourActive === tourToken) cancelAuto(); else tour(); };
+
+// ------------------------------------------------------------------ view link
+// "Copiar link" puts the view in the URL fragment (#T=…&L=…): the point in focus (mm), the zoom,
+// the orbit angles, the surface normal of the local frame, the selected structure and the brain
+// controls. Opening the link, or pasting it in the same tab, rebuilds the view. Below the surface
+// it goes down the way a zoom would (the cut and the tissue block are placed on the way), and the
+// tissue is procedural with fixed seeds, so the same cells and the same spine come back.
+const fx = (v, d) => +v.toFixed(d);
+function viewLink() {
+  const parts = [
+    'T=' + view.T.toArray().map(v => fx(v, 4)).join(','),
+    'L=' + fx(view.L, 3),
+    'o=' + fx(view.yaw, 4) + ',' + fx(view.pitch, 4),
+  ];
+  if (view.frame) parts.push('n=' + view.frame.n.toArray().map(v => fx(v, 5)).join(','));
+  // below the cut: the tissue block (origin in mm, its normal and the normal of the cut)
+  if (frozen) {
+    parts.push('b=' + [...frozen.O.toArray().map(v => fx(v, 5)), ...frozen.n.toArray().map(v => fx(v, 6)), ...frozen.m.toArray().map(v => fx(v, 6))].join(','));
+    parts.push('k=' + (frozen.key ?? '-'));
+    if (frozen.mesh) parts.push('bm=' + encodeURIComponent(frozen.mesh.name));
+  }
+  if (brain.selected) parts.push('sel=' + encodeURIComponent(brain.selected.name));
+  if (brain.colorMode !== 'natural') parts.push('cor=' + brain.colorMode);
+  const ver = ['lh', 'rh', 'sub'].filter(k => brain.vis[k]);
+  if (ver.length < 3) parts.push('ver=' + (ver.join(',') || '-'));
+  if (brain.cortexOpacity < 1) parts.push('op=' + fx(brain.cortexOpacity, 2));
+  if ($('clipAxis').value !== 'none') parts.push('corte=' + $('clipAxis').value + ',' + fx(+$('clipPos').value, 3));
+  const u = new URL(location.href);
+  u.hash = parts.join('&');
+  return u.href;
+}
+
+function applyViewLink(hash) {
+  if (!section) return false;   // the brain is still loading
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  const nums = (k, n) => {
+    const a = (p.get(k) ?? '').split(',').map(Number);
+    return a.length === n && a.every(Number.isFinite) ? a : null;
+  };
+  const T = nums('T', 3), o = nums('o', 2), n = nums('n', 3), L = Number(p.get('L'));
+  if (!T || !o || !p.has('L') || !Number.isFinite(L)) return false;
+  cancelAuto();
+  if (frozen) unfreeze();
+  debugL = pendingPitch = pendingDepth = pendingBlock = null;
+  anchor = null;
+  const b = nums('b', 9);
+  if (b && L < FREEZE_IN) {
+    pendingBlock = { O: new V3(b[0], b[1], b[2]), n: new V3(b[3], b[4], b[5]), m: new V3(b[6], b[7], b[8]), key: p.get('k'), mesh: p.get('bm') };
+    if (pendingBlock.n.lengthSq() < 0.5 || pendingBlock.m.lengthSq() < 0.5) pendingBlock = null;
+  }
+  // brain controls
+  const cor = p.get('cor');
+  brain.colorMode = ['regions', 'lobes'].includes(cor) ? cor : 'natural';
+  document.querySelectorAll('[name=color]').forEach(r => { r.checked = r.value === brain.colorMode; });
+  const ver = p.has('ver') ? p.get('ver').split(',') : ['lh', 'rh', 'sub'];
+  brain.vis = { lh: ver.includes('lh'), rh: ver.includes('rh'), sub: ver.includes('sub') };
+  const op = Number(p.get('op') ?? 1);
+  brain.cortexOpacity = Number.isFinite(op) ? clamp(op, 0, 1) : 1;
+  const [axis, pos] = (p.get('corte') ?? 'none').split(',');
+  const axisOk = ['sag', 'cor', 'axi'].includes(axis);
+  $('clipAxis').value = axisOk ? axis : 'none';
+  $('clipPos').disabled = !axisOk;
+  $('clipPos').value = axisOk && Number.isFinite(+pos) ? clamp(+pos, -1, 1) : 0;
+  syncControls();
+  clipUpdate();
+  brain.setSelected(brain.meshes.find(m => m.name === p.get('sel')) || null);
+  panelKey = '';
+  // the view
+  const Lt = clamp(L, L_MIN, L_MAX);
+  view.T.fromArray(T);
+  view.yaw = o[0];
+  view.pitch = clamp(o[1], -1.5, 1.5);
+  if (n && Lt < LOCAL_OUT && new V3().fromArray(n).lengthSq() > 0.5) {
+    const nv = new V3().fromArray(n).normalize();
+    view.frame = { q: new THREE.Quaternion().setFromUnitVectors(Y, nv), n: nv };
+    // start above the cut and go down from there, like the debug URL (?L=…)
+    const L0 = Math.max(Lt, -1.6);
+    view.L = Lgoal = prevL = L0;
+    if (Lt < L0) { debugL = Lt; pendingPitch = view.pitch; }
+  } else {
+    view.frame = null;
+    view.L = Lgoal = prevL = Lt;
+  }
+  computeCamera(0);
+  invalidate();
+  return true;
+}
+
+let linkMsgTimer = 0;
+function linkFeedback(text) {
+  const b = $('linkBtn');
+  b.textContent = text;
+  clearTimeout(linkMsgTimer);
+  linkMsgTimer = setTimeout(() => { b.textContent = 'Copiar link'; }, 2200);
+}
+$('linkBtn').onclick = async () => {
+  const url = viewLink();
+  try {
+    await navigator.clipboard.writeText(url);
+    linkFeedback('Link copiado ✓');
+  } catch {
+    // clipboard refused (permission, old browser): the address bar gets the link to copy from
+    history.replaceState(null, '', url);
+    linkFeedback('Copie da barra de endereço');
+  }
+};
+window.addEventListener('hashchange', () => applyViewLink(location.hash));
 $('homeBtn').onclick = () => goLevel(0);
 
 // ------------------------------------------------------------------ labels
@@ -836,6 +966,8 @@ function tick(dt, time, now, render) {
     if (view.L > L1) { view.L = Lgoal = L1; }
     if (frozen || debugL >= -2.45) debugL = null;
   }
+  // the jump down the tilt band flattened the pitch: put back the one of the view link
+  if (debugL === null && pendingPitch !== null) { view.pitch = pendingPitch; pendingPitch = null; }
 
   // zooming in turns the view to face the cut (like a map that tilts toward the horizon)
   const dL = view.L - prevL;
@@ -1026,6 +1158,7 @@ async function simulate(q) {
     if (Lq < -1.6) debugL = Lq;
     if (q.has('depth')) pendingDepth = +q.get('depth');
   }
+  if (location.hash.includes('T=')) applyViewLink(location.hash);
   computeCamera(0);
   if (DEBUG && q.has('sim')) await simulate(q);
   frame();
