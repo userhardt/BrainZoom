@@ -64,7 +64,9 @@
 
   <nav id="levels" aria-label="Níveis de escala"></nav>
 
-  <aside id="panel"></aside>
+  <aside id="panel" aria-label="Informações da estrutura em foco"></aside>
+  <!-- leitores de tela: resumo curto do que mudou (nível, estrutura, célula), sem ler o painel inteiro -->
+  <div id="announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
   <section id="brainCtl">
     <div class="grp"><span class="gl">Cor</span>

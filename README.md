@@ -140,6 +140,7 @@ O tecido mostrado depende de onde você mergulha:
 - **Nível da sinapse**: botão para disparar um potencial de ação; **espaço** faz o mesmo.
 - **Dados e fontes** (barra superior): origem de cada dado e bibliografia, como nas seções abaixo.
 - **Copiar link** (barra superior): copia um link que reabre a vista atual em qualquer nível, do cérebro inteiro à sinapse, com a estrutura selecionada, as cores, os hemisférios visíveis, a transparência e o corte. Abaixo da superfície, o link desce até o corte e monta o mesmo bloco de tecido; como os modelos procedurais usam sementes fixas, voltam os mesmos neurônios.
+- **Leitores de tela**: um aviso discreto lê, quando a vista se acomoda, o nível de zoom e um resumo do painel (estrutura, tecido ou célula selecionada), sem ler o painel inteiro a cada mudança. O nível atual fica marcado na barra de níveis.
 
 ## Dados: malhas reais do cérebro
 

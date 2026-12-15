@@ -199,8 +199,37 @@ LEVELS.forEach((lv, i) => {
   levelsEl.appendChild(b);
 });
 
+// ------------------------------------------------------------------ screen readers
+// The panel is long and changes often (moving over the cut, every step of the synapse), so it is
+// not a live region itself: a hidden live region (#announce) reads a short summary instead. It
+// speaks once the view settles (zooming through several levels gives one message, not five) and
+// only what changed since the last message.
+const announcer = $('announce');
+let annTimer = 0, annPending = {};
+const annLast = {};
+function announce(part, text) {
+  annPending[part] = text;
+  clearTimeout(annTimer);
+  annTimer = setTimeout(() => {
+    const out = [];
+    for (const k of ['level', 'panel', 'msg']) {
+      const t = annPending[k];
+      if (t && t !== annLast[k]) out.push(t);
+      if (t !== undefined) annLast[k] = k === 'msg' ? null : t;   // a message may be repeated later
+    }
+    annPending = {};
+    if (!out.length) return;
+    announcer.textContent = '';   // cleared first, so the same text is read again when repeated
+    setTimeout(() => { announcer.textContent = out.join('. '); }, 60);
+  }, 700);
+}
+
 // ------------------------------------------------------------------ info panel
-function showPanel(html, key) { panelKey = key; panel.innerHTML = html; panel.scrollTop = 0; }
+function showPanel(html, key) {
+  panelKey = key; panel.innerHTML = html; panel.scrollTop = 0;
+  const txt = (sel) => panel.querySelector(sel)?.textContent.trim().replace(/\s+/g, ' ');
+  announce('panel', [txt('h2'), txt('.sub'), txt('.card h3')].filter(Boolean).join(' — '));
+}
 
 function brainPanel() {
   const m = brain.selected;
@@ -889,10 +918,12 @@ $('linkBtn').onclick = async () => {
   try {
     await navigator.clipboard.writeText(url);
     linkFeedback('Link copiado ✓');
+    announce('msg', 'Link desta vista copiado');
   } catch {
     // clipboard refused (permission, old browser): the address bar gets the link to copy from
     history.replaceState(null, '', url);
     linkFeedback('Copie da barra de endereço');
+    announce('msg', 'Não foi possível copiar: o link está na barra de endereço');
   }
 };
 window.addEventListener('hashchange', () => applyViewLink(location.hash));
@@ -931,8 +962,12 @@ function drawHud() {
   const li = levelIndex(view.L);
   if (li !== lastLevel) {
     lastLevel = li;
-    [...levelsEl.children].forEach((b, i) => b.classList.toggle('on', i === li));
+    [...levelsEl.children].forEach((b, i) => {
+      b.classList.toggle('on', i === li);
+      if (i === li) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
     $('levelName').textContent = LEVELS[li]?.name ?? '';
+    if (LEVELS[li]) announce('level', 'Nível: ' + LEVELS[li].name);
   }
   $('zoomFill').style.height = (((L_MAX - view.L) / (L_MAX - L_MIN)) * 100).toFixed(1) + '%';
   $('brainCtl').classList.toggle('hidden', view.L < -2.0);
