@@ -200,8 +200,9 @@ test('com "reduzir movimento" a sinapse não dispara sozinha', async ({ page }) 
   await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
   expect(await page.evaluate(() => window.__brainZoom.syn.auto)).toBe(false);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  // o evento change do matchMedia chega depois: espera por ele
-  await page.waitForFunction(() => window.__brainZoom.syn.auto === true, null, { timeout: 5_000 });
+  // o evento change do matchMedia chega depois: espera por ele. No CI (WebGL por software) os
+  // quadros logo depois de abrir são lentos: confere por tempo, não por quadro, e com folga
+  await page.waitForFunction(() => window.__brainZoom.syn.auto === true, null, { timeout: 30_000, polling: 200 });
 });
 
 test('janela "Dados e fontes" prende o foco e o devolve', async ({ page }) => {
