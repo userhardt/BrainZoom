@@ -1,6 +1,7 @@
 ﻿# Copies the "Origem dos dados" and "Bibliografia" sections of README.md into the "Dados e fontes"
 # window of index.html (between <!-- sources:begin --> and <!-- sources:end -->), so the text is
-# written only once, in the README.
+# written only once, in the README. The English window, sources.en.html, is made the same way from the
+# "Data sources" and "Bibliography" sections of README.en.md.
 #
 #   powershell -ExecutionPolicy Bypass -File tools/build-sources.ps1          (rewrites index.html)
 #   pwsh tools/build-sources.ps1 -Check                                       (fails if out of date; CI)
@@ -10,15 +11,9 @@
 param([switch]$Check)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$readmePath = Join-Path $root 'README.md'
 $indexPath = Join-Path $root 'index.html'
+$englishPath = Join-Path $root 'sources.en.html'
 $utf8 = New-Object System.Text.UTF8Encoding $false
-
-$md = [IO.File]::ReadAllText($readmePath, $utf8).Replace("`r`n", "`n")
-$start = $md.IndexOf("`n## Origem dos dados`n")
-$end = $md.IndexOf("`n## Licença")
-if ($start -lt 0 -or $end -lt $start) { throw 'README.md: seções "## Origem dos dados" ... "## Licença" não encontradas' }
-$lines = $md.Substring($start + 1, $end - $start - 1).Split("`n")
 
 function Format-Inline([string]$t) {
   $t = $t.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;')
@@ -30,6 +25,12 @@ function Format-Inline([string]$t) {
 }
 function Split-Row([string]$l) { return $l.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() } }
 
+function Convert-Sources([string]$file, [string]$first, [string]$after) {
+$md = [IO.File]::ReadAllText((Join-Path $root $file), $utf8).Replace("`r`n", "`n")
+$start = $md.IndexOf("`n$first`n")
+$end = $md.IndexOf("`n$after")
+if ($start -lt 0 -or $end -lt $start) { throw "${file}: seções '$first' ... '$after' não encontradas" }
+$lines = $md.Substring($start + 1, $end - $start - 1).Split("`n")
 $out = New-Object System.Collections.Generic.List[string]
 $i = 0
 while ($i -lt $lines.Count) {
@@ -65,6 +66,12 @@ while ($i -lt $lines.Count) {
   while ($i -lt $lines.Count -and $lines[$i] -notmatch '^\s*$') { $para.Add($lines[$i].Trim()); $i++ }
   $out.Add("<p>$(Format-Inline ($para -join ' '))</p>")
 }
+return $out
+}
+
+$out = Convert-Sources 'README.md' '## Origem dos dados' '## Licença'
+$english = "<!-- gerado de README.en.md por tools/build-sources.ps1; edite o README.en.md -->`n" + ((Convert-Sources 'README.en.md' '## Data sources' '## Licence') -join "`n") + "`n"
+$englishNow = if (Test-Path $englishPath) { [IO.File]::ReadAllText($englishPath, $utf8).Replace("`r`n", "`n") } else { '' }
 
 $html = [IO.File]::ReadAllText($indexPath, $utf8)
 $nl = if ($html.Contains("`r`n")) { "`r`n" } else { "`n" }
@@ -81,8 +88,16 @@ if ($Check) {
     Write-Error 'index.html está desatualizado em relação ao README.md: rode tools/build-sources.ps1'
     exit 1
   }
-  'index.html em dia com o README.md'
+  if ($english -ne $englishNow) {
+    Write-Error 'sources.en.html está desatualizado em relação ao README.en.md: rode tools/build-sources.ps1'
+    exit 1
+  }
+  'index.html e sources.en.html em dia com os README'
 } elseif ($new -ne $html) {
   [IO.File]::WriteAllText($indexPath, $new, $utf8)
   'index.html atualizado'
 } else { 'index.html já estava em dia' }
+if (-not $Check -and $english -ne $englishNow) {
+  [IO.File]::WriteAllText($englishPath, $english, $utf8)
+  'sources.en.html atualizado'
+}

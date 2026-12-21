@@ -1,5 +1,6 @@
 // Anatomical metadata for the Desikan-Killiany cortical parcellation and FreeSurfer aseg
 // subcortical structures. Colors follow the FreeSurferColorLUT.
+import { tr } from './i18n.js';
 
 export const LOBES = {
   frontal:   { name: 'Lobo frontal',   color: [0.36, 0.55, 0.95] },
@@ -87,7 +88,7 @@ export const SUBCORTICAL = {
   'Thalamus-Proper': { pt: 'Tálamo', lut: [0,118,14], micro: 'thalamus',
     desc: 'Estação de retransmissão de quase toda informação sensorial (exceto olfato) a caminho do córtex, além de regular sono, vigília e atenção.' },
   'Caudate': { pt: 'Núcleo caudado', lut: [122,186,220], micro: 'striatum',
-    desc: 'Parte do estriado (núcleos da base): aprendizado de objetivos, controle de movimentos e cognição. Composto ~95% por neurônios espinhosos médios.' },
+    desc: 'Parte do estriado (núcleos da base): aprendizado de objetivos, controle de movimentos e cognição. Composto na maior parte (~89% no ser humano) por neurônios espinhosos médios.' },
   'Putamen': { pt: 'Putâmen', lut: [236,13,176], micro: 'striatum',
     desc: 'Estriado dorsolateral: hábitos motores e aprendizagem por reforço. Recebe dopamina da substância negra; afetado na doença de Parkinson.' },
   'Pallidum': { pt: 'Globo pálido', lut: [12,48,255], micro: 'nucleus',
@@ -126,6 +127,11 @@ export const SUBCORTICAL = {
     desc: 'Conecta os lobos occipitais e temporais: informação visual entre os hemisférios.' },
 };
 
+// the texts in English (i18n.js); keys and colours stay
+for (const l of Object.values(LOBES)) l.name = tr(l.name);
+for (const r of [...Object.values(CORTEX), ...Object.values(SUBCORTICAL)]) { r.ptName = r.pt; r.pt = tr(r.pt); r.desc = tr(r.desc); }
+const HEMI = { L: tr('Hemisfério esquerdo'), R: tr('Hemisfério direito'), mid: tr('Linha média') };
+
 // Parse a mesh name from brain.json ("ctx.lh.precentral", "sub.Left-Putamen") into metadata.
 export function describeMesh(name) {
   if (name.startsWith('ctx.')) {
@@ -133,7 +139,7 @@ export function describeMesh(name) {
     const r = CORTEX[key];
     return {
       kind: 'cortex', key, hemi: hemi === 'lh' ? 'L' : 'R',
-      title: r.pt, hemiName: hemi === 'lh' ? 'Hemisfério esquerdo' : 'Hemisfério direito',
+      title: r.pt, titlePt: r.ptName, hemiName: hemi === 'lh' ? HEMI.L : HEMI.R,
       lobe: r.lobe, lobeName: LOBES[r.lobe].name, ba: r.ba, lut: r.lut, desc: r.desc, micro: r.micro,
     };
   }
@@ -144,7 +150,7 @@ export function describeMesh(name) {
   const r = SUBCORTICAL[base] || { pt: base, lut: [180,180,180], desc: '', micro: 'nucleus' };
   return {
     kind: 'sub', key: base, hemi,
-    title: r.pt, hemiName: hemi === 'L' ? 'Hemisfério esquerdo' : hemi === 'R' ? 'Hemisfério direito' : 'Linha média',
+    title: r.pt, titlePt: r.ptName, hemiName: hemi === 'L' ? HEMI.L : hemi === 'R' ? HEMI.R : HEMI.mid,
     lobe: 'sub', lobeName: LOBES.sub.name, ba: null, lut: r.lut, desc: r.desc, micro: r.micro,
     isVentricle: /Vent/.test(base), isWhite: /CC_|White/.test(base),
   };

@@ -217,3 +217,62 @@ test('janela "Dados e fontes" prende o foco e o devolve', async ({ page }) => {
   await expect(page.locator('#sources')).toBeHidden();
   await expect(page.locator('#srcBtn')).toBeFocused();
 });
+
+// ------------------------------------------------------------------ em inglês (?lang=en)
+// palavras que só existem em português; nomes próprios e latim passam
+const PT = /[ãõç]|\b(não|uma?|dos|das?|para|pelos?|pelas?|com|células?|neurônios?|são|está|por|em|que|os|de)\b/i;
+async function portugueseOnScreen(page) {
+  const [texts, keys] = await page.evaluate(async () => {
+    const { EN } = await import('/src/en.js');
+    const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, (n) => (n.parentElement.closest('script, style, #langBtn') ? 2 : 1));
+    while (w.nextNode()) if (w.currentNode.nodeValue.trim()) out.push(w.currentNode.nodeValue.trim());
+    for (const a of ['title', 'aria-label', 'placeholder']) for (const e of document.querySelectorAll(`body [${a}]:not(#langBtn)`)) out.push(e.getAttribute(a));
+    for (const o of document.querySelectorAll('datalist option')) out.push(o.value);
+    return [out, Object.keys(EN).filter((k) => EN[k] !== k)];
+  });
+  return texts.filter((t) => keys.includes(t) || PT.test(t.replace(/https?:\S+|iniciar\.\w+|Daniel Hardt Lima|De Groot|De Zeeuw|Testa-Silva/g, '')));   // names are not Portuguese
+}
+
+test('em inglês não sobra texto em português, em nenhum nível', async ({ page }) => {
+  const errors = watchErrors(page);
+  for (const q of ['sim=idle&secs=1', ...[2, 3, 4, 5, 6].map((i) => `sim=level&to=${i}&secs=30`)]) {
+    const r = await runSim(page, 'lang=en&' + q);
+    expect(r.loadError, q).toBeNull();
+    expect(await portugueseOnScreen(page), q).toEqual([]);
+    expect(await page.evaluate(() => [...window.__untranslated]), q).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('em inglês: todos os dados, a janela de fontes, a busca nos dois idiomas; trocar de idioma mantém a vista', async ({ page }) => {
+  const errors = watchErrors(page);
+  await runSim(page, 'lang=en&sim=idle&secs=1');
+  // every text of the tables of data (regions, tissues, cell types, synapse steps)
+  const left = await page.evaluate(async () => {
+    const [r, m, s] = await Promise.all(['regions', 'micro', 'synapse'].map((x) => import(`/src/${x}.js`)));
+    const texts = [];
+    for (const v of [...Object.values(r.CORTEX), ...Object.values(r.SUBCORTICAL)]) texts.push(v.pt, v.desc);
+    for (const v of Object.values(r.LOBES)) texts.push(v.name);
+    for (const v of Object.values(m.CELL_TYPES)) texts.push(v.pt, v.desc);
+    for (const P of Object.values(m.PROFILES)) { texts.push(P.name, P.note); for (const l of P.layers) texts.push(l.name, l.desc); }
+    for (const st of s.STEPS) texts.push(st.title, st.text);
+    return texts.filter((t) => /[ãõçê]|ção\b/.test(t));
+  });
+  expect(left).toEqual([]);
+  expect(await page.evaluate(() => [...window.__untranslated])).toEqual([]);
+  await page.locator('#srcBtn').click();
+  await expect(page.locator('#sources h3').first()).toHaveText('Data sources');
+  await page.keyboard.press('Escape');
+  for (const [q, title] of [['hippocampus', 'Hippocampus'], ['giro pre central', 'Precentral gyrus (primary motor cortex, M1)']]) {
+    await page.fill('#search', q);
+    await page.press('#search', 'Enter');
+    await expect(page.locator('#panelBody h2')).toHaveText(title, { timeout: 30_000 });
+  }
+  // the language button reloads the page on the same view (without the simulation in the address)
+  const L0 = await page.evaluate(() => { history.replaceState(null, '', '/?debug&lang=en'); return window.__brainZoom.view.L; });
+  await page.locator('#langBtn').click();
+  await page.waitForURL(/lang=pt/);
+  await page.waitForFunction((L) => window.appReady && Math.abs(window.__brainZoom.view.L - L) < 0.05, L0, { timeout: 120_000 });
+  expect(await page.evaluate(() => document.documentElement.lang + ' ' + document.querySelector('#langBtn').textContent)).toBe('pt-BR English');
+  expect(errors).toEqual([]);
+});

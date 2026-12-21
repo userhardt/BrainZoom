@@ -192,7 +192,7 @@ const fragmentShader = /* glsl */`
   }
 
   vec3 cortexCells(vec3 col, int p, float u, float d, float th, float px) {
-    const float CW = 34.0, RH = 15.0;   // minicolumn spacing and row height (µm)
+    const float CW = 40.0, RH = 15.0;   // minicolumn spacing (human: 35-60 µm, Buxhoeveden and Casanova 2002) and row height (µm)
     vec2 b0 = floor(vec2(u / CW, d / RH));
     for (int i = -1; i <= 1; i++) for (int j = -2; j <= 2; j++) {
       vec2 b = b0 + vec2(i, j);

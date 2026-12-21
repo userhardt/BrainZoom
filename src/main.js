@@ -3,6 +3,7 @@ import { BrainScene } from './brain.js';
 import { MicroScene, PROFILES, CELL_TYPES } from './micro.js';
 import { SynapseScene, STEPS } from './synapse.js';
 import { Section, grayThickness } from './section.js';
+import { tr, decimal, LANG } from './i18n.js';
 
 // One camera for every scale. The view is defined in brain space (millimetres, float64 in JS);
 // the tissue block (µm) and the synapse (nm) are coordinate frames placed at their real position
@@ -17,8 +18,7 @@ const { clamp, smoothstep } = THREE.MathUtils;
 // ------------------------------------------------------------------ setup
 const canvas = document.getElementById('view');
 // window.showLoadError vem do index.html: troca o "Carregando…" pela mensagem e um botão de recarregar.
-const NO_WEBGL = 'Este navegador ou computador não oferece WebGL, necessário para a visualização 3D. '
-  + 'Tente um Chrome, Edge, Firefox ou Safari atualizado e verifique se a aceleração por hardware está ligada.';
+const NO_WEBGL = tr('Este navegador ou computador não oferece WebGL, necessário para a visualização 3D. Tente um Chrome, Edge, Firefox ou Safari atualizado e verifique se a aceleração por hardware está ligada.');
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -48,8 +48,11 @@ const LOCAL_IN = -1.45, LOCAL_OUT = -1.35;   // orbit around the cortical surfac
 const CUT = [-1.45, -1.95];                   // the cutting plane slides in up to the target
 const TILT = [-1.45, -2.3];                   // zooming in here turns the view to face the cut
 const FREEZE_IN = -2.3, FREEZE_OUT = -2.22;   // cut fixed; tissue block placed at the target
-const MICRO_BAND = [-2.35, -2.75];            // Golgi-stained neurons fade in
-const DARK = [-2.45, -2.75];                  // ...while the section and the brain fade to black (circuit on black)
+// Section → circuit: over ~0.6 decade (about 2 mm → 0.5 mm of field) the Golgi-stained neurons
+// fill in one by one over the Nissl section (see STAGGER_GLSL in morph.js), and only once most of
+// them are there does the section dim to black. Wide, overlapping bands keep the change gradual.
+const MICRO_BAND = [-2.3, -2.9];              // Golgi-stained neurons fade in, cell by cell
+const DARK = [-2.48, -2.98];                  // ...while the section and the brain fade to black (circuit on black)
 const BRAIN_HIDE = -3.5;                      // below this only the cut face of the brain is drawn
 const BC = [-5.3, -5.75];                     // dendritic spine -> synapse (nanometre model)
 const DIVE_AT = -4.15;                        // below this the view locks onto a dendritic spine
@@ -192,11 +195,12 @@ const LEVELS = [
   { name: 'Cérebro inteiro', scale: '15 cm', L: -0.55, max: 0, min: -1.2 },
   { name: 'Região — giros e sulcos', scale: '2–6 cm', L: -1.42, max: -1.2, min: -1.75 },
   { name: 'Corte — faixa do córtex', scale: '4–20 mm', L: -2.0, max: -1.75, min: -2.45 },
-  { name: 'Camadas e colunas', scale: '0,4–3 mm', L: -2.8, max: -2.45, min: -3.4 },
+  { name: 'Camadas e colunas', scale: '0.4–3 mm', L: -2.8, max: -2.45, min: -3.4 },
   { name: 'Neurônio', scale: '30–400 µm', L: -3.85, max: -3.4, min: -4.4 },
   { name: 'Dendrito e espinhos', scale: '2–30 µm', L: -4.85, max: -4.4, min: -5.45 },
   { name: 'Sinapse', scale: '20 nm–2 µm', L: -6.0, max: -5.45, min: -9 },
 ];
+for (const lv of LEVELS) { lv.name = tr(lv.name); lv.scale = decimal(lv.scale); }
 function levelIndex(l) { return LEVELS.findIndex(v => l <= v.max && l > v.min); }
 
 const levelsEl = $('levels');
@@ -240,7 +244,7 @@ function setPanelMin(min) {
   panelBox.classList.toggle('min', min);
   panelToggle.textContent = min ? '▴' : '▾';
   panelToggle.setAttribute('aria-expanded', !min);
-  panelToggle.setAttribute('aria-label', min ? 'Mostrar as informações' : 'Recolher as informações');
+  panelToggle.setAttribute('aria-label', min ? tr('Mostrar as informações') : tr('Recolher as informações'));
 }
 panelToggle.onclick = () => setPanelMin(!panelBox.classList.contains('min'));
 // reduced: a tap on the title opens it again
@@ -282,9 +286,9 @@ function showPanel(html, key) {
 function brainPanel() {
   const m = brain.selected;
   if (!m) {
-    showPanel(`<h2>Cérebro humano</h2>
+    showPanel(tr`<h2>Cérebro humano</h2>
       <p class="sub">Superfícies reconstruídas de ressonância magnética de um cérebro real (FreeSurfer).</p>
-      <p>~86 bilhões de neurônios, ~1,5 kg, ~1.200 cm³. O córtex cerebral é uma lâmina dobrada de 2–4 mm de espessura com ~2.000 cm² de área.</p>
+      <p>~86 bilhões de neurônios (69 bilhões no cerebelo e só 16 bilhões no córtex cerebral) e ~85 bilhões de outras células, sobretudo glia; ~1,5 kg, ~1.200 cm³. O córtex cerebral é uma lâmina dobrada de 1,7 a 4,5 mm de espessura (2,5 mm em média) com ~2.000 cm² de área.</p>
       <ul class="tips"><li><b>Roda do mouse</b>: zoom em direção ao cursor. Ao chegar perto do córtex, a vista se inclina e um corte atravessa o tecido; continue para ver as camadas, as colunas e os neurônios.</li>
       <li><b>Arrastar</b>: girar · <b>Botão direito / Shift</b>: mover</li>
       <li><b>Clique</b> numa estrutura para ver detalhes · <b>Duplo clique</b>: aproximar.</li></ul>
@@ -293,10 +297,10 @@ function brainPanel() {
   }
   const i = m.userData.info;
   showPanel(`<h2>${esc(i.title)}</h2>
-    <p class="sub">${esc(i.hemiName)} · ${esc(i.lobeName)}${i.ba ? ' · Áreas de Brodmann ' + esc(i.ba) : ''}</p>
+    <p class="sub">${esc(i.hemiName)} · ${esc(i.lobeName)}${i.ba ? ' · ' + tr('Áreas de Brodmann') + ' ' + esc(i.ba) : ''}</p>
     <p>${esc(i.desc)}</p>
-    <p class="muted">Tecido microscópico: ${esc(PROFILES[i.micro].name)}</p>
-    <button class="btn" id="diveBtn">Mergulhar nesta região ↓</button>`, 'brain:' + m.name);
+    <p class="muted">${tr`Tecido microscópico: ${esc(PROFILES[i.micro].name)}`}</p>
+    <button class="btn" id="diveBtn">${tr('Mergulhar nesta região ↓')}</button>`, 'brain:' + m.name);
   $('diveBtn').onclick = () => diveInto(m);
 }
 
@@ -320,25 +324,25 @@ function sectionPanel() {
   const key = 'section:' + kind + ':' + (region ? region.title + region.hemi : '');
   if (key === panelKey) return;
   const where = region ? `${esc(region.title)}${region.hemiName ? ' · ' + esc(region.hemiName) : ''}` : '';
-  const intro = `<p>O plano de corte atravessa este cérebro real no ponto que você está olhando. A coloração de Nissl (violeta de cresila) tinge os corpos celulares: a faixa arroxeada junto à superfície é o córtex; por dentro, a substância branca quase não se cora.</p>`;
+  const intro = tr`<p>O plano de corte atravessa este cérebro real no ponto que você está olhando. A coloração de Nissl (violeta de cresila) tinge os corpos celulares: a faixa arroxeada junto à superfície é o córtex; por dentro, a substância branca quase não se cora.</p>`;
   let body;
   if (kind === 'cortex') {
     body = `<p class="sub">${where}</p>${intro}
       <h3>${esc(PROFILES[region.micro].name)}</h3>
-      <p class="muted">Espessura neste tipo de córtex: ~${grayThickness(region.micro).toFixed(1).replace('.', ',')} mm. Continue o zoom: as camadas se separam, as células se alinham em minicolunas radiais (~35 µm) e, perto de 1 mm de campo, aparecem neurônios completos, como numa coloração de Golgi.</p>
+      <p class="muted">${tr`Espessura neste tipo de córtex: ~${decimal(grayThickness(region.micro).toFixed(1))} mm. Continue o zoom: as camadas se separam, as células se alinham em minicolunas radiais (~40 µm) e, perto de 1 mm de campo, aparecem neurônios completos, como numa coloração de Golgi.`}</p>
       ${layersHtml(region.micro)}`;
   } else if (kind === 'white') {
-    body = `<p class="sub">Substância branca${region ? ' · sob ' + where : ''}</p>${intro}
-      <p>Feixes de axônios mielinizados. A mielina não se cora pelo Nissl; os pontos escuros são núcleos de oligodendrócitos e astrócitos.</p>`;
+    body = `<p class="sub">${region ? tr`Substância branca · sob ${where}` : tr('Substância branca')}</p>${intro}
+      <p>${tr('Feixes de axônios mielinizados. A mielina não se cora pelo Nissl; os pontos escuros são núcleos de oligodendrócitos e astrócitos.')}</p>`;
   } else if (kind === 'nucleus') {
     body = `<p class="sub">${where}</p>${intro}
       <h3>${esc(PROFILES[region.micro].name)}</h3><p>${esc(PROFILES[region.micro].note)}</p>`;
   } else if (kind === 'csf') {
-    body = `<p class="sub">${where}</p><p>Cavidade cheia de líquido cefalorraquidiano: não há tecido para corar. Arraste para mover a vista até o tecido.</p>`;
+    body = `<p class="sub">${where}</p><p>${tr('Cavidade cheia de líquido cefalorraquidiano: não há tecido para corar. Arraste para mover a vista até o tecido.')}</p>`;
   } else {
-    body = `<p>O centro da vista está fora do tecido, num sulco ou cisterna com líquido cefalorraquidiano. Arraste com o botão direito (ou Shift) para levar o corte até o córtex.</p>`;
+    body = tr`<p>O centro da vista está fora do tecido, num sulco ou cisterna com líquido cefalorraquidiano. Arraste com o botão direito (ou Shift) para levar o corte até o córtex.</p>`;
   }
-  showPanel(`<h2>Corte histológico — Nissl</h2>${body}`, key);
+  showPanel(`<h2>${tr('Corte histológico — Nissl')}</h2>${body}`, key);
 }
 
 function microPanel() {
@@ -348,14 +352,16 @@ function microPanel() {
   P.layers.forEach(l => l.cells.forEach(([t]) => types.add(t)));
   if (P.focal) types.add(P.focal.type);
   const legend = [...types].map(t => `<li><span class="sw" style="background:rgb(${CELL_TYPES[t].color.map(v => v * 255 | 0)})"></span>${esc(CELL_TYPES[t].pt)}</li>`).join('');
-  const cell = selectedCell ? `<div class="card"><h3>${esc(CELL_TYPES[selectedCell.type].pt)}</h3><p>${esc(CELL_TYPES[selectedCell.type].desc)}</p><p class="muted">Soma: ~${Math.round(selectedCell.r * 2)} µm de diâmetro</p></div>` : '';
+  const cell = selectedCell ? `<div class="card"><h3>${esc(CELL_TYPES[selectedCell.type].pt)}</h3><p>${esc(CELL_TYPES[selectedCell.type].desc)}</p><p class="muted">${tr`Soma: ~${Math.round(selectedCell.r * 2)} µm de diâmetro`}</p></div>` : '';
   showPanel(`<h2>${esc(P.name)}</h2>
-    <p class="sub">${frozen?.region ? 'Tecido de: ' + esc(frozen.region.title) : ''}</p>
+    <p class="sub">${frozen?.region ? tr`Tecido de: ${esc(frozen.region.title)}` : ''}</p>
     ${cell}
     <p>${esc(P.note)}</p>
-    <p class="muted">Como numa coloração de Golgi, uma pequena amostra de neurônios aparece completa sobre fundo preto, o que deixa o circuito à vista (a cor indica o tipo celular). Pulsos claros = potenciais de ação. Afaste o zoom para voltar ao corte corado por Nissl.</p>
-    <h3>Camadas</h3>${layersHtml(micro.profileKey)}
-    <h3>Tipos celulares</h3><ul class="legend">${legend}<li><span class="sw" style="background:#8c1418"></span>Vasos sanguíneos</li></ul>`, 'micro:' + micro.profileKey + ':' + (selectedCell ? selectedCell.pos.x : ''));
+    ${['association', 'motor', 'sensory', 'v1'].includes(micro.profileKey) ? `<h3>${tr('Circuito da coluna')}</h3><p>${tr('O tálamo entrega a informação sobretudo à camada IV; a IV a passa às camadas II e III, que falam com outras áreas do córtex e excitam a camada V; os piramidais da V saem do córtex para o tronco encefálico, a medula e os núcleos da base, e a VI devolve projeções ao tálamo. A entrada do tálamo é minoria das sinapses e é amplificada pelo circuito recorrente local. Interneurônios PV (cesto e candelabro) inibem o soma e o segmento inicial do axônio; os SST (Martinotti) inibem os dendritos distais na camada I.')}</p>` : ''}
+    ${P.focal ? `<h3>${tr('Fisiologia do neurônio')}</h3><p>${tr('O potencial de ação nasce no segmento inicial do axônio, onde os canais de Na⁺ são densos (Kole et al. 2008), e também volta pelos dendritos perdendo amplitude. Nos piramidais humanos das camadas II e III, a membrana tem ~0,5 µF/cm², metade do valor usual, o que acelera a chegada dos PPSEs ao soma (Eyal et al. 2016), e os dendritos geram potenciais de ação de Ca²⁺ de ~44 mV e ~4 ms (Gidon et al. 2020).')}</p>${['pyr5', 'betz'].includes(P.focal.type) ? `<p>${tr('Nos piramidais da camada V humana, os dendritos chegam a mais de 1,5 mm do soma, e o tufo distal fica eletricamente mais isolado que no rato: resistência de entrada de ~35 MΩ contra ~16 MΩ e menos corrente HCN (Beaulieu-Laroche et al. 2018).')}</p>` : ''}` : ''}
+    ${tr`<p class="muted">Como numa coloração de Golgi, uma pequena amostra de neurônios aparece completa sobre fundo preto, o que deixa o circuito à vista (a cor indica o tipo celular). Pulsos claros = potenciais de ação. Afaste o zoom para voltar ao corte corado por Nissl.</p>
+    <h3>Camadas</h3>`}${layersHtml(micro.profileKey)}
+    ${tr`<h3>Tipos celulares</h3>`}<ul class="legend">${legend}<li><span class="sw" style="background:#8c1418"></span>${tr('Vasos sanguíneos')}</li></ul>`, 'micro:' + micro.profileKey + ':' + (selectedCell ? selectedCell.pos.x : ''));
 }
 
 let lastStep = -2;
@@ -364,11 +370,13 @@ function synPanel(force) {
   if (!force && k === lastStep && panelKey === 'syn') return;
   lastStep = k;
   const steps = STEPS.map((s, i) => `<li class="${i === k ? 'on' : ''}"><b>${esc(s.title)}</b><br>${esc(s.text)}</li>`).join('');
-  showPanel(`<h2>Sinapse química excitatória</h2>
+  showPanel(tr`<h2>Sinapse química excitatória</h2>
     <p class="sub">Botão de um axônio → espinho dendrítico do neurônio em foco</p>
-    <p>Um neurônio cortical recebe ~5.000–10.000 sinapses; o cérebro todo tem ~100–500 trilhões. A transmissão abaixo dura ~1 ms na realidade (animação desacelerada).</p>
+    <p>Um piramidal das camadas II e III do córtex humano recebe ~15 a 30 mil sinapses excitatórias; só o neocórtex tem ~150 trilhões de sinapses. A transmissão abaixo dura ~1 ms na realidade (animação desacelerada).</p>
+    <p>Entre dois piramidais humanos das camadas II e III, uma conexão tem ~4 contatos, quase nunca falha (0% das vezes, contra 25% no camundongo) e gera no soma um PPSE de ~1 mV, três vezes maior que no camundongo; os receptores NMDA aumentam e prolongam esse PPSE (Hunt et al. 2022).</p>
     <div class="row"><button class="btn" id="fireBtn">⚡ Disparar potencial de ação</button>
     <label class="chk"><input type="checkbox" id="autoFire" ${syn.auto ? 'checked' : ''}> automático</label></div>
+    ${synTimeHtml()}
     <ol class="steps">${steps}</ol>
     <ul class="legend"><li><span class="sw" style="background:#ffa020"></span>Glutamato (nas vesículas e na fenda)</li><li><span class="sw" style="background:#8cff5a"></span>Ca²⁺ e canais de Ca²⁺</li><li><span class="sw" style="background:#5ab4ff"></span>Na⁺ e canais de Na⁺ do axônio</li><li><span class="sw" style="background:#eef2ff"></span>Mg²⁺ (bloqueio do NMDA)</li><li><span class="sw" style="background:#e8664c"></span>Receptores AMPA</li><li><span class="sw" style="background:#8c62e0"></span>Receptores NMDA</li><li><span class="sw" style="background:#46b0e8"></span>Receptores metabotrópicos (mGluR)</li><li><span class="sw" style="background:#e04848"></span>SNAREs: sintaxina · <span style="color:#58c060">SNAP-25</span> · <span style="color:#4a86e8">sinaptobrevina</span></li><li><span class="sw" style="background:#f0a030"></span>Sinaptotagmina (sensor de Ca²⁺)</li><li><span class="sw" style="background:#f08a30"></span>CaMKII</li><li><span class="sw" style="background:#c07028"></span>Densidade pós-sináptica (PSD-95, Homer, Shank)</li><li><span class="sw" style="background:#2aa8a0"></span>Neuroligina–<span style="color:#9a6ad8">neurexina</span></li><li><span class="sw" style="background:#3cc08c"></span>Transportadores EAAT (astrócito)</li><li><span class="sw" style="background:#e6d27a"></span>Clatrina</li><li><span class="sw" style="background:#86d0a6"></span>Microtúbulos · <span style="color:#d05050">actina</span></li></ul>`, 'syn');
   $('fireBtn').onclick = () => syn.fire();
@@ -386,7 +394,58 @@ function refreshPanel(wSyn) {
   if (s === 'brain') { if (!panelKey.startsWith('brain')) brainPanel(); }
   else if (s === 'section') sectionPanel();
   else if (s === 'micro') { if (!panelKey.startsWith('micro')) microPanel(); }
-  else synPanel(panelKey !== 'syn');
+  else { synPanel(panelKey !== 'syn'); drawSynTime(); }
+}
+
+// Real durations of one transmission, on a log axis (ms), with the moment shown by the animation.
+// The animated cycle (s) is mapped onto real time by anchors at the steps: action potential at 0,
+// fusion ~60 µs after Ca²⁺ entry, receptors ~150 µs (Sabatini and Regehr 1996), somatic EPSP peak
+// ~3 ms and decay ~31 ms (Hunt et al. 2022), vesicle recycling in seconds.
+const SYN_TIME = [[0, 0.01], [0.8, 0.05], [1.3, 0.11], [1.9, 0.12], [2.3, 0.15], [4.2, 3], [5.2, 30], [9.2, 10000]];
+function tauToMs(tau) {
+  for (let i = 0; i < SYN_TIME.length - 1; i++) {
+    const [a, ma] = SYN_TIME[i], [b, mb] = SYN_TIME[i + 1];
+    if (tau <= b) { const t = Math.max(0, (tau - a) / (b - a)); return Math.pow(10, Math.log10(ma) + t * (Math.log10(mb) - Math.log10(ma))); }
+  }
+  return 10000;
+}
+const epspAt = (ms) => {   // somatic unitary EPSP (mV): onset 0.15 ms, rise τ 0.85 ms, decay τ 31 ms, peak 1.1 mV
+  const t = ms - 0.15;
+  if (t <= 0) return 0;
+  const f = (x) => (1 - Math.exp(-x / 0.85)) * Math.exp(-x / 31);
+  return 1.1 * f(t) / f(0.85 * Math.log(1 + 31 / 0.85));
+};
+const synTimeHtml = () => `<h3>${tr('Tempo real')}</h3><canvas id="synTime" class="timeline" width="640" height="250" role="img" aria-label="${tr('Linha do tempo real da transmissão sináptica')}"></canvas>
+    <p class="muted">${tr('Escala logarítmica, de 10 µs a 10 s. O ciclo animado dura 9 s, mas a transmissão leva ~0,15 ms; o PPSE no soma sobe em ~3 ms e decai em dezenas de ms; recuperar a vesícula leva segundos. Curva: PPSE unitário mediano entre piramidais humanos (1,1 mV, subida ~2,6 ms, decaimento ~31 ms; Hunt et al. 2022). A linha clara marca o momento da animação.')}</p>`;
+function drawSynTime() {
+  const c = $('synTime');
+  if (!c) return;
+  const g = c.getContext('2d'), W = c.width, H = c.height, padL = 16, padR = 16, top = 22, bot = H - 52;
+  const x = (ms) => padL + (Math.log10(ms) + 2) / 6 * (W - padL - padR);   // 0.01 ms … 10 s
+  const y = (mv) => bot - mv / 1.25 * (bot - top);
+  g.clearRect(0, 0, W, H);
+  g.font = '20px system-ui, sans-serif'; g.textAlign = 'center';
+  g.strokeStyle = 'rgba(255,255,255,0.18)'; g.fillStyle = '#9aa4b8'; g.lineWidth = 1;
+  [[0.01, '10 µs'], [0.1, '0,1 ms'], [1, '1 ms'], [10, '10 ms'], [100, '0,1 s'], [1000, '1 s'], [10000, '10 s']].forEach(([ms, l], i, all) => {
+    g.beginPath(); g.moveTo(x(ms), top); g.lineTo(x(ms), bot); g.stroke();
+    g.textAlign = i === 0 ? 'left' : i === all.length - 1 ? 'right' : 'center';   // the end labels stay inside
+    g.fillText(decimal(l.replace(',', '.')), i === 0 ? 2 : i === all.length - 1 ? W - 2 : x(ms), bot + 24);
+  });
+  // events
+  g.fillStyle = '#ffcf7a'; g.font = '18px system-ui, sans-serif';
+  [[0.11, tr('fusão')], [3, tr('pico do PPSE')], [10000, tr('vesícula de volta')]].forEach(([ms, l], i) => {
+    g.textAlign = i === 2 ? 'right' : 'center'; g.fillText(l, Math.min(W - 4, x(ms)), bot + 46);
+  });
+  // EPSP
+  g.strokeStyle = '#7fd0ff'; g.lineWidth = 3; g.beginPath();
+  for (let i = 0; i <= 300; i++) { const ms = Math.pow(10, -2 + i / 50); const px = x(ms), py = y(epspAt(ms)); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.stroke();
+  g.fillStyle = '#7fd0ff'; g.textAlign = 'left'; g.fillText(tr('PPSE no soma (mV)') + ' · 1,1'.replace(',', LANG === 'en' ? '.' : ','), padL + 4, top - 2);
+  // the animation's moment
+  if (syn.tau >= 0) {
+    const px = x(tauToMs(syn.tau));
+    g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(px, top); g.lineTo(px, bot); g.stroke();
+  }
 }
 
 // ------------------------------------------------------------------ surface frame and section
@@ -551,9 +610,11 @@ function setDive(i) {
   diveLabels = [];
   if (i < 0) return;
   const sp = micro.focal.spines[i];
+  // the axon of the bouton runs along the spine's x axis: the two labels go to either side
+  const x = new V3(1, 0, 0).applyQuaternion(sp.quat);
   diveLabels = [
-    { text: 'Espinho dendrítico', pos: sp.base.clone().addScaledVector(sp.axis, 0.6 * sp.scale), minL: -5.4, maxL: -4.4 },
-    { text: 'Botão pré-sináptico (axônio de outro neurônio)', pos: sp.base.clone().addScaledVector(sp.axis, 2.5 * sp.scale), minL: -5.4, maxL: -4.4 },
+    { text: tr('Espinho dendrítico'), pos: sp.base.clone().addScaledVector(sp.axis, 0.6 * sp.scale).addScaledVector(x, -1.1 * sp.scale), minL: -5.4, maxL: -4.4 },
+    { text: tr('Botão pré-sináptico (axônio de outro neurônio)'), pos: sp.base.clone().addScaledVector(sp.axis, 2.1 * sp.scale).addScaledVector(x, 1.8 * sp.scale), minL: -5.4, maxL: -4.4 },
   ];
 }
 
@@ -699,8 +760,8 @@ function syncTourBtn() {
   if (on === tourBtnOn) return;
   tourBtnOn = on;
   const b = $('tourBtn');
-  b.textContent = on ? '■ Parar viagem' : '▶ Viagem guiada';
-  b.title = on ? 'Parar a viagem guiada (Esc)' : '';
+  b.textContent = on ? tr('■ Parar viagem') : tr('▶ Viagem guiada');
+  b.title = on ? tr('Parar a viagem guiada (Esc)') : '';
   b.setAttribute('aria-pressed', on);
 }
 
@@ -855,7 +916,7 @@ function hover(x, y) {
   brain.setHover(h ? h.object : null);
   if (h) {
     const i = h.object.userData.info;
-    tooltip.textContent = i.title + (i.hemi ? (i.hemi === 'L' ? ' (esq.)' : ' (dir.)') : '');
+    tooltip.textContent = i.title + (i.hemi ? (i.hemi === 'L' ? tr(' (esq.)') : tr(' (dir.)')) : '');
     tooltip.style.transform = `translate(${x + 14}px, ${y + 14}px)`;
     tooltip.hidden = false;
   } else tooltip.hidden = true;
@@ -986,20 +1047,26 @@ function linkFeedback(text) {
   const b = $('linkBtn');
   b.textContent = text;
   clearTimeout(linkMsgTimer);
-  linkMsgTimer = setTimeout(() => { b.textContent = 'Copiar link'; }, 2200);
+  linkMsgTimer = setTimeout(() => { b.textContent = tr('Copiar link'); }, 2200);
 }
 $('linkBtn').onclick = async () => {
   const url = viewLink();
   try {
     await navigator.clipboard.writeText(url);
-    linkFeedback('Link copiado ✓');
-    announce('msg', 'Link desta vista copiado');
+    linkFeedback(tr('Link copiado ✓'));
+    announce('msg', tr('Link desta vista copiado'));
   } catch {
     // clipboard refused (permission, old browser): the address bar gets the link to copy from
     history.replaceState(null, '', url);
-    linkFeedback('Copie da barra de endereço');
-    announce('msg', 'Não foi possível copiar: o link está na barra de endereço');
+    linkFeedback(tr('Copie da barra de endereço'));
+    announce('msg', tr('Não foi possível copiar: o link está na barra de endereço'));
   }
+};
+// the other language: the same view, loaded again
+$('langBtn').onclick = () => {
+  const u = new URL(viewLink());
+  u.searchParams.set('lang', LANG === 'en' ? 'pt' : 'en');
+  location.href = u.href;
 };
 window.addEventListener('hashchange', () => applyViewLink(location.hash));
 $('homeBtn').onclick = () => goLevel(0);
@@ -1033,7 +1100,7 @@ function drawHud() {
   const nice = [1, 2, 5, 10].map(k => k * p).reduce((a, b) => Math.abs(b - target) < Math.abs(a - target) ? b : a);
   $('barLine').style.width = (nice * pxPerM).toFixed(1) + 'px';
   $('barText').textContent = fmtLen(nice);
-  $('fov').textContent = 'Campo de visão: ' + fmtLen(viewHm);
+  $('fov').textContent = tr('Campo de visão:') + ' ' + fmtLen(viewHm);
   const li = levelIndex(view.L);
   if (li !== lastLevel) {
     lastLevel = li;
@@ -1042,7 +1109,7 @@ function drawHud() {
       if (i === li) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
     $('levelName').textContent = LEVELS[li]?.name ?? '';
-    if (LEVELS[li]) announce('level', 'Nível: ' + LEVELS[li].name);
+    if (LEVELS[li]) announce('level', tr('Nível:') + ' ' + LEVELS[li].name);
   }
   $('zoomFill').style.height = (((L_MAX - view.L) / (L_MAX - L_MIN)) * 100).toFixed(1) + '%';
   $('brainCtl').classList.toggle('hidden', view.L < -2.0);
@@ -1054,9 +1121,11 @@ function drawHud() {
 const clock = new THREE.Clock();
 function frame() {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, clock.getDelta());
+  const raw = clock.getDelta(), dt = Math.min(0.05, raw);
   const t = performance.now(), drawn = drawStats.drawn;
-  tick(dt, clock.elapsedTime, t, true);
+  // the zoom glide gets the real time (up to 0.25 s): on a slow device it keeps its pace instead of
+  // crawling at the frame rate (the exponential approach is stable for any step)
+  tick(dt, clock.elapsedTime, t, true, Math.min(0.25, raw));
   watchFrameRate(t, drawStats.drawn > drawn);
 }
 
@@ -1081,11 +1150,11 @@ function watchFrameRate(t, drew) {
   }
 }
 
-function tick(dt, time, now, render) {
+function tick(dt, time, now, render, zdt = dt) {
   if (flying) stepFlight(dt);
   else {
     const before = view.L;
-    view.L += (Lgoal - view.L) * (1 - Math.exp(-dt * 9));
+    view.L += (Lgoal - view.L) * (1 - Math.exp(-zdt * 9));
     if (anchor) view.T.sub(anchor).multiplyScalar(Math.pow(10, view.L - before)).add(anchor);
     if (Math.abs(Lgoal - view.L) < 1e-4) anchor = null;
   }
@@ -1145,7 +1214,11 @@ function tick(dt, time, now, render) {
   lastWSyn = wSyn;
   brain.setHideAll(view.L < BRAIN_HIDE);
   pose(brain, null, null, 1, view.L < BRAIN_HIDE ? 1 : 600);
-  if (microA > 0.003) { pose(micro, frozen.O, frozen.q, 1e-3, 3e3); micro.update(REDUCE.matches ? 0 : time); micro.setFade(microA); micro.setDark(darkA); }
+  if (microA > 0.003) {
+    pose(micro, frozen.O, frozen.q, 1e-3, 3e3); micro.update(REDUCE.matches ? 0 : time); micro.setFade(microA); micro.setDark(darkA);
+    // detailed spines within a few view heights of the point in focus, once they are big enough to see
+    micro.updateSpineLOD(b2m(view.T), view.L < -3.9 ? clamp(viewH() * 1e3 * 1.6, 5, 40) : 0);
+  }
   const pxScale = renderer.domElement.height / (2 * TAN);
   if (diving) {
     const sp = micro.focal.spines[micro.diveIndex];
@@ -1252,7 +1325,7 @@ async function simulate(q) {
     const loading = brain.load('data/', (p, phase) => {
       $('loadBar').style.width = (p * 100).toFixed(0) + '%';
       downloaded = p;
-      if (phase === 'prep') { prep = true; $('loadText').textContent = 'Preparando o cérebro…'; }
+      if (phase === 'prep') { prep = true; $('loadText').textContent = tr('Preparando o cérebro…'); }
     });
     // The synapse membranes (~0.8 s of work, in slices of ~10 ms). On a slow connection the page only waits
     // for the brain data, so they are built then (still under half the download after 250 ms); on a
@@ -1267,7 +1340,7 @@ async function simulate(q) {
     });
     await loading;
   } catch (err) {
-    window.showLoadError?.(`Não foi possível carregar os dados do cérebro (${err.message}). Verifique a conexão e recarregue a página.`);
+    window.showLoadError?.(tr`Não foi possível carregar os dados do cérebro (${err.message}). Verifique a conexão e recarregue a página.`);
     return;
   }
   section = new Section(brain);
@@ -1283,9 +1356,11 @@ async function simulate(q) {
   const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const entries = brain.meshes.map(m => {
     const i = m.userData.info;
-    const label = i.title + (i.hemi ? (i.hemi === 'L' ? ' — esquerdo' : ' — direito') : '');
-    return { m, label, key: fold(label), en: fold(m.name.replace(/^(ctx\.[lr]h|sub)\./, '')).replace(/ /g, '') };
-  }).sort((a, b) => a.label.localeCompare(b.label, 'pt'));
+    const label = i.title + (i.hemi ? (i.hemi === 'L' ? tr(' — esquerdo') : tr(' — direito')) : '');
+    // in English the Portuguese name is searched too
+    const pt = i.titlePt && i.titlePt !== i.title ? fold(i.titlePt) : '';
+    return { m, label, key: fold(label), pt, en: fold(m.name.replace(/^(ctx\.[lr]h|sub)\./, '')).replace(/ /g, '') };
+  }).sort((a, b) => a.label.localeCompare(b.label, LANG === 'en' ? 'en' : 'pt'));
   for (const e of entries) { const o = document.createElement('option'); o.value = e.label; dl.appendChild(o); }
   $('search').addEventListener('change', (e) => {
     const q = fold(e.target.value);
@@ -1293,6 +1368,7 @@ async function simulate(q) {
     const words = q.split(' ');
     const all = (s) => words.every(w => s.includes(w));
     const hit = entries.find(x => x.key === q) || entries.find(x => x.key.includes(q)) || entries.find(x => all(x.key))
+      || entries.find(x => x.pt && (x.pt === q || x.pt.includes(q) || all(x.pt)))
       || entries.find(x => x.en === q.replace(/ /g, '')) || entries.find(x => x.en.includes(q.replace(/ /g, '')) || all(x.en));
     if (hit) { cancelAuto(); flyToStructure(hit.m); }
     e.target.blur();
@@ -1301,7 +1377,7 @@ async function simulate(q) {
   $('loading').classList.add('done');
   brainPanel();
   window.appReady = true;
-  window.__brainZoom = { brain, micro, syn, section, view, drawStats, viewLink, renderer, resize };
+  window.__brainZoom = { brain, micro, syn, section, view, drawStats, viewLink, renderer, resize, m2b };
   const q = new URLSearchParams(location.search);
   if (q.has('L')) { // debug: jump straight to a zoom level above a structure (?L=-2.8&at=ctx.lh.precentral&depth=1.5)
     const m = brain.meshes.find(x => x.name === (q.get('at') || 'ctx.lh.precentral'));

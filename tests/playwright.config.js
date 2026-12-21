@@ -4,7 +4,6 @@
 import { defineConfig } from '@playwright/test';
 
 const PORT = 8099;
-const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
 
 export default defineConfig({
   testDir: '.',
@@ -18,7 +17,7 @@ export default defineConfig({
     launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },
   webServer: {
-    command: `${PYTHON} -m http.server ${PORT} --bind 127.0.0.1 --directory ..`,
+    command: `node servidor.mjs ${PORT}`,               // servidor em Node (tests/servidor.mjs): não precisa de Python
     url: `http://127.0.0.1:${PORT}/index.html`,
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,

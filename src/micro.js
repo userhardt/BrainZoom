@@ -2,7 +2,9 @@
 // realistic lamination, a Golgi-like sparse sample of fully reconstructed neurons, a
 // Nissl-like cloud of all cell bodies, and one focal neuron rendered in 3D with spines.
 import * as THREE from 'three';
-import { Rng, grow, LineBuffer, makeNeuriteMaterial, buildTubes, pyramidSomaGeometry } from './morph.js';
+import { Rng, grow, LineBuffer, makeNeuriteMaterial, buildTubes, pyramidSomaGeometry, STAGGER_GLSL } from './morph.js';
+import { tr } from './i18n.js';
+import { buildSpineVariants, buildDiveGeometry, spineMaterial } from './spines.js';
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0);
@@ -11,19 +13,19 @@ const MAX_BLOCKS = 3;    // tissue blocks kept built (see MicroScene.evict)
 export const CELL_TYPES = {
   pyr23: { pt: 'Neurônio piramidal (camadas II/III)', color: [0.25, 0.9, 0.8], desc: 'Excitatório (glutamato). Forma conexões córtico-corticais entre áreas vizinhas e, pelo corpo caloso, com o outro hemisfério.' },
   pyr5: { pt: 'Neurônio piramidal de camada V', color: [0.85, 0.4, 1.0], desc: 'Grandes piramidais com tufo apical espesso que alcança a camada I. Principal saída do córtex para estriado, tronco encefálico e medula.' },
-  betz: { pt: 'Célula de Betz', color: [1.0, 0.4, 0.6], desc: 'Os maiores neurônios do córtex (soma de até ~100 µm), exclusivos do córtex motor. Seus axônios descem pelo trato corticoespinhal até a medula.' },
+  betz: { pt: 'Célula de Betz', color: [1.0, 0.4, 0.6], desc: 'Os maiores neurônios do córtex: no ser humano, o corpo celular tem de 60 a 110 µm de comprimento. Ficam na camada V do córtex motor primário, onde são cerca de 1 em cada 10 piramidais da subcamada Vb. Seus axônios descem pelo trato corticoespinhal até a medula.' },
   pyr6: { pt: 'Neurônio piramidal de camada VI (corticotalâmico)', color: [0.55, 0.95, 0.35], desc: 'Envia retroalimentação ao tálamo, modulando a entrada sensorial que chega ao córtex.' },
   stellate: { pt: 'Célula estrelada espinhosa', color: [0.3, 0.6, 1.0], desc: 'Neurônio excitatório da camada IV: recebe a entrada do tálamo e a redistribui para as camadas II/III.' },
   basket: { pt: 'Célula em cesto (parvalbumina+)', color: [1.0, 0.55, 0.15], desc: 'Interneurônio inibitório (GABA) de disparo rápido. Envolve os somas dos piramidais em "cestos" de sinapses e sincroniza as oscilações gama.' },
   chandelier: { pt: 'Célula candelabro', color: [1.0, 0.3, 0.35], desc: 'Interneurônio GABAérgico cujos terminais axonais formam "velas" verticais sobre o segmento inicial do axônio dos piramidais.' },
   martinotti: { pt: 'Célula de Martinotti (somatostatina+)', color: [1.0, 0.88, 0.25], desc: 'Interneurônio inibitório cujo axônio sobe até a camada I para controlar os tufos dendríticos apicais.' },
   ngf: { pt: 'Célula neurogliaforme', color: [0.72, 0.52, 1.0], desc: 'Interneurônio pequeno com axônio extremamente denso; libera GABA por transmissão de volume (inibição lenta).' },
-  purkinje: { pt: 'Célula de Purkinje', color: [1.0, 0.55, 0.3], desc: 'Única saída do córtex cerebelar (inibitória). Árvore dendrítica plana em leque que recebe ~150–200 mil sinapses de fibras paralelas e uma única fibra trepadeira.' },
-  granule_cb: { pt: 'Célula granular cerebelar', color: [0.35, 0.8, 1.0], desc: 'O neurônio mais numeroso do cérebro (~69 bilhões). Seu axônio sobe à camada molecular e se bifurca em T, formando as fibras paralelas.' },
+  purkinje: { pt: 'Célula de Purkinje', color: [1.0, 0.55, 0.3], desc: 'Única saída do córtex cerebelar (inibitória). Árvore dendrítica plana em leque, que no ser humano costuma partir de 2 ou 3 troncos e soma 6 a 7 cm de dendritos, com ~7 espinhos por µm. Recebe uma única fibra trepadeira e um número enorme de fibras paralelas: ~175 mil sinapses no rato; no ser humano, estimam-se 500 mil a 1 milhão de entradas.' },
+  granule_cb: { pt: 'Célula granular cerebelar', color: [0.35, 0.8, 1.0], desc: 'O neurônio mais numeroso do encéfalo: quase todos os ~69 bilhões de neurônios do cerebelo (80% dos ~86 bilhões do encéfalo) são células granulares. Seu axônio sobe à camada molecular e se bifurca em T, formando as fibras paralelas.' },
   golgi_cb: { pt: 'Célula de Golgi (cerebelo)', color: [0.6, 1.0, 0.4], desc: 'Interneurônio inibitório da camada granular que regula o ganho da entrada das fibras musgosas.' },
   stellate_cb: { pt: 'Célula estrelada / em cesto cerebelar', color: [1.0, 0.85, 0.3], desc: 'Interneurônios inibitórios da camada molecular que inibem os dendritos e o soma das células de Purkinje.' },
   ca1: { pt: 'Célula piramidal de CA1', color: [0.3, 0.95, 0.7], desc: 'Neurônio de saída do hipocampo, que abriga as "células de lugar". Recebe as colaterais de Schaffer (de CA3) no estrato radiado.' },
-  msn: { pt: 'Neurônio espinhoso médio', color: [0.95, 0.4, 0.8], desc: '~95% dos neurônios do estriado (GABAérgicos), densamente cobertos de espinhos que recebem entradas corticais glutamatérgicas e dopaminérgicas.' },
+  msn: { pt: 'Neurônio espinhoso médio', color: [0.95, 0.4, 0.8], desc: 'A grande maioria dos neurônios do estriado (GABAérgicos): ~95% em roedores e ~89% no estriado humano, onde os interneurônios são ~11%. Densamente cobertos de espinhos, que recebem entradas corticais glutamatérgicas e dopaminérgicas.' },
   cholinergic: { pt: 'Interneurônio colinérgico gigante', color: [0.4, 1.0, 0.6], desc: 'Grandes interneurônios tonicamente ativos que liberam acetilcolina no estriado.' },
   relay: { pt: 'Neurônio de relé talâmico', color: [0.4, 0.85, 1.0], desc: 'Excitatório; transmite a informação sensorial ao córtex, disparando em modo tônico (vigília) ou em salvas (sono).' },
   multipolar: { pt: 'Neurônio de projeção multipolar', color: [0.95, 0.7, 0.35], desc: 'Neurônio de projeção típico de núcleos subcorticais e do tronco encefálico.' },
@@ -31,6 +33,9 @@ export const CELL_TYPES = {
   astro: { pt: 'Astrócito', color: [0.55, 0.75, 1.0], glia: true, desc: 'Célula glial em forma de estrela: regula íons e neurotransmissores, nutre os neurônios, forma a barreira hematoencefálica e participa da sinapse tripartite.' },
   oligo: { pt: 'Oligodendrócito', color: [0.85, 0.85, 0.95], glia: true, desc: 'Célula glial que produz a bainha de mielina em torno de até ~50 axônios, permitindo a condução saltatória.' },
 };
+
+// the texts in English (i18n.js); keys and colours stay
+for (const c of Object.values(CELL_TYPES)) { c.pt = tr(c.pt); c.desc = tr(c.desc); }
 
 // ---------------------------------------------------------------- morphology generators
 function soma(p, r, shape = 'round') { return { pos: p.clone(), r, shape }; }
@@ -83,7 +88,8 @@ function pyramidal(rng, p, ctx, o) {
 const GEN = {
   pyr23: (rng, p, ctx) => pyramidal(rng, p, ctx, { somaR: rng.range(6, 9), apR0: 2, basalLen: [100, 180], axonLen: rng.range(400, 900) }),
   pyr5: (rng, p, ctx) => pyramidal(rng, p, ctx, { somaR: rng.range(10, 14), apR0: 3.2, tuft: rng.int(4, 7), tuftLen: [120, 260], basalN: rng.int(5, 8), basalLen: [160, 260], axonLen: rng.range(900, 1500) }),
-  betz: (rng, p, ctx) => pyramidal(rng, p, ctx, { somaR: rng.range(25, 35), apR0: 5, tuft: rng.int(5, 8), tuftLen: [150, 300], basalN: rng.int(8, 11), basalLen: [250, 400], obliqueP: 0.07, axonLen: 1600 }),
+  betz: (rng, p, ctx) => pyramidal(rng, p, ctx, { somaR: rng.range(25, 35),   // pyramid 64–89 µm tall (2.55 r), 50–70 µm wide; 60–110 µm in humans
+    apR0: 5, tuft: rng.int(5, 8), tuftLen: [150, 300], basalN: rng.int(8, 11), basalLen: [250, 400], obliqueP: 0.07, axonLen: 1600 }),
   pyr6: (rng, p, ctx) => pyramidal(rng, p, ctx, { somaR: rng.range(7, 10), apR0: 2, apicalTop: ctx.layerTop('IV') - rng.range(0, 200), tuft: 2, tuftLen: [50, 100], basalLen: [100, 170], axonLen: rng.range(500, 900) }),
   stellate: (rng, p, ctx) => {
     const br = [];
@@ -129,7 +135,7 @@ const GEN = {
   purkinje: (rng, p, ctx) => {
     const br = [], plane = new V3(0, 0, 1);
     const top = ctx.layerTop('MOL');
-    const nPrim = rng.int(1, 2);
+    const nPrim = rng.int(2, 3);   // human Purkinje cells: usually 2-3 main trunks (Masoli et al. 2024)
     for (let i = 0; i < nPrim; i++) {
       grow(rng, br, p.clone().add(new V3(0, 12, 0)), UP.clone().add(new V3(rng.range(-0.4, 0.4), 0, 0)), top - p.y - 10, {
         step: 4, jitter: 0.25, bias: UP, biasW: 0.18, biasAll: true, branchP: 0.18, maxDepth: 5, spread: 1.4, planar: plane, r0: 3.5, taper: 0.5, yMax: top - 4,
@@ -217,7 +223,7 @@ const GEN = {
 export const PROFILES = {
   association: {
     name: 'Neocórtex associativo — isocórtex de 6 camadas', W: 1400, D: 400,
-    note: 'Espessura ~2,5 mm. Densidade real: ~40–50 mil neurônios por mm³ e ~1 bilhão de sinapses por mm³.',
+    note: 'Espessura ~2,5 mm. No córtex temporal humano há ~16 mil neurônios e o dobro de células da glia por mm³; cerca de 1/3 dos neurônios são interneurônios sem espinhos. As sinapses são 0,6 a 0,9 bilhão por mm³, ~93% delas excitatórias.',
     layers: [
       { id: 'I', name: 'I · Molecular', t: 220, dots: 0.06, cells: [['ngf', 4], ['astro', 5]], desc: 'Quase sem neurônios: tufos apicais dos piramidais, axônios horizontais e células neurogliaformes.' },
       { id: 'II', name: 'II · Granular externa', t: 180, dots: 1.0, cells: [['pyr23', 10], ['basket', 2]], desc: 'Pequenos piramidais densamente agrupados.' },
@@ -231,7 +237,7 @@ export const PROFILES = {
   },
   motor: {
     name: 'Córtex motor primário — agranular', W: 1400, D: 400,
-    note: 'O córtex mais espesso (~3,5–4,5 mm). Camada IV praticamente ausente; camada V com células de Betz.',
+    note: 'O córtex mais espesso: 3,5 a 4,5 mm, e mais de 4,5 mm em partes do giro pré-central. Camada IV praticamente ausente; camada V com células de Betz.',
     layers: [
       { id: 'I', name: 'I · Molecular', t: 250, dots: 0.06, cells: [['ngf', 4], ['astro', 5]], desc: 'Tufos apicais e axônios horizontais.' },
       { id: 'II', name: 'II · Granular externa', t: 150, dots: 0.8, cells: [['pyr23', 8], ['basket', 2]], desc: 'Fina e pouco definida no córtex motor.' },
@@ -259,7 +265,7 @@ export const PROFILES = {
   },
   v1: {
     name: 'Córtex visual primário (V1) — área estriada', W: 1400, D: 400,
-    note: 'Córtex fino (~1,8 mm) com a maior densidade neuronal do cérebro; a estria de Gennari (feixe de fibras mielinizadas na camada IVB) dá nome à "área estriada".',
+    note: 'Córtex fino (~1,8 a 2,3 mm) com a maior densidade neuronal do cérebro; a estria de Gennari (feixe de fibras mielinizadas na camada IVB) dá nome à "área estriada".',
     layers: [
       { id: 'I', name: 'I · Molecular', t: 120, dots: 0.06, cells: [['ngf', 3], ['astro', 3]], desc: 'Tufos apicais e axônios horizontais.' },
       { id: 'II', name: 'II/III · Supragranular', t: 550, dots: 1.2, cells: [['pyr23', 22], ['basket', 4], ['chandelier', 1], ['astro', 4]], desc: 'Blobs de citocromo-oxidase (cor) e interblobs (forma).' },
@@ -297,7 +303,7 @@ export const PROFILES = {
   },
   striatum: {
     name: 'Estriado — matriz e estriossomas', W: 1400, D: 400,
-    note: 'Sem camadas. ~95% neurônios espinhosos médios (GABA), divididos em vias direta (D1) e indireta (D2).',
+    note: 'Sem camadas. A maioria dos neurônios são espinhosos médios (GABA): ~89% no ser humano. Dividem-se nas vias direta (D1) e indireta (D2).',
     layers: [{ id: 'N', name: 'Neurópilo estriatal', t: 1300, dots: 0.9, cells: [['msn', 40], ['cholinergic', 2], ['interneuron', 3], ['astro', 8]], desc: 'Feixes de fibras cortico-estriatais atravessam o tecido (aparência "estriada").' }],
     focal: { type: 'msn', layer: 'N' }, fibers: 40,
   },
@@ -320,6 +326,11 @@ export const PROFILES = {
     focal: null, fibers: 260,
   },
 };
+
+for (const P of Object.values(PROFILES)) {
+  P.name = tr(P.name); P.note = tr(P.note);
+  for (const l of P.layers) { l.name = tr(l.name); l.desc = tr(l.desc); }
+}
 
 // ---------------------------------------------------------------- scene
 export class MicroScene {
@@ -378,8 +389,9 @@ export class MicroScene {
       cell.color = jitterC;
       cell.axonColor = jitterC.map(c => c * 0.45);
       const rate = def.glia ? 0 : rng.range(0.08, 0.45);
-      lines.addCell(cell, rng.next(), rate);
-      somaByShape[cell.soma.shape].push({ pos: cell.soma.pos, r: cell.soma.r, color: jitterC, type });
+      const phase = rng.next();
+      lines.addCell(cell, phase, rate);
+      somaByShape[cell.soma.shape].push({ pos: cell.soma.pos, r: cell.soma.r, color: jitterC, type, phase });
       return cell;
     };
 
@@ -455,6 +467,16 @@ export class MicroScene {
     };
     const somaMat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.0, emissive: 0x111118 });
     somaMat.userData.golgi = true;   // tinted dark over the stained section, full colour over black (setDark)
+    // each soma appears together with its own neurites (same phase → same moment, see STAGGER_GLSL)
+    const somaFade = { value: 1 };
+    somaMat.userData.stagger = true;
+    somaMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uFade = somaFade;
+      sh.vertexShader = 'attribute float aPhase; uniform float uFade; varying float vStag;\n' + STAGGER_GLSL + '\n'
+        + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vStag = stagger(aPhase, uFade);');
+      sh.fragmentShader = 'varying float vStag;\n'
+        + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a *= vStag;');
+    };
     const somaMeshes = [];
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3();
     for (const [shape, list] of Object.entries(somaByShape)) {
@@ -465,24 +487,29 @@ export class MicroScene {
         im.setMatrixAt(i, m);
         im.setColorAt(i, new THREE.Color(...c.color));
       });
+      im.geometry = im.geometry.clone();   // the shapes are shared: each mesh gets its own phase attribute
+      im.geometry.setAttribute('aPhase', new THREE.InstancedBufferAttribute(new Float32Array(list.map(c => c.phase)), 1));
       im.userData.cells = list;
       somaMeshes.push(im);
       group.add(im);
     }
+    for (const g of Object.values(shapes)) g.dispose();   // only the per-mesh copies are drawn
 
     // labels (on the section plane z = 0, at the left edge of the stained neuron sample)
     const labels = layers.map(l => ({ text: l.name, pos: new V3(-W * 0.36, (l.top + l.bot) / 2, 0), minL: -3.6, maxL: -2.45, cls: 'lbl layer' }));
-    if (key !== 'whitematter' && layers.length > 1) labels.push({ text: 'Pia-máter (superfície)', pos: new V3(W * 0.36, 0, 0), minL: -3.6, maxL: -2.45, cls: 'lbl layer right' });
-    if (focal) labels.push({ text: 'Neurônio em foco: ' + CELL_TYPES[P.focal.type].pt, pos: focal.somaPos.clone().add(new V3(0, focal.somaR + 8, 0)), minL: -4.9, maxL: -3.0, cls: 'lbl focal' });
+    if (key !== 'whitematter' && layers.length > 1) labels.push({ text: tr('Pia-máter (superfície)'), pos: new V3(W * 0.36, 0, 0), minL: -3.6, maxL: -2.45, cls: 'lbl layer right' });
+    if (focal) labels.push({ text: tr`Neurônio em foco: ${CELL_TYPES[P.focal.type].pt}`, pos: focal.somaPos.clone().add(new V3(0, focal.somaR + 8, 0)), minL: -4.9, maxL: -3.0, cls: 'lbl focal' });
+    if (focal?.ais) labels.push({ text: tr('Segmento inicial do axônio: aqui nasce o potencial de ação'), pos: focal.ais, minL: -4.4, maxL: -3.5 });
+    if (focal?.myelin) labels.push({ text: tr('Bainha de mielina e nós de Ranvier'), pos: focal.myelin, minL: -4.2, maxL: -3.5 });
 
-    const data = { group, layers, T, W, D, P, focal, somaMeshes, labelsSpec: labels, neurites, center: new V3(0, -T / 2, 0) };
+    const data = { group, layers, T, W, D, P, focal, somaMeshes, somaFade, labelsSpec: labels, neurites, center: new V3(0, -T / 2, 0) };
     this.cache.set(key, data);
     Object.assign(this, data);
     this.scene.add(group);
     this.evict();
   }
 
-  // Keeps at most MAX_BLOCKS tissue blocks (each holds ~8â€“12 MB of geometry). The oldest one that
+  // Keeps at most MAX_BLOCKS tissue blocks (each holds ~8–12 MB of geometry). The oldest one that
   // is not on screen goes, GPU buffers included; it is seeded, so building it again gives the same block.
   evict() {
     while (this.cache.size > MAX_BLOCKS) {
@@ -501,20 +528,21 @@ export class MicroScene {
     const axMat = new THREE.MeshStandardMaterial({ color: 0xffb070, roughness: 0.5, emissive: 0x201005 });
     const dend = cell.branches.filter(b => b.kind !== 'axon');
     const ax = cell.branches.filter(b => b.kind === 'axon');
-    g.add(new THREE.Mesh(buildTubes(dend, 12), mat));
+    g.add(new THREE.Mesh(buildTubes(dend, 18), mat));
     g.add(new THREE.Mesh(buildTubes(ax, 6), axMat));
     const somaGeo = cell.soma.shape === 'pyr' ? pyramidSomaGeometry(32) : new THREE.SphereGeometry(1, 24, 16);
     const sm = new THREE.Mesh(somaGeo, mat);
     sm.position.copy(cell.soma.pos); sm.scale.setScalar(cell.soma.r);
     g.add(sm);
 
-    // spines: ~1 per µm of dendrite beyond the proximal shaft (density varies by cell type)
-    let density = { relay: 0.25, multipolar: 0.2, purkinje: 1.6 }[type] ?? 1.0;
+    // spines: ~1 per µm of dendrite beyond the proximal shaft (density varies by cell type; human
+    // Purkinje cells ~6.9/µm, Busch and Hansel 2025); at most ~12 000 are drawn
+    let density = { relay: 0.25, multipolar: 0.2, purkinje: 6.9 }[type] ?? 1.0;
     const dendLen = dend.reduce((s, b) => s + (b.dists[b.dists.length - 1] - b.dists[0]), 0);
     density = Math.min(density, 12000 / Math.max(1, dendLen));
     const spines = [];
     const T = new V3(), n = new V3(), tmp = new V3();
-    for (const b of dend) {
+    dend.forEach((b, bi) => {
       for (let i = 0; i < b.pts.length - 1; i++) {
         if (b.dists[i] < 20) continue;
         const segLen = b.pts[i].distanceTo(b.pts[i + 1]);
@@ -523,33 +551,124 @@ export class MicroScene {
           if (rng.next() < Math.min(1, k)) {
             const t = rng.next();
             const p = b.pts[i].clone().lerp(b.pts[i + 1], t);
-            const r = b.radii[i];
+            const r = b.radii[i] + (b.radii[i + 1] - b.radii[i]) * t;
             T.subVectors(b.pts[i + 1], b.pts[i]).normalize();
             rng.unit(n); n.addScaledVector(T, -n.dot(T)).normalize();
             const sc = rng.range(0.7, 1.3);
-            spines.push({ base: p.addScaledVector(n, r * 0.9), axis: n.clone(), scale: sc });
+            spines.push({ base: p.addScaledVector(n, r * 0.98), axis: n.clone(), scale: sc, tangent: T.clone(), bi, si: i, t });
           }
           k -= 1;
         }
       }
-    }
-    // spine: neck (r 0.1 µm, 1 µm long) + head (r 0.3 µm); bouton (r 0.45 µm) across a 20 nm cleft
-    const neck = new THREE.CylinderGeometry(0.09, 0.12, 1.0, 6).translate(0, 0.5, 0);
-    const head = new THREE.SphereGeometry(0.3, 10, 8).translate(0, 1.2, 0);
-    const spineGeo = mergeGeos([neck, head]);
-    const boutonGeo = new THREE.SphereGeometry(0.45, 10, 8).translate(0, 1.97, 0);
-    const spineMesh = new THREE.InstancedMesh(spineGeo, mat, spines.length);
-    const boutonMesh = new THREE.InstancedMesh(boutonGeo, new THREE.MeshStandardMaterial({ color: 0x5ab8ff, roughness: 0.4, emissive: 0x061830 }), spines.length);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3();
-    spines.forEach((sp, i) => {
-      q.setFromUnitVectors(UP, sp.axis);
-      sp.quat = q.clone();
-      m.compose(sp.base, q, s.setScalar(sp.scale));
-      spineMesh.setMatrixAt(i, m); boutonMesh.setMatrixAt(i, m);
-      sp.cleft = sp.base.clone().addScaledVector(sp.axis, 1.52 * sp.scale);
     });
-    g.add(spineMesh, boutonMesh);
-    return { group: g, spines, somaPos: cell.soma.pos.clone(), somaR: cell.soma.r, type };
+    // spines of varied shape (a continuum of neck lengths and head sizes, see spines.js), each with
+    // the bouton of an axon that passes it. The frame of a spine: y along the spine, z along the
+    // dendrite (as in the synapse scene, where the dendritic shaft runs along z). Every shape has a
+    // detailed version, drawn for the spines near the point in focus (updateSpineLOD), and a
+    // simple one for the rest.
+    const variants = buildSpineVariants();
+    const wsum = variants.reduce((a, v) => a + v.weight, 0);
+    const pick = new Rng(spines.length * 31 + 77);   // own stream: the spine positions above stay the same
+    const spineMat = spineMaterial();
+    const m = new THREE.Matrix4(), zt = new V3(), xt = new V3();
+    const counts = variants.map(() => 0);
+    spines.forEach((sp) => {
+      zt.copy(sp.tangent).addScaledVector(sp.axis, -sp.tangent.dot(sp.axis)).normalize();
+      xt.crossVectors(sp.axis, zt);
+      sp.quat = new THREE.Quaternion().setFromRotationMatrix(m.makeBasis(xt, sp.axis, zt));
+      sp.cleft = sp.base.clone().addScaledVector(sp.axis, 1.52 * sp.scale);
+      let w = pick.next() * wsum, v = 0;
+      while (v < variants.length - 1 && (w -= variants[v].weight) > 0) v++;
+      sp.variant = v; sp.inst = counts[v]++;
+      sp.roll = pick.range(0, Math.PI * 2); sp.tint = pick.range(0.88, 1.04);
+      sp.hi = false; sp.hidden = false;
+      delete sp.tangent;
+    });
+    const mk = (geo, n) => {
+      const im = new THREE.InstancedMesh(geo, spineMat, Math.max(1, n));
+      im.frustumCulled = false;   // the instances change (level of detail), the bounds would not
+      return im;
+    };
+    const lo = variants.map((vr, v) => mk(vr.lo, counts[v]));
+    const hi = variants.map((vr, v) => { const im = mk(vr.hi, counts[v]); im.count = 0; return im; });
+    const col = new THREE.Color();
+    spines.forEach((sp) => {
+      lo[sp.variant].setMatrixAt(sp.inst, spineMatrix(sp, m));
+      lo[sp.variant].setColorAt(sp.inst, col.setScalar(sp.tint));
+    });
+    variants.forEach((vr, v) => {
+      lo[v].count = counts[v];
+      if (counts[v]) g.add(lo[v], hi[v]);
+      else { vr.lo.dispose(); vr.hi.dispose(); }
+    });
+    const { ais, myelin } = this.buildAxonSegments(g, ax, type);
+    return { group: g, spines, spineLod: { lo, hi, p: null, R: 0 }, dend, somaPos: cell.soma.pos.clone(), somaR: cell.soma.r, type, ais, myelin };
+  }
+
+  // Spines near p (within R µm) are drawn with the detailed shapes. Rebuilt when p or R change enough.
+  updateSpineLOD(p, R) {
+    const f = this.focal, S = f?.spineLod;
+    if (!S) return;
+    if (S.p && (R === 0 ? S.R === 0 : S.p.distanceToSquared(p) < (R * 0.15) ** 2 && R < S.R * 1.3 && R > S.R / 1.3)) return;
+    S.p = p.clone(); S.R = R;
+    const m = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0), col = new THREE.Color();
+    const n = S.hi.map(() => 0), R2 = R * R;
+    const dirty = new Set();
+    for (const sp of f.spines) {
+      const near = !sp.hidden && sp.base.distanceToSquared(p) < R2;
+      if (near) {
+        const im = S.hi[sp.variant], k = n[sp.variant]++;
+        im.setMatrixAt(k, spineMatrix(sp, m)); im.setColorAt(k, col.setScalar(sp.tint));
+      }
+      const loOn = !near && !sp.hidden;
+      if (loOn !== !sp.loOff) {
+        S.lo[sp.variant].setMatrixAt(sp.inst, loOn ? spineMatrix(sp, m) : zero);
+        sp.loOff = !loOn; dirty.add(sp.variant);
+      }
+    }
+    S.hi.forEach((im, v) => {
+      im.count = n[v];
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    });
+    for (const v of dirty) S.lo[v].instanceMatrix.needsUpdate = true;
+  }
+
+  // Axon initial segment (first ~40 µm of the main axon, where the action potential starts) and,
+  // on myelinated axons, internodes of myelin separated by ~1 µm nodes of Ranvier. Lengths are
+  // approximate (internodes of 80 µm; outer radius = axon radius / 0.75, a typical g-ratio).
+  // Uses no random numbers, so the block (and its spines) stays the same for a given seed.
+  buildAxonSegments(g, ax, type) {
+    const main = ax.find(b => b.depth === 0 && b.pts.length > 3);
+    if (!main) return {};
+    const d0 = main.dists[0], total = main.dists[main.dists.length - 1] - d0;
+    const at = (d) => {   // point and radius at a distance along the main axon
+      for (let i = 0; i < main.pts.length - 1; i++) {
+        const a = main.dists[i] - d0, b = main.dists[i + 1] - d0;
+        if (d <= b || i === main.pts.length - 2) {
+          const t = b > a ? Math.min(1, Math.max(0, (d - a) / (b - a))) : 0;
+          return [main.pts[i].clone().lerp(main.pts[i + 1], t), main.radii[i] + (main.radii[i + 1] - main.radii[i]) * t];
+        }
+      }
+    };
+    const piece = (a, b, k) => {
+      const pts = [], radii = [];
+      for (let d = a; d <= b + 1e-6; d += Math.max(1, (b - a) / Math.ceil((b - a) / 4))) { const [p, r] = at(d); pts.push(p); radii.push(r * k); }
+      return { pts, radii };
+    };
+    const AIS = Math.min(40, total * 0.3);
+    const aisBr = piece(0, AIS, 1.6);   // a little wider than the axon, so it shows
+    const aisMat = new THREE.MeshStandardMaterial({ color: 0x7af0ff, roughness: 0.4, emissive: 0x1a7a90 });
+    g.add(new THREE.Mesh(buildTubes([aisBr], 8), aisMat));
+    const out = { ais: at(AIS / 2)[0] };
+    if (!['pyr23', 'pyr5', 'betz', 'pyr6', 'purkinje', 'relay', 'ca1'].includes(type)) return out;
+    const myel = [];
+    for (let d = AIS + 1; d + 80 <= Math.min(total, 700); d += 81) myel.push(piece(d, d + 80, 1 / 0.75));
+    if (!myel.length) return out;
+    const myMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: 0.6, emissive: 0x15130f });
+    g.add(new THREE.Mesh(buildTubes(myel, 8), myMat));
+    out.myelin = at(AIS + 41)[0];
+    return out;
   }
 
   nearestSpine(p) {
@@ -559,24 +678,26 @@ export class MicroScene {
     return best;
   }
 
-  // Presynaptic axon passing through the bouton of the locked spine.
+  // The spine that the view dives into is drawn with the shapes of the synapse scene (neck, head,
+  // bouton and its axon, see buildDiveGeometry), in place of its instance, so that the cross-fade
+  // to the nanometre model lines up; the dendrite around it gets a detailed surface.
   setDiveSpine(i) {
     if (this.diveAxon) { this.diveAxon.parent?.remove(this.diveAxon); disposeTree(this.diveAxon); this.diveAxon = null; }
+    if (this.diveSp) { this.diveSp.sp.hidden = false; this.diveSp.focal.spineLod.p = null; this.diveSp = null; }
     this.diveIndex = i;
     if (i < 0 || !this.focal) return;
     const sp = this.focal.spines[i];
-    const bouton = sp.base.clone().addScaledVector(sp.axis, 1.97 * sp.scale);
-    const side = new V3(1, 0, 0); if (Math.abs(side.dot(sp.axis)) > 0.8) side.set(0, 0, 1);
-    side.addScaledVector(sp.axis, -side.dot(sp.axis)).normalize();
-    const rng = new Rng(i + 11);
-    const pts = [], radii = [], dists = [];
-    for (let k = -30; k <= 30; k++) {
-      const p = bouton.clone().addScaledVector(side, k * 1.2).addScaledVector(sp.axis, 0.25 * Math.abs(k) * 0.08 + (k ? rng.range(-0.05, 0.05) : 0));
-      pts.push(p); radii.push(0.12); dists.push(k);
-    }
-    const geo = buildTubes([{ pts, radii, dists }], 8);
-    this.diveAxon = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x5ab8ff, roughness: 0.4, emissive: 0x061830 }));
-    this.focal.group.add(this.diveAxon);
+    if (!this.diveGeo) { this.diveGeo = buildDiveGeometry(); this.diveGeo.userData.shared = true; }
+    const grp = new THREE.Group();
+    const mesh = new THREE.Mesh(this.diveGeo, spineMaterial());
+    mesh.position.copy(sp.base); mesh.quaternion.copy(sp.quat); mesh.scale.setScalar(sp.scale);
+    grp.add(mesh);
+    const shaft = shaftPatch(this.focal.dend[sp.bi], sp, 60);
+    if (shaft) grp.add(new THREE.Mesh(shaft, new THREE.MeshStandardMaterial({ color: 0xffdcaa, roughness: 0.45, metalness: 0.05, emissive: 0x2a1a08 })));
+    this.diveAxon = grp;
+    this.focal.group.add(grp);
+    sp.hidden = true; this.focal.spineLod.p = null;
+    this.diveSp = { focal: this.focal, sp };
   }
 
   pickCell(raycaster) {
@@ -597,21 +718,24 @@ export class MicroScene {
     if (!this.group || Math.abs(d - (this.dark ?? -1)) < 0.004 && this.darkGroup === this.group) return;
     this.dark = d; this.darkGroup = this.group;
     const k = 0.45 + 0.55 * d;
-    this.group.traverse((o) => { if (o.isMesh && o.material.userData.golgi) o.material.color.setScalar(k); });
+    this.group.traverse((o) => { if (o.isMesh && o.material.userData?.golgi) o.material.color.setScalar(k); });
   }
 
   // Overall opacity of the stained neurons (they appear gradually over the section).
   setFade(a) {
     this.lineMat.uniforms.fade.value = a;
+    if (this.somaFade) this.somaFade.value = a;
     if (Math.abs(a - this.fade) < 0.004 || !this.group) return;
     this.fade = a;
     const t = a < 0.995;
     this.group.traverse((o) => {
       if (!o.isMesh) return;
-      const mat = o.material;
-      if (mat.transparent !== t) { mat.transparent = t; mat.needsUpdate = true; }
-      mat.opacity = a;
-      mat.depthWrite = !t;
+      for (const mat of [].concat(o.material)) {
+        const tt = t || !!mat.userData.alwaysTransparent;   // spines: the axons of the boutons fade out at their ends
+        if (mat.transparent !== tt) { mat.transparent = tt; mat.needsUpdate = true; }
+        mat.opacity = mat.userData.stagger ? 1 : a;   // the somata fade one by one (uFade)
+        mat.depthWrite = !t && !mat.userData.noDepth;
+      }
     });
   }
 }
@@ -620,25 +744,51 @@ export class MicroScene {
 function disposeTree(root, keep) {
   const mats = new Set();
   root.traverse((o) => {
-    o.geometry?.dispose();
+    if (!o.geometry?.userData.shared) o.geometry?.dispose();
     for (const m of [].concat(o.material ?? [])) if (m !== keep) mats.add(m);
   });
   for (const m of mats) m.dispose();
 }
 
-function mergeGeos(geos) {
-  const pos = [], nor = [], idx = [];
-  let off = 0;
-  for (const g of geos) {
-    const gi = g.index ? g : g;
-    const p = gi.attributes.position.array, nn = gi.attributes.normal.array;
-    pos.push(...p); nor.push(...nn);
-    if (gi.index) for (const v of gi.index.array) idx.push(v + off);
-    off += p.length / 3;
+
+// Matrix of a spine instance: at its base, in its frame (see buildFocal), turned by its roll.
+const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _s = new V3();
+function spineMatrix(sp, m) {
+  return m.compose(sp.base, _q.copy(sp.quat).multiply(_r.setFromAxisAngle(UP, sp.roll)), _s.setScalar(sp.scale));
+}
+
+// A detailed piece of dendrite (±half µm along the branch around a spine): the same centre line,
+// many more sides and a gently uneven surface. It is always a little wider than the simple tube it
+// covers (whose corners would otherwise show through).
+function shaftPatch(b, sp, half) {
+  if (!b) return null;
+  const at = (d) => {   // point and radius at distance d along the branch
+    const D = b.dists;
+    let i = 0;
+    while (i < D.length - 2 && D[i + 1] < d) i++;
+    const t = Math.min(1, Math.max(0, (d - D[i]) / Math.max(1e-6, D[i + 1] - D[i])));
+    return [b.pts[i].clone().lerp(b.pts[i + 1], t), b.radii[i] + (b.radii[i + 1] - b.radii[i]) * t];   // same centre line as the tube
+  };
+  const d0 = b.dists[sp.si] + (b.dists[sp.si + 1] - b.dists[sp.si]) * sp.t;
+  const a = Math.max(b.dists[0], d0 - half), e = Math.min(b.dists[b.dists.length - 1], d0 + half);
+  if (e - a < 1) return null;
+  const pts = [], radii = [], dists = [];
+  const rng = new Rng(sp.inst * 13 + sp.variant + 1);
+  const w = [rng.range(0, 6), rng.range(0, 6), rng.range(0, 6)];
+  for (let d = a; d <= e + 1e-6; d += 0.12) {
+    const [c, r] = at(d);
+    // varicose calibre: slow swellings and constrictions of the shaft (a few % of its radius)
+    const k = 1.045 + 0.028 * Math.sin(d / 2.3 + w[0]) + 0.01 * Math.sin(d / 0.9 + w[1]);
+    pts.push(c); radii.push(r * k); dists.push(d);
   }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  out.setIndex(idx);
-  return out;
+  const g = buildTubes([{ pts, radii, dists }], 40);
+  // fine unevenness of the membrane (radial, <1% of the radius)
+  const P = g.attributes.position, N = g.attributes.normal, v = new V3();
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i);
+    const s = 0.005 * radii[Math.floor(i / 40)] * (Math.sin(v.x * 2.1 + w[2]) * Math.sin(v.y * 1.7 + w[0]) + Math.sin(v.z * 2.6 + w[1]) * 0.6);
+    P.setXYZ(i, v.x + N.getX(i) * s, v.y + N.getY(i) * s, v.z + N.getZ(i) * s);
+  }
+  g.computeVertexNormals();
+  return g;
 }

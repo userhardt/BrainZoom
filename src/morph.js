@@ -107,15 +107,23 @@ export class LineBuffer {
 /**
  * Neurites drawn like a Golgi impregnation over the Nissl section (dark, tinted by cell type),
  * with action potentials travelling away from the soma as bright pulses. Lines fade out near
- * |x| = halfW so the sample of stained neurons blends into the surrounding section.
+ * |x| = halfW so the sample of stained neurons blends into the surrounding section. While the
+ * overall fade rises, each neuron appears at its own moment (from its pulse phase, see stagger()),
+ * so the impregnation fills in cell by cell instead of the whole sample at once.
  */
+// GLSL: when a cell with this phase appears as the fade goes 0 → 1 (also used by the somata)
+export const STAGGER_GLSL = 'float stagger(float ph, float f) { float s = fract(ph * 7.31 + 0.37) * 0.6; return smoothstep(s, s + 0.4, f); }';
+
 export function makeNeuriteMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: { time: { value: 0 }, fade: { value: 1 }, halfW: { value: 1e9 }, dark: { value: 0 } },
     vertexShader: /* glsl */`
       attribute vec3 aColor; attribute float dist; attribute float phase; attribute float rate;
-      uniform float time; uniform float halfW; varying vec3 vColor; varying float vPulse; varying float vEdge;
+      uniform float time; uniform float halfW; uniform float fade; varying vec3 vColor; varying float vPulse; varying float vEdge;
+      varying float vStag;
+      ${STAGGER_GLSL}
       void main() {
+        vStag = stagger(phase, fade);
         float cycle = fract(time * rate + phase);
         float front = cycle * 3000.0 - 200.0;
         float dd = dist - front;
@@ -125,7 +133,7 @@ export function makeNeuriteMaterial() {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */`
-      uniform float fade; uniform float dark; varying vec3 vColor; varying float vPulse; varying float vEdge;
+      uniform float dark; varying vec3 vColor; varying float vPulse; varying float vEdge; varying float vStag;
       void main() {
         float p = clamp(vPulse * 1.6, 0.0, 1.0);
         // over the pale stained section: dark tinted lines (Golgi); over black: bright, glowing pulses
@@ -135,7 +143,7 @@ export function makeNeuriteMaterial() {
         // axons and fibres carry dimmer colours than dendrites: draw them fainter
         float lum = clamp(dot(vColor, vec3(0.3, 0.5, 0.2)) * 1.5, 0.0, 1.0);
         float base = mix(mix(0.18, 0.7, lum), mix(0.3, 0.85, lum), dark);
-        gl_FragColor = vec4(c, fade * vEdge * (base + 0.45 * p));
+        gl_FragColor = vec4(c, vStag * vEdge * (base + 0.45 * p));
       }`,
     transparent: true, depthWrite: false,
   });

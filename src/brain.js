@@ -2,6 +2,7 @@
 // (FreeSurfer pial surface + Desikan-Killiany parcellation + aseg subcortical structures).
 import * as THREE from 'three';
 import { describeMesh, LOBES } from './regions.js';
+import { tr } from './i18n.js';
 
 const V3 = THREE.Vector3;
 
@@ -77,7 +78,7 @@ const NATURAL = {
 // A server that sends the file with Content-Encoding: gzip has the browser decompress it already:
 // the first bytes tell which case it is (gzip starts with 1f 8b).
 async function readPacked(res, manifest, progress) {
-  if (!res.body) throw new Error('este navegador não lê downloads em partes; atualize-o');
+  if (!res.body) throw new Error(tr('este navegador não lê downloads em partes; atualize-o'));
   const reader = res.body.getReader();
   const first = await reader.read();
   const gz = !first.done && first.value[0] === 0x1f && first.value[1] === 0x8b;
@@ -90,7 +91,7 @@ async function readPacked(res, manifest, progress) {
     cancel(why) { return reader.cancel(why); },
   });
   if (gz) {
-    if (typeof DecompressionStream === 'undefined') throw new Error('este navegador não descompacta gzip (DecompressionStream); atualize-o');
+    if (typeof DecompressionStream === 'undefined') throw new Error(tr('este navegador não descompacta gzip (DecompressionStream); atualize-o'));
     stream = stream.pipeThrough(new DecompressionStream('gzip'));
   }
   const out = new Uint8Array(manifest.rawBytes);
@@ -190,7 +191,7 @@ export class BrainScene {
       g.computeBoundingSphere();
       const info = describeMesh(mm.name);
       const mat = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.0, vertexColors: true, side: THREE.DoubleSide });
-      addSurfaceDetail(mat, info.kind === 'cortex');
+      addSurfaceDetail(mat, info.kind === 'cortex' ? 'cortex' : info.key === 'Cerebellum-Cortex' ? 'cbl' : 'other');
       const mesh = new THREE.Mesh(g, mat);
       mesh.raycast = chunkedRaycast;
       mesh.name = mm.name;
@@ -205,9 +206,24 @@ export class BrainScene {
     this.root.position.sub(box.getCenter(new V3()));
     this.root.updateMatrixWorld(true);
     this.box = new THREE.Box3().setFromObject(this.root);
+    this.placeFolia();
     await this.computeSulcalShading((f) => breathe(0.95 + 0.05 * f));
     this.applyMaterials();
     onProgress?.(1, 'prep');
+  }
+
+  // Centre of the fan of cerebellar folia (see FOLIA): just behind and above the fourth ventricle,
+  // where the folia of the vermis converge in a sagittal section (the fastigium). Mesh coordinates (RAS, mm).
+  placeFolia() {
+    const v4 = this.meshes.find(m => m.userData.info.key === '4th-Ventricle');
+    const cbl = this.meshes.filter(m => m.userData.info.key === 'Cerebellum-Cortex');
+    if (!cbl.length) return;
+    const box = new THREE.Box3();
+    for (const m of cbl) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
+    const c = box.getCenter(new V3());
+    if (v4) { v4.geometry.computeBoundingBox(); const b = v4.geometry.boundingBox.getCenter(new V3()); c.y = b.y - 4; c.z = b.z + 3; }
+    FOLIA.center.value.copy(c);
+    FOLIA.front.value = box.max.y - c.y + 50;   // laterally, the fan's centre moves well past the front edge
   }
 
   // Darken vertices that lie deep inside sulci (distance below the hemisphere's outer envelope),
@@ -435,15 +451,35 @@ export class BrainScene {
   }
 }
 
+// Cerebellar folia. The MRI surface of the cerebellum (~1 mm voxels) is only its outer hull: the
+// folia, "typically only a few mm across" and tightly packed, are not resolved, and the real cortex
+// (1590 cm², almost 80% of the neocortex) has about four times the area of that hull (Sereno et al.
+// 2020). The shader draws them on the hull: folia run mediolaterally and, in a sagittal section,
+// fan out around the fastigium, so a groove is a line of constant angle around a mediolateral axis
+// through that point; deeper and wider grooves mark the main fissures (angles approximate, measured
+// from straight back, upward positive): primary (+80°, between the anterior and posterior lobes on
+// the upper surface), superior posterior (+40°), horizontal (+2°, around the lateral margin),
+// prepyramidal (-35°), secondary (-58°) and posterolateral (-105°, in front of the flocculus).
+// On the lateral surface of the hemispheres the folia run back from the front edge, near the middle
+// cerebellar peduncle, in nearly horizontal arcs: there the centre of the fan moves forward, well
+// past that edge, so that the folia only converge gently toward it.
+// Spacing: ~2.4 mm at 35 mm from the axis (closer near it, wider far from it); the folia are made a
+// little wavy and uneven in depth.
+const FOLIA = { center: { value: new V3() }, perRad: { value: 35 / 2.4 }, front: { value: 30 } };
+const FISSURES = [[80, 2.6], [40, 1.8], [2, 2.8], [-35, 1.6], [-58, 2.0], [-105, 2.2]];   // angle (°), depth (mm)
+
 // Close up, the surface of the meshes (~1 mm resolution) would look smooth and blurred. Below a few
 // hundredths of a millimetre per pixel the shader adds what the pia mater looks like: a fine relief
 // and, on the cortex, a network of small surface vessels. Fixed to the tissue (world position, mm).
-function addSurfaceDetail(mat, cortex) {
-  mat.customProgramCacheKey = () => cortex ? 'detail-cortex' : 'detail';   // same source, two variants
+function addSurfaceDetail(mat, kind) {
+  const cortex = kind === 'cortex', cbl = kind === 'cbl';
+  mat.customProgramCacheKey = () => 'detail-' + kind;   // same source, three variants
   mat.onBeforeCompile = (sh) => {
+    if (cbl) { sh.uniforms.uFolC = FOLIA.center; sh.uniforms.uFolN = FOLIA.perRad; sh.uniforms.uFolF = FOLIA.front; }
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vDetW;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvDetW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vDetW;' + (cbl ? '\nvarying vec3 vFolL, vSupV, vPostV;' : ''))
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvDetW = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+        + (cbl ? '\nvFolL = transformed; vSupV = normalMatrix * vec3(0.0, 0.0, 1.0); vPostV = normalMatrix * vec3(0.0, -1.0, 0.0);' : ''));
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vDetW;
@@ -455,6 +491,22 @@ float dNoise(vec3 x) {
 }
 float dFbm(vec3 p) { return 0.5 * dNoise(p) + 0.3 * dNoise(p * 2.03 + 7.1) + 0.2 * dNoise(p * 4.1 + 3.3); }
 float dVein(vec3 p, float w) { float r = abs(dFbm(p) - 0.5); return 1.0 - smoothstep(w * 0.5, w, r); }
+${cbl ? `uniform vec3 uFolC; uniform float uFolN, uFolF;
+varying vec3 vFolL, vSupV, vPostV;
+// depth of the fissures (mm) at angle a around the folia axis, and its derivative (mm per radian)
+vec2 folFis(float a) {
+  vec2 f = vec2(0.0);
+  float x, e;
+  ${FISSURES.map(([deg, d]) => `x = (a - ${(deg * Math.PI / 180).toFixed(4)}) / 0.035; e = ${d.toFixed(2)} * exp(-x * x); f += vec2(e, e * -2.0 * x / 0.035);`).join('\n  ')}
+  return f;
+}
+// depth of a folium groove (mm, >= 0) and its derivative (mm per radian): narrow grooves, rounded crests
+vec2 folG(float a) {
+  float ph = a * uFolN, s = fract(ph), t = 2.0 * min(s, 1.0 - s);   // t: 0 in a groove, 1 on a crest
+  float D = 0.6 + 0.6 * dHash(vec3(floor(ph), 3.1, 7.7)), m = 1.0 - t;
+  float dt = s < 0.5 ? 2.0 : -2.0;
+  return vec2(D * m * m * m, -3.0 * D * m * m * dt * uFolN);
+}` : ''}
 `)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float detPx = length(fwidth(vDetW));                       // mm per pixel
@@ -467,6 +519,32 @@ if (detK > 0.0 && ${cortex ? 'true' : 'false'}) {
 }
 `)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+${cbl ? `{
+  vec3 d = vFolL - uFolC;
+  // no folia where the cerebellum faces the brainstem (peduncles), near the axis of the fan and in
+  // front of it (where the angle wraps around)
+  float fade = smoothstep(9.0, 20.0, length(d.yz)) * (1.0 - smoothstep(2.5, 3.0, abs(atan(d.z, -d.y))));
+  float sh = uFolF * smoothstep(12.0, 44.0, abs(d.x));
+  d.y -= sh;                                                     // lateral surface: fan centre past the front edge
+  float k = 1.0 + sh / 35.0;                                     // ... and angles scaled up, to keep the spacing
+  float u = d.z, v = -d.y, r2 = max(1.0, u * u + v * v);
+  float a = atan(u, v) * k + 0.035 * (dNoise(vFolL / 9.0) - 0.5) + 0.012 * (dNoise(vFolL / 3.2 + 5.0) - 0.5);   // slightly wavy folia
+  float fw = fwidth(a * uFolN);                                  // folia per pixel
+  float lod = (1.0 - smoothstep(0.22, 0.55, fw)) * fade;         // fade out before they alias
+  float lodF = (1.0 - smoothstep(0.08, 0.3, fwidth(a) / 0.035)) * fade;   // fissures stay visible further
+  if (fade > 0.001) {
+    vec2 g = folG(a), F = folFis(a);
+    // surface height h = -(groove + fissure); where the folia fade, only the fissures stay
+    // (the slope is softened: the light sees the groove as a few pixels wide, not as a sharp crease)
+    float dh = -(0.4 * g.y * lod + F.y * lodF);
+    vec3 ga = k * (v * vSupV - u * vPostV) / r2;                 // gradient of the angle, view space
+    vec3 gv = dh * ga;
+    normal = normalize(normal - (gv - dot(gv, normal) * normal));
+    float groove = clamp(g.x / 0.95, 0.0, 1.0);
+    float shade = mix(0.16 * fade, 0.5 * groove, lod) + 0.55 * clamp(F.x / 2.0, 0.0, 1.0) * lodF;
+    diffuseColor.rgb *= 1.0 - min(0.7, shade);
+  }
+}` : ''}
 if (detK > 0.0) {
   const float E = 0.05, LAM = 0.55;
   vec3 q = vDetW / LAM;

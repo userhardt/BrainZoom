@@ -93,6 +93,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 #hud {
   position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4; text-align: center;
   font-size: 12px; color: var(--muted); text-shadow: 0 1px 4px #000; pointer-events: none;
+  transition: background-color 0.5s, padding 0.5s;
 }
 #levelName { color: var(--accent); font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .bar { display: flex; gap: 8px; align-items: center; justify-content: center; color: var(--text); }
@@ -114,7 +115,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 .lbl {
   position: absolute; left: 0; top: 0; translate: -50% -50%; white-space: nowrap; font-size: 12px; color: #fff;
   background: rgba(8, 12, 22, 0.6); border: 1px solid rgba(255, 255, 255, 0.16); padding: 2px 7px; border-radius: 5px;
-  text-shadow: 0 1px 3px #000; transition: opacity 0.15s;
+  text-shadow: 0 1px 3px #000; transition: opacity 0.15s, background-color 0.5s, color 0.5s;
 }
 .lbl.layer { translate: -100% -50%; background: none; border: 0; color: #c9b8ff; font-size: 12px; }
 .lbl.layer.right { translate: 0 -50%; color: var(--muted); }
@@ -201,3 +202,5 @@ body.light #hud { background: rgba(8, 12, 22, 0.55); padding: 6px 12px; border-r
   .logo.big { animation: none; }
   #panel .steps li, #loading, .lbl { transition: none; }
 }
+/* real-time chart of one synaptic transmission (synapse panel) */
+#panel canvas.timeline { display: block; width: 100%; height: auto; margin: 4px 0 2px; background: rgba(255, 255, 255, 0.03); border-radius: 6px; }

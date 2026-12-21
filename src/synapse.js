@@ -6,6 +6,7 @@
 // micro scene, so the cross-fade from the dendritic spine lines up.
 import * as THREE from 'three';
 import { Rng } from './morph.js';
+import { tr } from './i18n.js';
 import { Field, surfaceNetSteps, makeNoise, ellipsoid, cone, smin, smax, smooth01 } from './cellshape.js';
 
 const V3 = THREE.Vector3;
@@ -15,12 +16,13 @@ const DOT_SCALE = new V3(0.85, 0.85, 0.85);   // transmitter dots inside the ves
 export const STEPS = [
   { t: 0.0, title: '1. Potencial de ação', text: 'Uma onda de despolarização percorre o axônio: canais de Na⁺ dependentes de voltagem se abrem em sequência e o impulso chega ao botão pré-sináptico.' },
   { t: 0.8, title: '2. Entrada de Ca²⁺', text: 'Na zona ativa, canais de Ca²⁺ dependentes de voltagem (Cav2) se abrem. O Ca²⁺ entra e forma nanodomínios de alta concentração a poucos nanômetros das vesículas ancoradas.' },
-  { t: 1.3, title: '3. Fusão das vesículas', text: 'O Ca²⁺ se liga à sinaptotagmina, e os complexos SNARE (sintaxina, SNAP-25 e sinaptobrevina) terminam de se fechar como um zíper, puxando a vesícula contra a membrana. Abre-se um poro de fusão em forma de Ω, e cada vesícula libera ~3.000 moléculas de glutamato.' },
+  { t: 1.3, title: '3. Fusão das vesículas', text: 'O Ca²⁺ se liga à sinaptotagmina, e os complexos SNARE (sintaxina, SNAP-25 e sinaptobrevina) terminam de se fechar como um zíper, puxando a vesícula contra a membrana. Abre-se um poro de fusão em forma de Ω, e cada vesícula libera ~2.000 moléculas de glutamato. À temperatura do corpo, a fusão vem ~60 µs depois da entrada de Ca²⁺.' },
   { t: 1.9, title: '4. Difusão na fenda', text: 'O glutamato atravessa a fenda de ~20 nm em menos de 1 µs (aqui em câmera muito lenta). Moléculas de adesão (neurexina–neuroligina) mantêm as duas membranas alinhadas.' },
-  { t: 2.3, title: '5. Receptores AMPA e NMDA', text: 'O glutamato se liga aos receptores. Os AMPA abrem e deixam entrar Na⁺, gerando o potencial pós-sináptico excitatório (PPSE), que desce pelo pescoço do espinho. A despolarização expulsa o Mg²⁺ que bloqueia os NMDA, e o Ca²⁺ que entra ativa a CaMKII na densidade pós-sináptica: é o início da potenciação de longo prazo (LTP).' },
-  { t: 4.2, title: '6. Recaptação', text: 'O glutamato sai da fenda e é recaptado pelos transportadores EAAT do astrócito que envolve a sinapse (sinapse tripartite). Receptores metabotrópicos (mGluR) na periferia respondem ao glutamato que escapa.' },
+  { t: 2.3, title: '5. Receptores AMPA e NMDA', text: 'O glutamato se liga aos receptores, que começam a responder ~150 µs depois do início do potencial de ação. Os AMPA abrem e deixam entrar Na⁺, gerando o potencial pós-sináptico excitatório (PPSE), que desce pelo pescoço do espinho. A despolarização expulsa o Mg²⁺ que bloqueia os NMDA, e o Ca²⁺ que entra ativa a CaMKII na densidade pós-sináptica: é o início da potenciação de longo prazo (LTP).' },
+  { t: 4.2, title: '6. Recaptação', text: 'O glutamato sai da fenda e é recaptado pelos transportadores EAAT do astrócito que envolve a sinapse (sinapse tripartite): no córtex humano, ~80% das sinapses excitatórias estão envolvidas assim. Receptores metabotrópicos (mGluR) na periferia respondem ao glutamato que escapa.' },
   { t: 5.2, title: '7. Reciclagem das vesículas', text: 'A membrana das vesículas é recuperada por endocitose: forma-se um broto revestido de clatrina, a dinamina o estrangula, ele perde o revestimento, é recarregado com glutamato e volta a se ancorar na zona ativa.' },
 ];
+for (const s of STEPS) { s.title = tr(s.title); s.text = tr(s.text); }
 const CYCLE = 9.2;
 
 // geometry of the compartments
@@ -217,7 +219,8 @@ function naChannelGeo() {
   P.push({ geo: ell(2.8, 1.6, 2.8, 0, -1.4, 0), color: 0x6aa0f0 });
   return mergeColored(P);
 }
-// SNARE complex: four-helix bundle (syntaxin, two SNAP-25 helices, synaptobrevin), 10 nm long
+// SNARE complex: four-helix bundle (syntaxin, two SNAP-25 helices, synaptobrevin), drawn 10 nm long
+// to bridge the gap under a docked vesicle (the full core complex is ~12 nm, Takamori et al. 2006)
 function snareGeo() {
   const P = [];
   const cols = [0xe04848, 0x58c060, 0x58c060, 0x4a86e8];
@@ -433,27 +436,27 @@ export class SynapseScene {
     this.buildParticles(g);
 
     this.labelsSpec = [
-      { text: 'Botão pré-sináptico (terminal do axônio)', pos: new V3(-640, 900, 0), minL: -7.6, maxL: -5.4 },
-      { text: 'Vesículas sinápticas (~40 nm) cheias de glutamato', pos: new V3(-330, 320, 0), minL: -7.0, maxL: -5.6 },
-      { text: 'Mitocôndria (produz ATP)', pos: new V3(330, 700, 60), minL: -7.0, maxL: -5.6 },
-      { text: 'Microtúbulos (transporte axonal)', pos: new V3(-1000, AXON_Y + 40, 0), minL: -6.9, maxL: -5.6 },
-      { text: 'Zona ativa: canais de Ca²⁺, SNAREs', pos: new V3(120, 70, 0), minL: -7.6, maxL: -6.0 },
-      { text: 'Fenda sináptica (~20 nm)', pos: new V3(-330, 0, 0), minL: -7.6, maxL: -5.8 },
-      { text: 'Membrana: bicamada de fosfolipídios', pos: new V3(0, 13, -205), minL: -7.6, maxL: -6.7 },
-      { text: 'Receptores AMPA (vermelho) e NMDA (roxo)', pos: new V3(-60, -6, 0), minL: -7.6, maxL: -6.3 },
-      { text: 'Densidade pós-sináptica (PSD-95, Homer, Shank)', pos: new V3(-190, -45, 0), minL: -7.3, maxL: -6.1 },
-      { text: 'CaMKII', pos: this.camkiiPos[0].clone().add(new V3(0, -14, 0)), minL: -7.4, maxL: -6.3 },
-      { text: 'Neurexina–neuroligina (adesão)', pos: this.adhesionPos[0].clone(), minL: -7.6, maxL: -6.6 },
-      { text: 'Receptor metabotrópico (mGluR)', pos: this.mglurPos[0].clone(), minL: -7.6, maxL: -6.5 },
-      { text: 'Endocitose (clatrina)', pos: this.pits[0].p.clone(), minL: -7.3, maxL: -6.0 },
-      { text: 'Espinho dendrítico', pos: new V3(390, -420, 0), minL: -7.0, maxL: -5.4 },
-      { text: 'Actina (citoesqueleto do espinho)', pos: new V3(80, -900, 40), minL: -6.8, maxL: -5.7 },
-      { text: 'Aparelho do espinho (retículo endoplasmático)', pos: new V3(-80, -700, 0), minL: -6.9, maxL: -5.8 },
-      { text: 'Dendrito do neurônio em foco', pos: new V3(0, -1500, 600), minL: -6.6, maxL: -5.3 },
-      { text: 'Outros espinhos do dendrito: fino, cogumelo, atarracado, filopódio', pos: this.shape.neighbors[5].tip.clone(), minL: -6.4, maxL: -5.3 },
-      { text: 'Mitocôndria do dendrito', pos: this.dendMitos[1].clone().add(new V3(0, -60, 0)), minL: -6.6, maxL: -5.6 },
-      { text: 'Axônio amielínico: segue até o próximo botão', pos: new V3(-3200, AXON_Y + 260, 0), minL: -6.6, maxL: -5.3 },
-      { text: 'Astrócito (sinapse tripartite): transportadores EAAT', pos: new V3(-650, -40, 400), minL: -7.0, maxL: -5.5 },
+      { text: tr('Botão pré-sináptico (terminal do axônio)'), pos: new V3(-640, 900, 0), minL: -7.6, maxL: -5.4 },
+      { text: tr('Vesículas sinápticas (~40 nm) cheias de glutamato'), pos: new V3(-330, 320, 0), minL: -7.0, maxL: -5.6 },
+      { text: tr('Mitocôndria (produz ATP)'), pos: new V3(330, 700, 60), minL: -7.0, maxL: -5.6 },
+      { text: tr('Microtúbulos (transporte axonal)'), pos: new V3(-1000, AXON_Y + 40, 0), minL: -6.9, maxL: -5.6 },
+      { text: tr('Zona ativa: canais de Ca²⁺, SNAREs'), pos: new V3(120, 70, 0), minL: -7.6, maxL: -6.0 },
+      { text: tr('Fenda sináptica (~20 nm)'), pos: new V3(-330, 0, 0), minL: -7.6, maxL: -5.8 },
+      { text: tr('Membrana: bicamada de fosfolipídios'), pos: new V3(0, 13, -205), minL: -7.6, maxL: -6.7 },
+      { text: tr('Receptores AMPA (vermelho) e NMDA (roxo)'), pos: new V3(-60, -6, 0), minL: -7.6, maxL: -6.3 },
+      { text: tr('Densidade pós-sináptica (PSD-95, Homer, Shank)'), pos: new V3(-190, -45, 0), minL: -7.3, maxL: -6.1 },
+      { text: tr('CaMKII'), pos: this.camkiiPos[0].clone().add(new V3(0, -14, 0)), minL: -7.4, maxL: -6.3 },
+      { text: tr('Neurexina–neuroligina (adesão)'), pos: this.adhesionPos[0].clone(), minL: -7.6, maxL: -6.6 },
+      { text: tr('Receptor metabotrópico (mGluR)'), pos: this.mglurPos[0].clone(), minL: -7.6, maxL: -6.5 },
+      { text: tr('Endocitose (clatrina)'), pos: this.pits[0].p.clone(), minL: -7.3, maxL: -6.0 },
+      { text: tr('Espinho dendrítico'), pos: new V3(390, -420, 0), minL: -7.0, maxL: -5.4 },
+      { text: tr('Actina (citoesqueleto do espinho)'), pos: new V3(80, -900, 40), minL: -6.8, maxL: -5.7 },
+      { text: tr('Aparelho do espinho (retículo endoplasmático)'), pos: new V3(-80, -700, 0), minL: -6.9, maxL: -5.8 },
+      { text: tr('Dendrito do neurônio em foco'), pos: new V3(0, -1500, 600), minL: -6.6, maxL: -5.3 },
+      { text: tr('Outros espinhos do dendrito: fino, cogumelo, atarracado, filopódio'), pos: this.shape.neighbors[5].tip.clone(), minL: -6.4, maxL: -5.3 },
+      { text: tr('Mitocôndria do dendrito'), pos: this.dendMitos[1].clone().add(new V3(0, -60, 0)), minL: -6.6, maxL: -5.6 },
+      { text: tr('Axônio amielínico: segue até o próximo botão'), pos: new V3(-3200, AXON_Y + 260, 0), minL: -6.6, maxL: -5.3 },
+      { text: tr('Astrócito (sinapse tripartite): transportadores EAAT'), pos: new V3(-650, -40, 400), minL: -7.0, maxL: -5.5 },
     ];
     this.update(0, 0, 800);
     this.started = true;

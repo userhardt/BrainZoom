@@ -1,6 +1,6 @@
 # Testa o aplicativo num Chromium sem janela a cada envio e pull request: carregamento, viagem
-# guiada, sinapse, busca, link da vista, celular, gestos de toque, seleção e acessibilidade (pasta
-# tests/), e confere se a janela "Dados e fontes" do index.html está em dia com o README.
+# guiada, sinapse, busca, link da vista, celular, gestos de toque, seleção, acessibilidade e inglês
+# (pasta tests/), e confere se a janela "Dados e fontes" está em dia com os README (português e inglês).
 name: Testes
 
 on:
