@@ -197,7 +197,7 @@ body.light #hud { background: rgba(8, 12, 22, 0.55); padding: 6px 12px; border-r
   background: rgba(255, 255, 255, 0.06); color: #e6e9ef; font-size: 20px; line-height: 1; cursor: pointer; }
 #sources .sclose:hover { background: rgba(255, 255, 255, 0.14); }
 
-/* "reduzir movimento" nas configurações do sistema (no fim: vale sobre as regras acima) */
+/* "reduce motion" in the system settings (last, so that it overrides the rules above) */
 @media (prefers-reduced-motion: reduce) {
   .logo.big { animation: none; }
   #panel .steps li, #loading, .lbl { transition: none; }

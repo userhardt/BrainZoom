@@ -63,7 +63,7 @@ export const EN = {
   'Carregando o cérebro…':
     'Loading the brain…',
   'Origem dos dados e bibliografia':
-    'Data origin and bibliography',
+    'Origin of the data and bibliography',
   'Copia um link que reabre esta vista: posição, zoom, estrutura selecionada, cores e corte':
     'Copies a link that reopens this view: position, zoom, selected structure, colours and cut',
   'This page in English':
@@ -77,7 +77,7 @@ export const EN = {
   'Fechar (Esc)':
     'Close (Esc)',
   'Vista 3D do BrainZoom. O que está em foco é descrito no painel de informações; os níveis de zoom e a busca levam a cada estrutura.':
-    'BrainZoom 3D view. What is in focus is described in the information panel; the zoom levels and the search lead to each structure.',
+    'BrainZoom 3D view. What is in focus is described in the information panel; the zoom levels and the search take you to each structure.',
   'Níveis de escala':
     'Scale levels',
   'Informações da estrutura em foco':
@@ -177,7 +177,7 @@ export const EN = {
   'Giro temporal inferior':
     'Inferior temporal gyrus',
   'Final da via visual ventral ("o quê?"): reconhecimento de objetos e formas complexas.':
-    'End of the ventral visual stream ("what?"): recognition of objects and complex shapes.',
+    'End of the ventral visual stream (the "what" pathway): recognition of objects and complex shapes.',
   'Margens do sulco temporal superior':
     'Banks of the superior temporal sulcus',
   'Percepção de movimento biológico, olhar e cognição social; integração audiovisual da fala.':
@@ -243,7 +243,7 @@ export const EN = {
   'Núcleo caudado':
     'Caudate nucleus',
   'Parte do estriado (núcleos da base): aprendizado de objetivos, controle de movimentos e cognição. Composto na maior parte (~89% no ser humano) por neurônios espinhosos médios.':
-    'Part of the striatum (basal ganglia): goal learning, movement control and cognition. Made up mostly (~89% in humans) of medium spiny neurons.',
+    'Part of the striatum (basal ganglia): goal-directed learning, movement control and cognition. Made up mostly (~89% in humans) of medium spiny neurons.',
   'Putâmen':
     'Putamen',
   'Estriado dorsolateral: hábitos motores e aprendizagem por reforço. Recebe dopamina da substância negra; afetado na doença de Parkinson.':
@@ -271,7 +271,7 @@ export const EN = {
   'Córtex cerebelar':
     'Cerebellar cortex',
   'Coordenação motora fina, equilíbrio, aprendizagem motora e temporização. Contém cerca de 80% de todos os neurônios do encéfalo (~69 bilhões, quase todos células granulares).':
-    'Fine motor coordination, balance, motor learning and timing. Contains about 80% of all the neurons of the brain (~69 billion, nearly all granule cells).',
+    'Fine motor coordination, balance, motor learning and timing. Contains about 80% of all the neurons in the brain (~69 billion, nearly all granule cells).',
   'Substância branca do cerebelo':
     'Cerebellar white matter',
   'Árvore da vida (arbor vitae): fibras de entrada (musgosas e trepadeiras) e saída do cerebelo.':
@@ -299,7 +299,7 @@ export const EN = {
   'Corpo caloso — joelho':
     'Corpus callosum — genu',
   'Maior comissura do cérebro (~200 milhões de axônios). O joelho conecta os córtices pré-frontais dos dois hemisférios.':
-    'Largest commissure of the brain (~200 million axons). The genu connects the prefrontal cortices of the two hemispheres.',
+    'Largest commissure in the brain (~200 million axons). The genu connects the prefrontal cortices of the two hemispheres.',
   'Corpo caloso — tronco anterior':
     'Corpus callosum — anterior body',
   'Conecta áreas pré-motoras e motoras suplementares dos dois hemisférios.':
@@ -333,7 +333,7 @@ export const EN = {
   'Célula de Betz':
     'Betz cell',
   'Os maiores neurônios do córtex: no ser humano, o corpo celular tem de 60 a 110 µm de comprimento. Ficam na camada V do córtex motor primário, onde são cerca de 1 em cada 10 piramidais da subcamada Vb. Seus axônios descem pelo trato corticoespinhal até a medula.':
-    'The largest neurons of the cortex: in humans, the cell body is 60 to 110 µm long. They lie in layer V of the primary motor cortex, where they are about 1 in 10 of the pyramidal cells of sublayer Vb. Their axons run down the corticospinal tract to the spinal cord.',
+    'The largest neurons in the cortex: in humans, the cell body is 60 to 110 µm long. They lie in layer V of the primary motor cortex, where they are about 1 in 10 of the pyramidal cells of sublayer Vb. Their axons run down the corticospinal tract to the spinal cord.',
   'Neurônio piramidal de camada VI (corticotalâmico)':
     'Layer VI pyramidal neuron (corticothalamic)',
   'Envia retroalimentação ao tálamo, modulando a entrada sensorial que chega ao córtex.':
@@ -365,7 +365,7 @@ export const EN = {
   'Célula granular cerebelar':
     'Cerebellar granule cell',
   'O neurônio mais numeroso do encéfalo: quase todos os ~69 bilhões de neurônios do cerebelo (80% dos ~86 bilhões do encéfalo) são células granulares. Seu axônio sobe à camada molecular e se bifurca em T, formando as fibras paralelas.':
-    'The most numerous neuron of the brain: nearly all of the ~69 billion neurons of the cerebellum (80% of the ~86 billion of the brain) are granule cells. Its axon rises to the molecular layer and splits in a T, forming the parallel fibres.',
+    'The most numerous neuron in the brain: nearly all of the ~69 billion neurons in the cerebellum (80% of the ~86 billion in the brain) are granule cells. Its axon rises to the molecular layer and splits into a T, forming the parallel fibres.',
   'Célula de Golgi (cerebelo)':
     'Golgi cell (cerebellum)',
   'Interneurônio inibitório da camada granular que regula o ganho da entrada das fibras musgosas.':
@@ -381,7 +381,7 @@ export const EN = {
   'Neurônio espinhoso médio':
     'Medium spiny neuron',
   'A grande maioria dos neurônios do estriado (GABAérgicos): ~95% em roedores e ~89% no estriado humano, onde os interneurônios são ~11%. Densamente cobertos de espinhos, que recebem entradas corticais glutamatérgicas e dopaminérgicas.':
-    'The great majority of the neurons of the striatum (GABAergic): ~95% in rodents and ~89% in the human striatum, where interneurons are ~11%. Densely covered with spines, which receive glutamatergic cortical and dopaminergic inputs.',
+    'The great majority of the neurons in the striatum (GABAergic): ~95% in rodents and ~89% in the human striatum, where interneurons are ~11%. Densely covered with spines, which receive glutamatergic cortical and dopaminergic inputs.',
   'Interneurônio colinérgico gigante':
     'Giant cholinergic interneuron',
   'Grandes interneurônios tonicamente ativos que liberam acetilcolina no estriado.':
@@ -397,11 +397,11 @@ export const EN = {
   'Interneurônio local (GABA)':
     'Local interneuron (GABA)',
   'Neurônio inibitório de circuito local.':
-    'Inhibitory neuron of a local circuit.',
+    'Inhibitory local-circuit neuron.',
   'Astrócito':
     'Astrocyte',
   'Célula glial em forma de estrela: regula íons e neurotransmissores, nutre os neurônios, forma a barreira hematoencefálica e participa da sinapse tripartite.':
-    'Star-shaped glial cell: regulates ions and neurotransmitters, feeds the neurons, forms the blood–brain barrier and takes part in the tripartite synapse.',
+    'Star-shaped glial cell: regulates ions and neurotransmitters, nourishes the neurons, forms the blood–brain barrier and takes part in the tripartite synapse.',
   'Oligodendrócito':
     'Oligodendrocyte',
   'Célula glial que produz a bainha de mielina em torno de até ~50 axônios, permitindo a condução saltatória.':
@@ -478,8 +478,8 @@ export const EN = {
     'Thalamic radiations.',
   'Córtex visual primário (V1) — área estriada':
     'Primary visual cortex (V1) — striate area',
-  'Córtex fino (~1,8 a 2,3 mm) com a maior densidade neuronal do cérebro; a estria de Gennari (feixe de fibras mielinizadas na camada IVB) dá nome à "área estriada".':
-    'Thin cortex (~1.8 to 2.3 mm) with the highest neuronal density of the brain; the stria of Gennari (a band of myelinated fibres in layer IVB) gives the "striate area" its name.',
+  'Córtex fino (~1,8 a 2,3 mm) com a maior densidade neuronal do córtex cerebral; a estria de Gennari (feixe de fibras mielinizadas na camada IVB) dá nome à "área estriada".':
+    'Thin cortex (~1.8 to 2.3 mm) with the highest neuronal density in the cerebral cortex; the stria of Gennari (a band of myelinated fibres in layer IVB) gives the "striate area" its name.',
   'II/III · Supragranular':
     'II/III · Supragranular',
   'Blobs de citocromo-oxidase (cor) e interblobs (forma).':
@@ -697,13 +697,13 @@ export const EN = {
   'O plano de corte atravessa este cérebro real no ponto que você está olhando. A coloração de Nissl (violeta de cresila) tinge os corpos celulares: a faixa arroxeada junto à superfície é o córtex; por dentro, a substância branca quase não se cora.':
     'The cutting plane goes through this real brain at the point you are looking at. The Nissl stain (cresyl violet) dyes the cell bodies: the purple band along the surface is the cortex; inside, the white matter barely takes the stain.',
   'Espessura neste tipo de córtex: ~{0} mm. Continue o zoom: as camadas se separam, as células se alinham em minicolunas radiais (~40 µm) e, perto de 1 mm de campo, aparecem neurônios completos, como numa coloração de Golgi.':
-    'Thickness in this type of cortex: ~{0} mm. Keep zooming: the layers separate, the cells line up in radial minicolumns (~40 µm) and, at a field of about 1 mm, complete neurons appear, as in a Golgi stain.',
+    'Thickness in this type of cortex: ~{0} mm. Keep zooming: the layers separate, the cells line up in radial minicolumns (~40 µm) and, once the field of view is about 1 mm, complete neurons appear, as in a Golgi stain.',
   'Corte histológico — Nissl':
     'Histological section — Nissl',
   'Tecido de: {0}':
     'Tissue from: {0}',
   'Como numa coloração de Golgi, uma pequena amostra de neurônios aparece completa sobre fundo preto, o que deixa o circuito à vista (a cor indica o tipo celular). Pulsos claros = potenciais de ação. Afaste o zoom para voltar ao corte corado por Nissl.':
-    'As in a Golgi stain, a small sample of neurons appears complete over a black background, which shows the circuit (the colour gives the cell type). Bright pulses = action potentials. Zoom out to go back to the Nissl-stained section.',
+    'As in a Golgi stain, a small sample of neurons appears complete against a black background, which makes the circuit visible (the colour indicates the cell type). Bright pulses = action potentials. Zoom out to go back to the Nissl-stained section.',
   'Camadas':
     'Layers',
   'Tipos celulares':
@@ -717,7 +717,7 @@ export const EN = {
   'Botão de um axônio → espinho dendrítico do neurônio em foco':
     'Bouton of an axon → dendritic spine of the neuron in focus',
   'Um piramidal das camadas II e III do córtex humano recebe ~15 a 30 mil sinapses excitatórias; só o neocórtex tem ~150 trilhões de sinapses. A transmissão abaixo dura ~1 ms na realidade (animação desacelerada).':
-    'A pyramidal cell of layers II and III of the human cortex receives ~15,000 to 30,000 excitatory synapses; the neocortex alone has ~150 trillion synapses. The transmission below takes ~1 ms in reality (slowed-down animation).',
+    'A pyramidal cell in layers II and III of the human cortex receives ~15,000 to 30,000 excitatory synapses; the neocortex alone has ~150 trillion synapses. The transmission below takes ~1 ms in reality (the animation is slowed down).',
   '⚡ Disparar potencial de ação':
     '⚡ Fire an action potential',
   'automático':
@@ -801,23 +801,23 @@ export const EN = {
   "O potencial de ação nasce no segmento inicial do axônio, onde os canais de Na⁺ são densos (Kole et al. 2008), e também volta pelos dendritos perdendo amplitude. Nos piramidais humanos das camadas II e III, a membrana tem ~0,5 µF/cm², metade do valor usual, o que acelera a chegada dos PPSEs ao soma (Eyal et al. 2016), e os dendritos geram potenciais de ação de Ca²⁺ de ~44 mV e ~4 ms (Gidon et al. 2020).":
     "The action potential starts in the axon initial segment, where Na⁺ channels are dense (Kole et al. 2008), and also travels back through the dendrites, losing amplitude. In human layer II and III pyramidal cells the membrane has ~0.5 µF/cm², half the usual value, which speeds the arrival of EPSPs at the soma (Eyal et al. 2016), and the dendrites fire Ca²⁺ action potentials of ~44 mV lasting ~4 ms (Gidon et al. 2020).",
   "Circuito da coluna":
-    "Circuit of the column",
+    "Column circuit",
   "Fisiologia do neurônio":
-    "Physiology of the neuron",
-  "Entre dois piramidais humanos das camadas II e III, uma conexão tem ~4 contatos, quase nunca falha (0% das vezes, contra 25% no camundongo) e gera no soma um PPSE de ~1 mV, três vezes maior que no camundongo; os receptores NMDA aumentam e prolongam esse PPSE (Hunt et al. 2022).":
-    "Between two human layer II and III pyramidal cells, a connection has ~4 contacts, almost never fails (0% of the time, against 25% in the mouse) and produces an EPSP of ~1 mV at the soma, three times that of the mouse; NMDA receptors enlarge and prolong this EPSP (Hunt et al. 2022).",
+    "Neuron physiology",
+  "Entre dois piramidais humanos das camadas II e III, uma conexão tem ~4 contatos, quase nunca falha (0% das vezes, contra 25% no camundongo) e gera no soma um PPSE de ~1 mV, três vezes maior que no camundongo; os receptores NMDA aumentam e prolongam esse PPSE (Hunt et al. 2023).":
+    "Between two human layer II and III pyramidal cells, a connection has ~4 contacts, almost never fails (0% of the time, against 25% in the mouse) and produces an EPSP of ~1 mV at the soma, three times that of the mouse; NMDA receptors enlarge and prolong this EPSP (Hunt et al. 2023).",
   "Tempo real":
     "Real time",
   "Linha do tempo real da transmissão sináptica":
     "Real-time course of synaptic transmission",
-  "Escala logarítmica, de 10 µs a 10 s. O ciclo animado dura 9 s, mas a transmissão leva ~0,15 ms; o PPSE no soma sobe em ~3 ms e decai em dezenas de ms; recuperar a vesícula leva segundos. Curva: PPSE unitário mediano entre piramidais humanos (1,1 mV, subida ~2,6 ms, decaimento ~31 ms; Hunt et al. 2022). A linha clara marca o momento da animação.":
-    "Logarithmic scale, from 10 µs to 10 s. The animated cycle lasts 9 s, but transmission takes ~0.15 ms; the EPSP at the soma rises in ~3 ms and decays over tens of ms; recovering the vesicle takes seconds. Curve: median unitary EPSP between human pyramidal cells (1.1 mV, rise ~2.6 ms, decay ~31 ms; Hunt et al. 2022). The light line marks the moment of the animation.",
+  "Escala logarítmica, de 10 µs a 10 s. O ciclo animado dura 9 s, mas a transmissão leva ~0,15 ms; o PPSE no soma sobe em ~3 ms e decai em dezenas de ms; recuperar a vesícula leva segundos. Curva: PPSE unitário mediano entre piramidais humanos (1,1 mV, subida ~2,6 ms, decaimento ~31 ms; Hunt et al. 2023). A linha clara marca o momento da animação.":
+    "Logarithmic scale, from 10 µs to 10 s. The animated cycle lasts 9 s, but transmission takes ~0.15 ms; the EPSP at the soma rises in ~3 ms and decays over tens of ms; recovering the vesicle takes seconds. Curve: median unitary EPSP between human pyramidal cells (1.1 mV, rise ~2.6 ms, decay ~31 ms; Hunt et al. 2023). The light line marks the moment of the animation.",
   "fusão":
     "fusion",
   "pico do PPSE":
     "EPSP peak",
   "vesícula de volta":
-    "vesicle back",
+    "vesicle recovered",
   "PPSE no soma (mV)":
     "EPSP at the soma (mV)",
   "Segmento inicial do axônio: aqui nasce o potencial de ação":

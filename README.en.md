@@ -12,7 +12,8 @@ detail.
 
 ## How to run
 
-There is nothing to install. On Windows, double-click:
+There is nothing to install. The start scripts are called `iniciar` ("start" in Portuguese). On
+Windows, double-click:
 
 ```
 iniciar.bat
@@ -98,7 +99,7 @@ the browser.
 5. **Stop:** `Ctrl+C` or close the Terminal.
 
 Options: `./iniciar.sh -p 9000` picks another starting port; `./iniciar.sh -n` does not open the
-browser; `./iniciar.sh --ajuda` shows the options.
+browser; `./iniciar.sh -h` shows the options (in Portuguese).
 
 Any other static server also works, for example `python3 -m http.server` or `npx serve`, as long as
 it is started in the project folder.
@@ -139,7 +140,7 @@ The tissue shown depends on where you dive:
 - **Drag**: rotate. **Right button or Shift + drag**: move. **Two fingers** (touch): spreading or pinching zooms in and out around the point between them; moving both together drags the view, as on a map.
 - **Click**: shows information about the structure or the cell type. **Double click**: zooms in.
 - **Side bar of levels**: flies to the chosen level.
-- **Search**: type the name of a structure, with or without accents. In English, the English and the Portuguese names both work (e.g. "hippocampus", "giro pre central"), and so does the FreeSurfer name (e.g. `precentral`, `Hippocampus`).
+- **Search**: type the name of a structure, with or without accents. In English, the English and the Portuguese names both work (e.g. "hippocampus", or "giro pre central" for the precentral gyrus), and so does the FreeSurfer name (e.g. `precentral`, `Hippocampus`).
 - **Guided tour**: takes the automatic route from the brain to the synapse. During the tour the button becomes **■ Stop tour**; **Esc**, dragging or using the mouse wheel also stop it.
 - **Brain level**: colours (natural, FreeSurfer regions, lobes), cortex transparency, show/hide each hemisphere or the subcortical structures, sagittal, coronal and axial cuts.
 - **Synapse level**: a button to fire an action potential; **space** does the same.
@@ -157,9 +158,10 @@ software WebGL. They check:
 
 - **Loading:** the 100 meshes arrive complete, with 506,143 vertices and 890,432 triangles.
 - **Guided tour:** goes from the whole brain to the synapse, builds the tissue block of the motor
-  cortex, dives into a dendritic spine and, at the end, the button goes back to "▶ Viagem guiada".
+  cortex, dives into a dendritic spine and, at the end, the button goes back to "▶ Guided tour".
 - **"Synapse" level button:** reaches the synapse along the same route.
-- **Search:** "pos central", without accent or hyphen, finds and selects the postcentral gyrus.
+- **Search:** the Portuguese name "pos central" (for "pós-central"), typed without accent or hyphen,
+  finds and selects the postcentral gyrus.
 - **View link:** a link copied at the synapse, opened in a new page, returns to the same tissue
   block and the same dendritic spine, with the same zoom and point in focus.
 - **Phone (390 × 760):** no panel covers another or leaves the screen, with the panel collapsed or
@@ -251,9 +253,9 @@ section follows, and the dimensions of the brain.
   65-year-old man, sectioned and digitised at 20 µm), the precentral gyrus exceeds 4.5 mm and the
   calcarine sulcus lies between 1.67 and 2.86 mm (Wagstyl et al. 2020). The model's motor cortex is
   at the thin end of that range.
-- **Layer thickness.** In the association profile, layers I to VI take up 9, 7, 30, 9, 18 and 27 %
+- **Layer thickness.** In the association profile, layers I to VI take up 9, 7, 30, 9, 18 and 27%
   of the thickness. In the layers drawn by hand to train the BigBrain segmentation, the averages,
-  converted to the sum of the six layers, are 10, 8, 29, 8, 21 and 25 %. That is an average of
+  converted to the sum of the six layers, are 10, 8, 29, 8, 21 and 25%. That is an average of
   training examples, not of the whole atlas. The same work describes layer III as thick in the
   motor cortex and thin in V1, and layer IV as broad and subdivided in V1, as in the profiles. The
   layer thicknesses of the other profiles were not checked layer by layer.
@@ -262,13 +264,13 @@ section follows, and the dimensions of the brain.
 - **How many cells.** A cubic millimetre of human temporal cortex reconstructed by electron
   microscopy (H01; Shapson-Coe et al. 2024) holds 57,180 cells: 16,087 neurons and 32,315 glial
   cells (20,139 oligodendrocytes and 5,474 astrocytes), plus the cells of the vessels. Of the
-  neurons, 65.5 % have spines (nearly all pyramidal) and 29.1 % are non-spiny interneurons. The
+  neurons, 65.5% have spines (nearly all pyramidal) and 29.1% are non-spiny interneurons. The
   association cortex panel uses these numbers. The model does not draw all those cells: the Nissl
   section has an occupancy per layer chosen by eye, and the Golgi sample has a few dozen neurons per
   layer.
 - **How many synapses.** In layer III of the middle temporal gyrus, counted in 3D by FIB-SEM, there
-  are 0.60 ± 0.11 synapses per µm³ (0.49 in autopsies and 0.66 in biopsies); 93 % are asymmetric
-  (excitatory), and ~75 % of the excitatory ones are on spines (Cano-Astorga et al. 2021). The same
+  are 0.60 ± 0.11 synapses per µm³ (0.49 in autopsies and 0.66 in biopsies); 93% are asymmetric
+  (excitatory), and ~75% of the excitatory ones are on spines (Cano-Astorga et al. 2021). The same
   paper cites 0.89 per µm³ for layers I to VI (Alonso-Nanclares et al. 2008). Hence the "0.6 to 0.9
   billion per mm³" of the panel. The values depend on the method: H01 found ~150 million synapses in
   its volume, with automatic detection that misses part of them.
@@ -303,24 +305,24 @@ section follows, and the dimensions of the brain.
 - **Betz cells.** The cell body is 60 to 110 µm long (Braak and Braak 1976, cited in a 2021 paper),
   and Betz cells are ~1/10 of the pyramidal cells of layer Vb (Rivara et al. 2003, seen in a
   summary). The model's pyramidal soma is 64 to 89 µm tall and 50 to 70 µm wide.
-- **Striatum.** In rodents, ~95 % of the neurons are medium spiny neurons. In the human dorsal
-  striatum, interneurons were 10.67 % of the sequenced neuronal nuclei (Garma et al., 2023 version
-  of the work published in 2024; seen in a summary), which gives ~89 % medium spiny neurons.
+- **Striatum.** In rodents, ~95% of the neurons are medium spiny neurons. In the human dorsal
+  striatum, interneurons were 10.67% of the sequenced neuronal nuclei (Garma et al., 2023 version
+  of the work published in 2024; seen in a summary), which gives ~89% medium spiny neurons.
 - **Whole-brain numbers.** In four brains of men aged 50 to 71, Azevedo et al. (2009) counted
-  86.1 ± 8.1 billion neurons: 69.0 ± 6.7 billion in the cerebellum (80 %) and 16.3 ± 2.2 billion in
-  the cerebral cortex (19 %), which holds 82 % of the brain's mass. They also counted 84.6 ± 9.8
+  86.1 ± 8.1 billion neurons: 69.0 ± 6.7 billion in the cerebellum (80%) and 16.3 ± 2.2 billion in
+  the cerebral cortex (19%), which holds 82% of the brain's mass. They also counted 84.6 ± 9.8
   billion non-neuronal cells (glia and the cells of the vessels), almost one per neuron: 1.48 per
   neuron in the cortical grey matter and only 0.23 in the cerebellum. The brain panel uses these
   numbers. The ~200 million axons of the corpus callosum (Aboitiz et al. 1992) and the average
   cortical thickness of 2.5 mm (Fischl and Dale 2000) were not checked in the original text.
-- **Circuit of the column.** The panel of the "Layers and columns" level describes the classical pathway:
+- **Column circuit.** The panel of the "Layers and columns" level describes the classical pathway:
   thalamus → layer IV → layers II and III → layer V → outputs leaving the cortex, and layer VI →
   thalamus (Douglas and Martin 2004; review by Thomson and Lamy 2007). Thalamic input is a minority: in
-  the cat, ~6 % of the synapses of layer IV stellate cells (part of the review seen in a summary); most
+  the cat, ~6% of the synapses of layer IV stellate cells (part of the review seen in a summary); most
   excitatory synapses come from neighbouring neurons. The targets of PV and SST interneurons follow the
   same review. The model does not draw these connections: the neurons of the sample are placed by
   layer, with no explicit connections.
-- **Physiology of the neuron.** In human layer II and III pyramidal cells, the specific membrane
+- **Neuron physiology.** In human layer II and III pyramidal cells, the specific membrane
   capacitance is 0.47 ± 0.03 µF/cm² in the models and 0.51 ± 0.11 µF/cm² measured in nucleated
   patches, against ~1 µF/cm² in rodents (Eyal et al. 2016). The dendrites fire Ca²⁺ action potentials
   (dCaAPs) of 43.8 ± 13.8 mV and 4.4 ± 1.4 ms in width, which TTX does not block and Cd²⁺ abolishes;
@@ -345,11 +347,11 @@ section follows, and the dimensions of the brain.
 | Vesicles in the bouton | up to 200 | 270 ± 176 (mouse CA1); ~1,800 (human layer 4, from 368 to 5,053); ~1,500 (human layer 5) | Schikorski and Stevens 1997; Yakoubi et al. 2019 |
 | Active zone / postsynaptic density | 0.30 µm disc (0.07 µm²) | 0.039 µm² (mouse CA1); 0.13 µm² (human layer 4); 0.23–0.29 µm² (human layer 5) | Schikorski and Stevens 1997; Yakoubi et al. 2019 |
 | Bouton volume | ~0.5 µm³ | 0.086 µm³ (mouse CA1); 0.16 µm³ (human layer 4); 0.63 µm³ (human layer 5) | Schikorski and Stevens 1997; Yakoubi et al. 2019 |
-| Synapses wrapped by an astrocyte | yes | ~80 % (human layer 4) | Yakoubi et al. 2019 |
-| Spines with a spine apparatus | yes | ~40–50 % (human layer 4) | Yakoubi et al. 2019 |
+| Synapses wrapped by an astrocyte | yes | ~80% (human layer 4) | Yakoubi et al. 2019 |
+| Spines with a spine apparatus | yes | ~40–50% (human layer 4) | Yakoubi et al. 2019 |
 | SNARE complex | 10 nm, 3 per docked vesicle | the full complex is 12 nm; the vesicle has ~70 synaptobrevins and ~15 synaptotagmins, of which only some form complexes | Takamori et al. 2006 |
 | Timing of release | steps 2 to 5 | at physiological temperature, fusion follows Ca²⁺ entry by ~60 µs and the response starts ~150 µs after the start of the action potential (rat cerebellum) | Sabatini and Regehr 1996 (summary) |
-| AMPA / NMDA receptors | 34 / 11 | at rat CA1 synapses, 8 to 9 gold particles per synapse for AMPA and 6 to 10 for NMDA; almost all synapses have NMDA receptors, and ~12 % have no AMPA receptors | Racca et al. 2000 |
+| AMPA / NMDA receptors | 34 / 11 | at rat CA1 synapses, 8 to 9 gold particles per synapse for AMPA and 6 to 10 for NMDA; almost all synapses have NMDA receptors, and ~12% have no AMPA receptors | Racca et al. 2000 |
 | Astrocyte glutamate transporters | 30 drawn | 12,000 GLT and 3,200 GLAST per µm³ of tissue (rat CA1) | Lehre and Danbolt 1998 (summary) |
 
 Gold particles label receptors, but they are not a count of molecules: the number of receptors per
@@ -367,12 +369,12 @@ clathrin, microtubules and actin) have approximate sizes and positions, but thei
 simplified (groups of spheres and cylinders), not atomic structures.
 
 **Physiology of the connection.** Between layer II and III pyramidal cells of the human middle temporal
-gyrus, at 34 °C, 14 % of the tested pairs were connected (25 of 185), and the human connections did not
-fail (0 %, against 25 % in the mouse) and were ~3 times stronger (Hunt et al. 2022). The median values
+gyrus, at 34 °C, 14% of the tested pairs were connected (25 of 185), and the human connections did not
+fail (0%, against 25% in the mouse) and were ~3 times stronger (Hunt et al. 2023). The median values
 used in the panel and in the real-time chart (an EPSP of 1.12 mV, a rise of 2.6 ms, a decay of 31.3 ms,
 ~4 contacts per connection, a release probability of 0.55) come from the results section seen only in
 a summary. The chart links each step of the animation to an approximate real time, with the 60 µs and
-150 µs of Sabatini and Regehr (1996) and the EPSP of Hunt et al. (2022); the duration of recycling
+150 µs of Sabatini and Regehr (1996) and the EPSP of Hunt et al. (2023); the duration of recycling
 ("seconds") was not checked.
 
 ### Other approximations
@@ -429,7 +431,7 @@ src/cellshape.js          organic cell surfaces (distance fields + surface nets)
 src/spines.js             spines and boutons of the micro level (shapes drawn from a continuum)
 src/regions.js            anatomical metadata (names, functions, Brodmann areas)
 src/i18n.js               language of the page; swaps each text for its translation
-src/en.js                 the texts in English, by the Portuguese sentence
+src/en.js                 the texts in English, keyed by the Portuguese sentence
 sources.en.html           "Data and sources" window in English, generated from README.en.md
 data/brain.mesh.gz|json   compressed meshes (3.4 MB) and index
 data/LICENSE-meshes.txt   licence of the meshes (CC BY-SA 3.0)
@@ -442,19 +444,20 @@ iniciar.bat, serve.ps1    local server (Windows)
 iniciar.sh                local server (Linux and macOS)
 iniciar.command           double-click shortcut for macOS
 tests/                    browser tests (Playwright): loading, tour, synapse, search, link, phone, touch, accessibility, English
-
 .github/workflows/        runs the tests on GitHub Actions on every push
 LICENSE.txt               MIT licence of the code
 ```
 
 View links ("Copy link" button) go after the `#`: `T` is the point in focus (mm), `L` the zoom, `o`
-the orbit angles, `n` the surface normal, `b`, `k` and `bm` the tissue block, and `sel`, `cor`,
-`ver`, `op` and `corte` the brain controls. Pasting a link into the same tab also works. The
+the orbit angles, `n` the surface normal, `b`, `k` and `bm` the tissue block, and the rest
+are the brain controls: `sel` the selected structure, `cor` the colours, `ver` the visible parts, `op`
+the cortex opacity and `corte` the cut. Pasting a link into the same tab also works. The
 language is in the query string (`?lang=en`), not in the link after the `#`.
 
 Debug URLs: `?L=-2.8&at=ctx.lh.precentral&depth=1.7` goes straight to a zoom level (log10 of the
 field of view in metres) over a structure, `depth` in mm below the surface. `?level=0..6` flies to a
-level, `?tour` starts the guided tour and `?clip=cor&pos=0.1` turns on a cut.
+level, `?tour` starts the guided tour and `?clip=cor&pos=0.1` turns on a cut (`sag`,
+`cor` or `axi`: sagittal, coronal or axial).
 
 The "Data sources" and "Bibliography" sections below also appear in the application, in the "Data
 and sources" window (`sources.en.html`). Edit them only here and run `tools/build-sources.ps1`,
@@ -476,7 +479,7 @@ changed there.
 | Number of neurons, glial cells and synapses in the human brain and cortex | Azevedo et al. 2009, H01 (Shapson-Coe et al. 2024) and FIB-SEM counts (Cano-Astorga et al. 2021) | Texts of `src/micro.js` and `src/main.js` | Brain, cortex and synapse panels |
 | Human spines, Purkinje cells, Betz cells, neurons of the striatum | Ofer et al. 2022 and Eyal et al. 2018 (with the data of Benavides-Piccione et al. 2013); Shepherd and Harris 1998 (boutons, seen in a summary); Busch and Hansel 2025 and Masoli et al. 2024; Rivara et al. 2003; Garma et al. 2024 (the last four seen in summaries) | Parameters and texts of `src/micro.js`; shapes of the spines and boutons in `src/spines.js` | Tissue block, neuron in focus, dendrite and spines |
 | Dimensions and composition of the synapse | Mouse CA1 (Schikorski and Stevens 1997), boutons of layers 4 and 5 of the human cortex (Yakoubi et al. 2019), synaptic vesicles (Takamori et al. 2006), receptors (Racca et al. 2000), timing of release (Sabatini and Regehr 1996), transporters (Lehre and Danbolt 1998); table in "Accuracy" | `src/synapse.js` | Synapse level |
-| Circuit of the column, physiology of the neuron and of the synaptic connection | Thomson and Lamy 2007, Eyal et al. 2016, Gidon et al. 2020, Beaulieu-Laroche et al. 2018, Hunt et al. 2022; table and notes in "Accuracy" | Texts of `src/main.js`; initial segment and myelin in `src/micro.js`; real-time chart in `src/main.js` | Layers and columns, neuron, synapse |
+| Column circuit, physiology of the neuron and of the synaptic connection | Thomson and Lamy 2007, Eyal et al. 2016, Gidon et al. 2020, Beaulieu-Laroche et al. 2018, Hunt et al. 2023; table and notes in "Accuracy" | Texts of `src/main.js`; initial segment and myelin in `src/micro.js`; real-time chart in `src/main.js` | Layers and columns, neuron, synapse |
 | Shapes of the cells, molecules and circuits | **Procedural models**, generated by rules with fixed seeds; simplified shapes, not reconstructions or atomic structures | `src/micro.js`, `src/morph.js`, `src/spines.js`, `src/synapse.js`, `src/cellshape.js` | Micro and nano levels |
 | Texts in Portuguese and in English | Written for this project | `src/regions.js`, `src/micro.js`, `src/synapse.js`, `src/main.js`, `src/en.js` | The whole interface |
 
@@ -549,7 +552,7 @@ Seen only in search summaries, without reading the full text:
   neurochemical features of giant pyramidal neurons in both hemispheres of the human primary motor
   cortex. *Brain Structure and Function*, 2021. <https://pmc.ncbi.nlm.nih.gov/articles/PMC7817582/>
 - Garma, L. D. et al. Interneuron diversity in the human dorsal striatum. *Nature Communications*, 15,
-  6164, 2024; the proportion of interneurons (10.67 %) is from the 2023 preliminary version.
+  6164, 2024; the proportion of interneurons (10.67%) is from the 2023 preliminary version.
   <https://pmc.ncbi.nlm.nih.gov/articles/PMC11263574/> and <https://pmc.ncbi.nlm.nih.gov/articles/PMC10246286/>
 - Alonso-Nanclares, L.; Gonzalez-Soriano, J.; Rodriguez, J. R.; DeFelipe, J. Gender differences in
   human cortical synaptic density. *PNAS*, 105(38), 14615–14619, 2008 (value cited by Cano-Astorga et al.).
@@ -572,7 +575,7 @@ Read (in full or in part) while the project was made:
 - Yakoubi, R.; Rollenhagen, A.; von Lehe, M. et al. Ultrastructural heterogeneity of layer 4 excitatory
   synaptic boutons in the adult human temporal lobe neocortex. *eLife*, 8, e48373, 2019 (results and
   tables, with the human layer 5 values the paper compares). In the text, some values differ from
-  those in the tables (synapses on spines: 76.6 %, ~82 % or ~85 %; astrocytes: ~80 % or ~85 %); the
+  those in the tables (synapses on spines: 76.6%, ~82% or ~85%; astrocytes: ~80% or ~85%); the
   lower ones are used here. The vesicle diameter the paper gives (19.8 nm) is far below that of the
   other sources and was not used. <https://doi.org/10.7554/eLife.48373>
 - Takamori, S.; Holt, M.; Stenius, K. et al. Molecular anatomy of a trafficking organelle. *Cell*,
@@ -624,10 +627,8 @@ quoted in the panels:
   *Neuron*, 80(3), 675–690, 2013.
 - Eggermann, E.; Bucurenciu, I.; Goswami, S. P.; Jonas, P. Nanodomain coupling between Ca²⁺ channels
   and sensors of exocytosis at fast mammalian synapses. *Nature Reviews Neuroscience*, 13, 7–21, 2012.
-
 - Aboitiz, F.; Scheibel, A. B.; Fisher, R. S.; Zaidel, E. Fiber composition of the human corpus
   callosum. *Brain Research*, 598, 143–153, 1992.
-
 - DeFelipe, J.; Alonso-Nanclares, L.; Arellano, J. I. Microstructure of the neocortex: comparative
   aspects. *Journal of Neurocytology*, 31, 299–316, 2002.
 - Napper, R. M.; Harvey, R. J. Number of parallel fiber synapses on an individual Purkinje cell in the

@@ -180,7 +180,12 @@ test('dois dedos aproximam e arrastam a vista', async ({ page }) => {
     ev('pointerdown', 1, cx - 40, cy); ev('pointerdown', 2, cx + 40, cy);
     for (let k = 1; k <= 20; k++) { ev('pointermove', 1, cx - 40 - k * 4, cy); ev('pointermove', 2, cx + 40 + k * 4, cy); await wait(16); }
     ev('pointerup', 1, cx - 120, cy); ev('pointerup', 2, cx + 120, cy);
-    await wait(1500);
+    // o zoom desliza até parar; com poucos quadros por segundo (WebGL por software) isso leva mais
+    // tempo: espera três quadros seguidos sem mudança, em vez de um tempo fixo
+    for (let still = 0, last = z.view.L, t0 = performance.now(); still < 3 && performance.now() - t0 < 30_000;) {
+      await new Promise((res) => requestAnimationFrame(res));
+      still = Math.abs(z.view.L - last) < 1e-5 ? still + 1 : 0; last = z.view.L;
+    }
     const L1 = z.view.L, T0 = z.view.T.clone(), yaw0 = z.view.yaw;
     ev('pointerdown', 3, cx - 40, cy); ev('pointerdown', 4, cx + 40, cy);
     for (let k = 1; k <= 15; k++) { ev('pointermove', 3, cx - 40 + k * 6, cy); ev('pointermove', 4, cx + 40 + k * 6, cy); await wait(16); }

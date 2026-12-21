@@ -1,3 +1,5 @@
+(English version below)
+
 Malhas anatômicas do cérebro (data/brain.mesh.gz, data/brain.json)
 ==================================================================
 
@@ -19,3 +21,26 @@ deve manter este aviso, dar o crédito acima e usar a mesma licença.
 
 O restante do projeto (código em src/, index.html, style.css, tools/) não é
 coberto por esta licença. O Three.js em vendor/three/ tem a própria licença (MIT).
+
+
+Anatomical meshes of the brain (data/brain.mesh.gz, data/brain.json)
+====================================================================
+
+Source: "Brain for Blender", Anderson M. Winkler
+        https://brainder.org/research/brain-for-blender/
+        Files pial_DK_obj.tar.bz2 and subcortical_obj.tar.bz2
+
+Licence: Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0)
+         https://creativecommons.org/licenses/by-sa/3.0/
+         Full legal text: https://creativecommons.org/licenses/by-sa/3.0/legalcode
+
+Changes: the original meshes (OBJ) were converted to a compact binary format (Int16)
+by tools/convert-meshes.ps1 and compressed losslessly by tools/compress-brain.ps1.
+The geometry was not edited.
+
+data/brain.mesh.gz and data/brain.json are derivative works and are distributed under
+the same CC BY-SA 3.0 licence. Anyone who redistributes these files, modified or not,
+must keep this notice, give the credit above and use the same licence.
+
+The rest of the project (code in src/, index.html, style.css, tools/) is not covered by
+this licence. Three.js in vendor/three/ has its own licence (MIT).

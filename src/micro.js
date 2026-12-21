@@ -265,7 +265,7 @@ export const PROFILES = {
   },
   v1: {
     name: 'Córtex visual primário (V1) — área estriada', W: 1400, D: 400,
-    note: 'Córtex fino (~1,8 a 2,3 mm) com a maior densidade neuronal do cérebro; a estria de Gennari (feixe de fibras mielinizadas na camada IVB) dá nome à "área estriada".',
+    note: 'Córtex fino (~1,8 a 2,3 mm) com a maior densidade neuronal do córtex cerebral; a estria de Gennari (feixe de fibras mielinizadas na camada IVB) dá nome à "área estriada".',
     layers: [
       { id: 'I', name: 'I · Molecular', t: 120, dots: 0.06, cells: [['ngf', 3], ['astro', 3]], desc: 'Tufos apicais e axônios horizontais.' },
       { id: 'II', name: 'II/III · Supragranular', t: 550, dots: 1.2, cells: [['pyr23', 22], ['basket', 4], ['chandelier', 1], ['astro', 4]], desc: 'Blobs de citocromo-oxidase (cor) e interblobs (forma).' },

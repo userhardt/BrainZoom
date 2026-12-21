@@ -17,7 +17,7 @@ const { clamp, smoothstep } = THREE.MathUtils;
 
 // ------------------------------------------------------------------ setup
 const canvas = document.getElementById('view');
-// window.showLoadError vem do index.html: troca o "Carregando…" pela mensagem e um botão de recarregar.
+// window.showLoadError comes from index.html: it replaces "Carregando…" with the message and a reload button.
 const NO_WEBGL = tr('Este navegador ou computador não oferece WebGL, necessário para a visualização 3D. Tente um Chrome, Edge, Firefox ou Safari atualizado e verifique se a aceleração por hardware está ligada.');
 let renderer;
 try {
@@ -373,7 +373,7 @@ function synPanel(force) {
   showPanel(tr`<h2>Sinapse química excitatória</h2>
     <p class="sub">Botão de um axônio → espinho dendrítico do neurônio em foco</p>
     <p>Um piramidal das camadas II e III do córtex humano recebe ~15 a 30 mil sinapses excitatórias; só o neocórtex tem ~150 trilhões de sinapses. A transmissão abaixo dura ~1 ms na realidade (animação desacelerada).</p>
-    <p>Entre dois piramidais humanos das camadas II e III, uma conexão tem ~4 contatos, quase nunca falha (0% das vezes, contra 25% no camundongo) e gera no soma um PPSE de ~1 mV, três vezes maior que no camundongo; os receptores NMDA aumentam e prolongam esse PPSE (Hunt et al. 2022).</p>
+    <p>Entre dois piramidais humanos das camadas II e III, uma conexão tem ~4 contatos, quase nunca falha (0% das vezes, contra 25% no camundongo) e gera no soma um PPSE de ~1 mV, três vezes maior que no camundongo; os receptores NMDA aumentam e prolongam esse PPSE (Hunt et al. 2023).</p>
     <div class="row"><button class="btn" id="fireBtn">⚡ Disparar potencial de ação</button>
     <label class="chk"><input type="checkbox" id="autoFire" ${syn.auto ? 'checked' : ''}> automático</label></div>
     ${synTimeHtml()}
@@ -400,7 +400,7 @@ function refreshPanel(wSyn) {
 // Real durations of one transmission, on a log axis (ms), with the moment shown by the animation.
 // The animated cycle (s) is mapped onto real time by anchors at the steps: action potential at 0,
 // fusion ~60 µs after Ca²⁺ entry, receptors ~150 µs (Sabatini and Regehr 1996), somatic EPSP peak
-// ~3 ms and decay ~31 ms (Hunt et al. 2022), vesicle recycling in seconds.
+// ~3 ms and decay ~31 ms (Hunt et al. 2023), vesicle recycling in seconds.
 const SYN_TIME = [[0, 0.01], [0.8, 0.05], [1.3, 0.11], [1.9, 0.12], [2.3, 0.15], [4.2, 3], [5.2, 30], [9.2, 10000]];
 function tauToMs(tau) {
   for (let i = 0; i < SYN_TIME.length - 1; i++) {
@@ -416,7 +416,7 @@ const epspAt = (ms) => {   // somatic unitary EPSP (mV): onset 0.15 ms, rise τ 
   return 1.1 * f(t) / f(0.85 * Math.log(1 + 31 / 0.85));
 };
 const synTimeHtml = () => `<h3>${tr('Tempo real')}</h3><canvas id="synTime" class="timeline" width="640" height="250" role="img" aria-label="${tr('Linha do tempo real da transmissão sináptica')}"></canvas>
-    <p class="muted">${tr('Escala logarítmica, de 10 µs a 10 s. O ciclo animado dura 9 s, mas a transmissão leva ~0,15 ms; o PPSE no soma sobe em ~3 ms e decai em dezenas de ms; recuperar a vesícula leva segundos. Curva: PPSE unitário mediano entre piramidais humanos (1,1 mV, subida ~2,6 ms, decaimento ~31 ms; Hunt et al. 2022). A linha clara marca o momento da animação.')}</p>`;
+    <p class="muted">${tr('Escala logarítmica, de 10 µs a 10 s. O ciclo animado dura 9 s, mas a transmissão leva ~0,15 ms; o PPSE no soma sobe em ~3 ms e decai em dezenas de ms; recuperar a vesícula leva segundos. Curva: PPSE unitário mediano entre piramidais humanos (1,1 mV, subida ~2,6 ms, decaimento ~31 ms; Hunt et al. 2023). A linha clara marca o momento da animação.')}</p>`;
 function drawSynTime() {
   const c = $('synTime');
   if (!c) return;
@@ -923,10 +923,10 @@ function hover(x, y) {
 }
 
 window.addEventListener('keydown', (e) => {
-  // campos de formulário (busca, seletor de corte, controles deslizantes) ficam com as próprias teclas
+  // form fields (search, cut selector, sliders) keep their own keys
   const tag = e.target.tagName;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.target.isContentEditable) return;
-  // espaço ou Enter num botão em foco aciona o botão, não o atalho
+  // space or Enter on a focused button presses the button, not the shortcut
   if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
   const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
   if (e.key === 'Escape' && anyPopupOpen()) closePopups();   // first Esc closes an open menu
@@ -1351,8 +1351,8 @@ async function simulate(q) {
   section.onChange = invalidate;
   // search list
   const dl = $('structList');
-  // comparação sem acentos, maiúsculas nem pontuação: "cortex motor" acha "Córtex motor",
-  // "pos-central" acha "pós-central"; o nome FreeSurfer em inglês (precentral, Hippocampus) também vale
+  // compared without accents, case or punctuation: "cortex motor" finds "Córtex motor",
+  // "pos-central" finds "pós-central"; the FreeSurfer name (precentral, Hippocampus) works too
   const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const entries = brain.meshes.map(m => {
     const i = m.userData.info;

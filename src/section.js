@@ -2,7 +2,7 @@
 // procedural Nissl stain (cresyl violet) computed from the real contours of this brain:
 // the pial surface gives the cortical ribbon (depth = distance to the pia), the subcortical
 // surfaces give the nuclei. The stain is resolution-independent, so the zoom goes on
-// continuously from the gray-matter ribbon to the layers, the cell columns and single cells.
+// continuously from the grey-matter ribbon to the layers, the cell columns and single cells.
 import * as THREE from 'three';
 import { PROFILES } from './micro.js';
 
@@ -23,7 +23,7 @@ const SOMA = {
   relay: 20, multipolar: 22, interneuron: 12,
 };
 
-/** Thickness of the gray matter (mm) of a tissue profile. */
+/** Thickness of the grey matter (mm) of a tissue profile. */
 export function grayThickness(key) {
   const P = PROFILES[key];
   if (!P) return 2.5;

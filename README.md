@@ -356,11 +356,11 @@ simplificadas (grupos de esferas e cilindros), não estruturas atômicas.
 
 **Fisiologia da conexão.** Entre piramidais das camadas II e III do giro temporal médio humano, a
 34 °C, 14 % dos pares testados estavam ligados (25 de 185), e as conexões humanas não falharam (0 %,
-contra 25 % no camundongo) e foram ~3 vezes mais fortes (Hunt et al. 2022). Os valores medianos usados
+contra 25 % no camundongo) e foram ~3 vezes mais fortes (Hunt et al. 2023). Os valores medianos usados
 no painel e no gráfico de tempo real (PPSE de 1,12 mV, subida de 2,6 ms, decaimento de 31,3 ms, ~4
 contatos por conexão, probabilidade de liberação de 0,55) vêm da parte de resultados vista só em
 resumo. O gráfico liga cada etapa da animação a um tempo real aproximado, com os 60 µs e 150 µs de
-Sabatini e Regehr (1996) e o PPSE de Hunt et al. (2022); a duração da reciclagem ("segundos") não foi
+Sabatini e Regehr (1996) e o PPSE de Hunt et al. (2023); a duração da reciclagem ("segundos") não foi
 conferida.
 
 ### Outras aproximações
@@ -461,7 +461,7 @@ inglês, `sources.en.html`, é gerada do mesmo jeito a partir das seções "Data
 | Número de neurônios, de células da glia e de sinapses no encéfalo e no córtex humano | Azevedo et al. 2009, H01 (Shapson-Coe et al. 2024) e contagem por FIB-SEM (Cano-Astorga et al. 2021) | Textos de `src/micro.js` e `src/main.js` | Painéis do cérebro, do córtex e da sinapse |
 | Espinhos humanos, células de Purkinje, células de Betz, neurônios do estriado | Ofer et al. 2022 e Eyal et al. 2018 (com os dados de Benavides-Piccione et al. 2013); Shepherd e Harris 1998 (botões, visto em resumo); Busch e Hansel 2025 e Masoli et al. 2024; Rivara et al. 2003; Garma et al. 2024 (os quatro últimos vistos em resumo) | Parâmetros e textos de `src/micro.js`; formas dos espinhos e dos botões em `src/spines.js` | Bloco de tecido, neurônio em foco, dendrito e espinhos |
 | Dimensões e composição da sinapse | CA1 de camundongo (Schikorski e Stevens 1997), botões das camadas 4 e 5 do córtex humano (Yakoubi et al. 2019), vesículas sinápticas (Takamori et al. 2006), receptores (Racca et al. 2000), tempo da liberação (Sabatini e Regehr 1996), transportadores (Lehre e Danbolt 1998); tabela em "Precisão" | `src/synapse.js` | Nível da sinapse |
-| Circuito da coluna, fisiologia do neurônio e da conexão sináptica | Thomson e Lamy 2007, Eyal et al. 2016, Gidon et al. 2020, Beaulieu-Laroche et al. 2018, Hunt et al. 2022; tabela e notas em "Precisão" | Textos de `src/main.js`; segmento inicial e mielina em `src/micro.js`; gráfico de tempo real em `src/main.js` | Camadas e colunas, neurônio, sinapse |
+| Circuito da coluna, fisiologia do neurônio e da conexão sináptica | Thomson e Lamy 2007, Eyal et al. 2016, Gidon et al. 2020, Beaulieu-Laroche et al. 2018, Hunt et al. 2023; tabela e notas em "Precisão" | Textos de `src/main.js`; segmento inicial e mielina em `src/micro.js`; gráfico de tempo real em `src/main.js` | Camadas e colunas, neurônio, sinapse |
 | Formas das células, das moléculas e dos circuitos | **Modelos procedurais**, gerados por regras e com sementes fixas; formas simplificadas, não reconstruções nem estruturas atômicas | `src/micro.js`, `src/morph.js`, `src/spines.js`, `src/synapse.js`, `src/cellshape.js` | Níveis micro e nano |
 | Textos em português e em inglês | Escritos para este projeto | `src/regions.js`, `src/micro.js`, `src/synapse.js`, `src/main.js`, `src/en.js` | Toda a interface |
 

@@ -1,5 +1,5 @@
 // Anatomical metadata for the Desikan-Killiany cortical parcellation and FreeSurfer aseg
-// subcortical structures. Colors follow the FreeSurferColorLUT.
+// subcortical structures. Colours follow the FreeSurferColorLUT.
 import { tr } from './i18n.js';
 
 export const LOBES = {
