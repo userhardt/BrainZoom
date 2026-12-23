@@ -4,7 +4,16 @@
 // (?debug&sim=…, em src/main.js): ele roda a lógica real de cada quadro a 60 passos por segundo,
 // sem desenhar. O caminho inteiro (corte, bloco de tecido, mergulho no espinho, sinapse) é
 // percorrido em segundos e não depende da velocidade da placa de vídeo, que no CI é emulada.
-import { test, expect } from '@playwright/test';
+import { test as base, expect } from '@playwright/test';
+
+// O Cloudflare Web Analytics do index.html recusa (por CORS) os envios vindos do servidor local dos testes, e isso
+// apareceria como erro no console. Nos testes, o script dele é trocado por um vazio.
+const test = base.extend({
+  context: async ({ context }, use) => {
+    await context.route('https://static.cloudflareinsights.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+    await use(context);
+  },
+});
 
 // erros de script e mensagens de erro no console reprovam o teste
 function watchErrors(page) {
