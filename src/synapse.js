@@ -1,5 +1,6 @@
-// Nanometre scale: an excitatory glutamatergic synapse between an axonal bouton and a
-// dendritic spine, in molecular detail, with an animated cycle of synaptic transmission.
+// Nanometre scale: a synapse in molecular detail, with an animated cycle of transmission. This file has
+// the scene and what is specific to the excitatory synapse between an axonal bouton and a dendritic
+// spine (SPINE); synapse-shaft.js has those on the shaft of a dendrite (globus pallidus, thalamus).
 //
 // Units are nanometres. The cleft is centred on the origin: the presynaptic membrane faces it at
 // y = +10, the postsynaptic one at y = -10 (a 20 nm cleft); the spine axis is +y, as in the
@@ -10,7 +11,7 @@ import { tr } from './i18n.js';
 import { Field, surfaceNetSteps, makeNoise, ellipsoid, cone, smin, smax, smooth01 } from './cellshape.js';
 
 const V3 = THREE.Vector3;
-const UP = new V3(0, 1, 0);
+const UP = new V3(0, 1, 0), NO_TURN = new THREE.Quaternion();
 const DOT_SCALE = new V3(0.85, 0.85, 0.85);   // transmitter dots inside the vesicles
 
 export const STEPS = [
@@ -31,10 +32,9 @@ const CYCLE = 9.2;
 // geometry of the compartments
 const BOUTON = { c: new V3(0, 440, 0), r: 480, sx: 1.15 };   // presynaptic varicosity (flat face at y = 10)
 const HEAD = { c: new V3(0, -290, 0), r: 340 };              // spine head (flat face at y = -10)
-const MEM = 5.5;                                             // bilayer: distance between the two head layers
+export const MEM = 5.5;                                         // bilayer: distance between the two head layers
 const AZ_R = 150;                                            // active zone / PSD radius
 const AXON_Y = 560, AXON_R = 110;
-const RIM_R = 560;                                           // glutamate taken up by the astrocyte beyond this
 
 // ------------------------------------------------------------------ cell shapes (see cellshape.js)
 // Unmyelinated axon (~0.2 µm) with gentle bends and a varying calibre; straight through the bouton.
@@ -49,22 +49,23 @@ const neckT = (y) => Math.min(1, Math.max(0, (-600 - y) / 880));
 const neckX = (y) => 30 * Math.sin(Math.PI * neckT(y));
 const neckR = (y) => 78 - 14 * Math.sin(Math.PI * neckT(y));
 
-function tab(f, a, b, step = 4) {
+export function tab(f, a, b, step = 4) {
   const n = Math.ceil((b - a) / step) + 1, T = new Float64Array(n);
   for (let i = 0; i < n; i++) T[i] = f(a + i * step);
   return (x) => { let u = (x - a) / step; u = u < 0 ? 0 : u > n - 1.001 ? n - 1.001 : u; const i = u | 0, s = u - i; return T[i] + (T[i + 1] - T[i]) * s; };
 }
 
+// the membrane undulation is only computed near the surface, and fades out slowly enough (over
+// a few times its amplitude) not to crease the smooth unions
+export const wave = (d, amp, n, x, y, z) => {
+  const a = d < 0 ? -d : d, a0 = 2.5 * amp + 10, a1 = 6 * amp + 30;
+  return a >= a1 ? d : d + amp * n(x, y, z) * (a < a0 ? 1 : 1 - smooth01(a0, a1, a));
+};
+
 function buildShapes(rng) {
   const aY = tab(x => axonC(x)[0], -4600, 3000), aZ = tab(x => axonC(x)[1], -4600, 3000), aR = tab(axonR, -4600, 3000);
   const sX = tab(z => shaftC(z)[0], -2700, 2700), sY = tab(z => shaftC(z)[1], -2700, 2700), sR = tab(shaftR, -2700, 2700);
   const M = 40;   // margin of the bounding boxes (blend radius + a few cells)
-  // the membrane undulation is only computed near the surface, and fades out slowly enough (over
-  // a few times its amplitude) not to crease the smooth unions
-  const wave = (d, amp, n, x, y, z) => {
-    const a = d < 0 ? -d : d, a0 = 2.5 * amp + 10, a1 = 6 * amp + 30;
-    return a >= a1 ? d : d + amp * n(x, y, z) * (a < a0 ? 1 : 1 - smooth01(a0, a1, a));
-  };
   const nA = makeNoise(rng, 600), nB = makeNoise(rng, 520, 6), nV = makeNoise(rng, 400), nH = makeNoise(rng, 420, 6), nS = makeNoise(rng, 700, 7), nP = makeNoise(rng, 260);
 
   // presynaptic: axon, the bouton (en passant varicosity, flat at the active zone) and the next
@@ -139,8 +140,8 @@ function buildShapes(rng) {
   const pb = new THREE.Box3();
   for (const c of post.comps) pb.union(new THREE.Box3(new V3(c.x0, c.y0, c.z0), new V3(c.x1, c.y1, c.z1)));
   return {
-    pre, preBox: [-4400, -10, -560, 2800, 1000, 560],
-    post, postBox: [Math.max(pb.min.x, -2200), Math.max(pb.min.y, -3800), -2400, Math.min(pb.max.x, 2200), 0, 2400],
+    pre, preBox: [-4400, -10, -560, 2800, 1000, 560], preCell: 14,
+    post, postBox: [Math.max(pb.min.x, -2200), Math.max(pb.min.y, -3800), -2400, Math.min(pb.max.x, 2200), 0, 2400], postCell: 17,
     neighbors,
   };
 }
@@ -153,16 +154,16 @@ function offsetGeo(geo, d) {
   for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * d, p.getY(i) + n.getY(i) * d, p.getZ(i) + n.getZ(i) * d);
   return g;
 }
-const ell = (rx, ry, rz, x, y, z, seg = 12) => new THREE.SphereGeometry(1, seg, Math.max(6, seg * 0.7 | 0)).scale(rx, ry, rz).translate(x, y, z);
-const cyl = (r, h, x, y, z, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg).translate(x, y, z);
-function rodBetween(a, b, r, seg = 6) {
+export const ell = (rx, ry, rz, x, y, z, seg = 12) => new THREE.SphereGeometry(1, seg, Math.max(6, seg * 0.7 | 0)).scale(rx, ry, rz).translate(x, y, z);
+export const cyl = (r, h, x, y, z, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg).translate(x, y, z);
+export function rodBetween(a, b, r, seg = 6) {
   const d = b.clone().sub(a), L = d.length();
   const g = new THREE.CylinderGeometry(r, r, L, seg, 1, true);
   g.applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), new V3(1, 1, 1)));
   return g;
 }
 // merge parts into one geometry with a colour per part
-function mergeColored(parts) {
+export function mergeColored(parts) {
   const pos = [], nor = [], col = [], idx = [];
   let off = 0;
   for (const { geo, color } of parts) {
@@ -200,6 +201,19 @@ function receptorGeo(nmda) {
     // glycine (or D-serine), the co-agonist, already bound to the two GluN1 subunits; glutamate binds the two GluN2 (NMDA_GLU)
     for (const [sx, sz] of [[1, -1], [-1, 1]]) P.push({ geo: ell(0.9, 0.9, 0.9, 2.9 * sx, 3.8, 3.2 * sz, 8), color: 0x7af0c0 });
   }
+  return mergeColored(P);
+}
+// GABA-A receptor: five subunits around a Cl- channel; ~11 nm tall and ~7 nm wide, of which ~6 nm above the
+// membrane. GABA binds at two of the five interfaces, those between a beta and an alpha subunit.
+const CL_COLOR = [0.72, 0.52, 1.0];
+const GABA_SITES = [0.5, 2.5].map(k => { const a = k * Math.PI * 2 / 5; return [Math.cos(a) * 1.35, Math.sin(a) * 1.75]; });   // times (2.6, 2.0), see buildPostsynaptic
+function gabaAGeo() {
+  const P = [], cols = [0x2f9ab8, 0x46b8c8, 0x2f9ab8, 0x46b8c8, 0x8ad8d0];   // beta, alpha, beta, alpha, gamma
+  cols.forEach((color, k) => {
+    const a = k * Math.PI * 2 / 5, c = Math.cos(a), s = Math.sin(a);
+    P.push({ geo: cyl(1.15, 6.5, c * 1.9, -2.9, s * 1.9, 7), color });
+    P.push({ geo: ell(1.5, 3.2, 1.5, c * 2.35, 3.2, s * 2.35, 9), color });
+  });
   return mergeColored(P);
 }
 // voltage-gated Ca2+ channel (Cav2): four domains around the pore, alpha2-delta outside, beta inside
@@ -345,7 +359,7 @@ const MEM_VS = /* glsl */`
 const MEM_FS = /* glsl */`
   uniform vec3 uColor; uniform vec3 uRim; uniform vec3 uGlow;
   uniform float uOpacity; uniform float uKind; uniform float uBead; uniform float uCut;
-  uniform float uFront; uniform float uFrontPost; uniform float uAmp; uniform float uAmpPost;
+  uniform float uFront; uniform float uFrontPost; uniform float uAmp; uniform float uAmpPost; uniform float uAmpSide;
   varying vec3 vObj; varying vec3 vNo; varying vec3 vG; varying vec3 vN; varying vec3 vV;
   float beads(vec2 p) {
     vec2 q = p / uBead;
@@ -361,6 +375,7 @@ const MEM_FS = /* glsl */`
       float s = vG.x + 2300.0 + max(0.0, 560.0 - vG.y) * 0.6;
       return uAmp * (exp(-pow((s - uFront) / 260.0, 2.0)) + 0.35 * step(s, uFront) * exp(-(uFront - s) / 1400.0));
     }
+    if (uKind > 3.5) return uAmpSide;                       // the terminal beside it (thalamus)
     if (uKind < 1.5) {
       float s = length(vG.xz) * 0.5 + max(0.0, -vG.y - 10.0);
       return uAmpPost * (exp(-pow((s - uFrontPost) / 180.0, 2.0)) + 0.45 * step(s, uFrontPost) * exp(-(uFrontPost - s) / 900.0));
@@ -429,9 +444,144 @@ const GLOW_FS = /* glsl */`
   }`;
 const glowMaterial = () => new THREE.ShaderMaterial({ uniforms: { uMinR: { value: 0 }, uNear: { value: 0 } }, vertexShader: GLOW_VS, fragmentShader: GLOW_FS });
 
+// ------------------------------------------------------------------ the synapse on a spine
+// cytoskeleton and reticulum of the spine
+function spineInside(scene, g, rng) {
+  const m4 = new THREE.Matrix4();
+  // actin cytoskeleton: double-helical filaments, longitudinal in the neck, branched in the head
+  const fil = [];
+  for (let i = 0; i < 9; i++) {
+    const a = rng.range(0, Math.PI * 2), r = rng.range(0, 45);
+    fil.push([new V3(Math.cos(a) * r, -1500, Math.sin(a) * r), new V3(Math.cos(a) * r * 0.7 + rng.range(-15, 15), -640, Math.sin(a) * r * 0.7 + rng.range(-15, 15)), true]);
+  }
+  const inHead = (p) => p.distanceTo(HEAD.c) < HEAD.r - 25 && p.y < -70;
+  for (let i = 0; i < 22; i++) {
+    let a; do { a = HEAD.c.clone().add(rng.unit().multiplyScalar(rng.range(0, HEAD.r - 40))); } while (!inHead(a));
+    const d = rng.unit(), L = rng.range(90, 230);
+    let b = a.clone().addScaledVector(d, L);
+    for (let k = 0; k < 20 && !inHead(b); k++) b.lerp(a, 0.2);
+    if (a.distanceTo(b) > 30) fil.push([a, b]);
+  }
+  const actin = [];
+  for (const [a, b, neck] of fil) {
+    const ax = b.clone().sub(a), L = ax.length(); ax.normalize();
+    const u = new V3().crossVectors(ax, Math.abs(ax.y) < 0.9 ? UP : new V3(1, 0, 0)).normalize(), w = new V3().crossVectors(ax, u);
+    for (let s = 0, k = 0; s < L; s += 2.75, k++) {
+      const th = k * 2.9;   // ~166 degrees per subunit: two intertwined strands
+      const q = a.clone().addScaledVector(ax, s).addScaledVector(u, Math.cos(th) * 2.0).addScaledVector(w, Math.sin(th) * 2.0);
+      if (neck) q.x += neckX(q.y);
+      actin.push(q);
+    }
+  }
+  const act = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.6, 0), new THREE.MeshStandardMaterial({ roughness: 0.55 }), actin.length);
+  actin.forEach((p, i) => { act.setMatrixAt(i, m4.makeTranslation(p.x, p.y, p.z)); act.setColorAt(i, new THREE.Color().setHSL(0.0, 0.6, 0.38 + rng.range(-0.05, 0.06))); });
+  g.add(act);
+
+  // spine apparatus: stacked cisterns of smooth endoplasmic reticulum
+  const er = scene.membrane(0x60c8d8, { rim: 0xb0f0ff, opacity: 0.38, bead: 1.1 });
+  for (let k = 0; k < 4; k++) {
+    const disc = new THREE.Mesh(ell(52 - k * 4, 7, 48 - k * 3, rng.range(-12, 12), -640 - k * 34, rng.range(-12, 12), 28), er);
+    disc.rotation.set(rng.range(-0.15, 0.15), 0, rng.range(-0.15, 0.15));
+    g.add(disc);
+  }
+}
+
+// What a kind of synapse sets. zones: centres (x, z) of the active zones, on the flat face of the contact, and
+// zoneR, their radius; dockAt: distance of the nth docked vesicle to the centre of its zone; reserve: how many
+// vesicles in all, and where; receptors: [kind, how many per zone, within which radius]; spread: a distance
+// from the centre of the contact, over which the transmitter stays between the two membranes up to
+// contactR and is taken up beyond rimR; turn: from the frame of the scene to that of the micro scene.
+export const SPINE = {
+  shapes: buildShapes, steps: STEPS,
+  axonY: AXON_Y, axonC, axonR, axonTubules: [[-2600, -380], [380, 1900]], naX: [[-3600, -560, 40], [620, 2500, 14]],
+  shaftTubules: { list: [[-170, 70], [150, -90], [40, 190]], from: -1100, to: 1100, at: (z, dx, dy, u, v) => { const [cx, cy] = shaftC(z); return new V3(cx + dx + u, cy + dy + v, z); } },
+  mitos: () => [
+    { c: new V3(150, 600, 60), rot: new THREE.Euler(0.2, 0.3, 1.31) },
+    { c: new V3(-120, 650, -150), rot: new THREE.Euler(-0.3, 0.2, -1.1) },
+  ],
+  mitoColors: [0xf08a7a, 0xd85a5a, 0xff7a70],
+  zones: [[0, 0]], zoneR: AZ_R, docked: 10, fuse: 3, dockAt: (n, rng) => (n < 4 ? rng.range(10, 70) : rng.range(70, AZ_R - 10)),
+  reserve: { n: 200, x: 520, y: 640, z: 470, clear: 300 }, dots: 14, vesicleDetail: [28, 20],
+  scaffolds: 14, adhesions: 18, adhesionR: [15, 40],
+  transmitter: [1.0, 0.62, 0.12], pool: 720, perFrame: 9,
+  receptors: [['NMDA', 11, AZ_R * 0.6], ['AMPA', 34, AZ_R - 8]], camkii: 7, zoneIons: 1,
+  spread: (x, z) => Math.hypot(x, z), contactR: AZ_R + 60, rimR: 560,
+  // how many of the three vesicles fuse: shares chosen to show that it varies, not measured
+  release: (rng) => { const x = rng.next(), n = x < 0.2 ? 0 : x < 0.6 ? 1 : x < 0.88 ? 2 : 3; return [n > 0, n > 1, n > 2]; },
+  firstRelease: [true, true, false],
+  // endocytosis at the edge of the active zone
+  pits: (shape) => [0.5, 2.6, 4.5].map((phi) => {
+    const th = 0.72, n = new V3();
+    const p = BOUTON.c.clone().add(new V3(Math.sin(th) * Math.cos(phi) * BOUTON.sx, -Math.cos(th), Math.sin(th) * Math.sin(phi)).multiplyScalar(BOUTON.r));
+    shape.pre.project(p, n);
+    return { p, n };
+  }),
+  // metabotropic receptors in the perisynaptic annulus (on the curved part of the spine head)
+  perisynaptic: (shape) => Array.from({ length: 8 }, (_, i) => {
+    const phi = i / 8 * Math.PI * 2 + 0.2, th = Math.asin((AZ_R + 62) / HEAD.r);
+    const n = new V3(Math.sin(th) * Math.cos(phi), Math.cos(th), Math.sin(th) * Math.sin(phi)), p = HEAD.c.clone().addScaledVector(n, HEAD.r);
+    shape.post.project(p, n);
+    return { p, n };
+  }),
+  // perisynaptic astrocyte process (tripartite synapse), a piece of a ring around the contact
+  buildGlia(scene, g) {
+    const geo = new THREE.TorusGeometry(720, 150, 32, 96, Math.PI * 1.3).rotateX(Math.PI / 2).rotateY(Math.PI * 0.35).translate(0, -20, 0);
+    scene.bilayer(g, geo, scene.gliaMat);
+  },
+  transporters(scene, rng) {
+    const A = { R: 720, r: 150, y: -20, a0: Math.PI * 0.35, span: Math.PI * 1.3 }, out = [];
+    for (let i = 0; i < 30; i++) {
+      // the torus (rotateX(pi/2), then rotateY(a0)) puts its ring parameter t at the angle t - a0
+      // in the xz plane; v near pi is the inner side of the tube, the one that faces the synapse
+      const t = rng.range(0.05, 0.95) * A.span, phi = t - A.a0, v = Math.PI + rng.range(-1.1, 1.1);
+      const ring = new V3(Math.cos(phi), 0, Math.sin(phi));
+      const n = ring.clone().multiplyScalar(Math.cos(v)).add(new V3(0, -Math.sin(v), 0)).normalize();
+      out.push({ p: ring.clone().multiplyScalar(A.R).add(new V3(0, A.y, 0)).addScaledVector(n, A.r), n });
+    }
+    return out;
+  },
+  // ions stay inside the spine head and the neck
+  confine: (p, v) => {
+    const dc = p.distanceTo(HEAD.c);
+    if (p.y > -10 - MEM - 1) { p.y = -10 - MEM - 1; v.y = -Math.abs(v.y); }
+    if (p.y > -640 && dc > HEAD.r - 10) { p.sub(HEAD.c).multiplyScalar((HEAD.r - 10) / dc).add(HEAD.c); v.multiplyScalar(-0.5); }
+  },
+  dendMitos: (mr) => [[-1350, -180, -170, 900], [950, 200, 120, 760]].map(([z, dx, dy, len]) => {
+    const [cx, cy] = shaftC(z);
+    return { p: new V3(cx + dx, cy + dy, z), len, rot: () => new THREE.Euler(Math.PI / 2, 0, mr.range(0, 6.28)) };
+  }),
+  buildInside: spineInside,
+  labels: (s) => [
+    { text: tr('Botão pré-sináptico (terminal do axônio)'), pos: new V3(-640, 900, 0), minL: -7.6, maxL: -5.4 },
+    { text: tr('Vesículas sinápticas (~40 nm) cheias de glutamato'), pos: new V3(-330, 320, 0), minL: -7.0, maxL: -5.6 },
+    { text: tr('Mitocôndria (produz ATP)'), pos: new V3(330, 700, 60), minL: -7.0, maxL: -5.6 },
+    { text: tr('Microtúbulos (transporte axonal)'), pos: new V3(-1000, AXON_Y + 40, 0), minL: -6.9, maxL: -5.6 },
+    { text: tr('Zona ativa: canais de Ca²⁺, SNAREs'), pos: new V3(120, 70, 0), minL: -7.6, maxL: -6.0 },
+    { text: tr('Fenda sináptica (~20 nm)'), pos: new V3(-330, 0, 0), minL: -7.6, maxL: -5.8 },
+    { text: tr('Membrana: bicamada de fosfolipídios'), pos: new V3(0, 13, -205), minL: -7.6, maxL: -6.7 },
+    { text: tr('Receptores AMPA (vermelho) e NMDA (roxo)'), pos: new V3(-60, -6, 0), minL: -7.6, maxL: -6.3, only: 'cortex' },
+    { text: tr('Receptores AMPA'), pos: new V3(-60, -6, 0), minL: -7.6, maxL: -6.3, only: 'cerebellum' },
+    { text: tr('Densidade pós-sináptica (PSD-95, Homer, Shank)'), pos: new V3(-190, -45, 0), minL: -7.3, maxL: -6.1 },
+    { text: tr('CaMKII'), pos: s.camkiiPos[0].clone().add(new V3(0, -14, 0)), minL: -7.4, maxL: -6.3, only: 'cortex' },
+    { text: tr('Neurexina–neuroligina (adesão)'), pos: s.adhesionPos[0].clone(), minL: -7.6, maxL: -6.6 },
+    { text: tr('Receptor metabotrópico (mGluR)'), pos: s.periPos[0].p.clone(), minL: -7.6, maxL: -6.5 },
+    { text: tr('Endocitose (clatrina)'), pos: s.pits[0].p.clone(), minL: -7.3, maxL: -6.0 },
+    { text: tr('Espinho dendrítico'), pos: new V3(390, -420, 0), minL: -7.0, maxL: -5.4 },
+    { text: tr('Actina (citoesqueleto do espinho)'), pos: new V3(80, -900, 40), minL: -6.8, maxL: -5.7 },
+    { text: tr('Aparelho do espinho (retículo endoplasmático)'), pos: new V3(-80, -700, 0), minL: -6.9, maxL: -5.8 },
+    { text: tr('Dendrito do neurônio em foco'), pos: new V3(0, -1500, 600), minL: -6.6, maxL: -5.3 },
+    { text: tr('Outros espinhos do dendrito: fino, cogumelo, atarracado, filopódio'), pos: s.shape.neighbors[5].tip.clone(), minL: -6.4, maxL: -5.3 },
+    { text: tr('Mitocôndria do dendrito'), pos: s.dendMitos[1].clone().add(new V3(0, -60, 0)), minL: -6.6, maxL: -5.6 },
+    { text: tr('Axônio amielínico: segue até o próximo botão'), pos: new V3(-3200, AXON_Y + 260, 0), minL: -6.6, maxL: -5.3 },
+    { text: tr('Astrócito (sinapse tripartite): transportadores EAAT'), pos: new V3(-650, -40, 400), minL: -7.0, maxL: -5.5 },
+  ],
+};
+
 // ------------------------------------------------------------------ the scene
 export class SynapseScene {
-  constructor() {
+  constructor(spec = SPINE) {
+    this.spec = spec;
+    this.turn = spec.turn ?? NO_TURN;
     this.unit = 1e-9;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x020308);
@@ -450,37 +600,14 @@ export class SynapseScene {
     this.scene.add(g);
 
     // shared animation uniforms of the membranes
-    this.U = { front: { value: -1e4 }, frontPost: { value: -1e4 }, amp: { value: 0 }, ampPost: { value: 0 } };
+    this.U = { front: { value: -1e4 }, frontPost: { value: -1e4 }, amp: { value: 0 }, ampPost: { value: 0 }, ampSide: { value: 0 } };
     this.buildMembranes(g);
     this.buildPresynaptic(g, rng);
     this.buildCleft(g, rng);
     this.buildPostsynaptic(g, rng);
     this.buildParticles(g);
 
-    this.labelsSpec = [
-      { text: tr('Botão pré-sináptico (terminal do axônio)'), pos: new V3(-640, 900, 0), minL: -7.6, maxL: -5.4 },
-      { text: tr('Vesículas sinápticas (~40 nm) cheias de glutamato'), pos: new V3(-330, 320, 0), minL: -7.0, maxL: -5.6 },
-      { text: tr('Mitocôndria (produz ATP)'), pos: new V3(330, 700, 60), minL: -7.0, maxL: -5.6 },
-      { text: tr('Microtúbulos (transporte axonal)'), pos: new V3(-1000, AXON_Y + 40, 0), minL: -6.9, maxL: -5.6 },
-      { text: tr('Zona ativa: canais de Ca²⁺, SNAREs'), pos: new V3(120, 70, 0), minL: -7.6, maxL: -6.0 },
-      { text: tr('Fenda sináptica (~20 nm)'), pos: new V3(-330, 0, 0), minL: -7.6, maxL: -5.8 },
-      { text: tr('Membrana: bicamada de fosfolipídios'), pos: new V3(0, 13, -205), minL: -7.6, maxL: -6.7 },
-      { text: tr('Receptores AMPA (vermelho) e NMDA (roxo)'), pos: new V3(-60, -6, 0), minL: -7.6, maxL: -6.3, only: 'cortex' },
-      { text: tr('Receptores AMPA'), pos: new V3(-60, -6, 0), minL: -7.6, maxL: -6.3, only: 'cerebellum' },
-      { text: tr('Densidade pós-sináptica (PSD-95, Homer, Shank)'), pos: new V3(-190, -45, 0), minL: -7.3, maxL: -6.1 },
-      { text: tr('CaMKII'), pos: this.camkiiPos[0].clone().add(new V3(0, -14, 0)), minL: -7.4, maxL: -6.3, only: 'cortex' },
-      { text: tr('Neurexina–neuroligina (adesão)'), pos: this.adhesionPos[0].clone(), minL: -7.6, maxL: -6.6 },
-      { text: tr('Receptor metabotrópico (mGluR)'), pos: this.mglurPos[0].clone(), minL: -7.6, maxL: -6.5 },
-      { text: tr('Endocitose (clatrina)'), pos: this.pits[0].p.clone(), minL: -7.3, maxL: -6.0 },
-      { text: tr('Espinho dendrítico'), pos: new V3(390, -420, 0), minL: -7.0, maxL: -5.4 },
-      { text: tr('Actina (citoesqueleto do espinho)'), pos: new V3(80, -900, 40), minL: -6.8, maxL: -5.7 },
-      { text: tr('Aparelho do espinho (retículo endoplasmático)'), pos: new V3(-80, -700, 0), minL: -6.9, maxL: -5.8 },
-      { text: tr('Dendrito do neurônio em foco'), pos: new V3(0, -1500, 600), minL: -6.6, maxL: -5.3 },
-      { text: tr('Outros espinhos do dendrito: fino, cogumelo, atarracado, filopódio'), pos: this.shape.neighbors[5].tip.clone(), minL: -6.4, maxL: -5.3 },
-      { text: tr('Mitocôndria do dendrito'), pos: this.dendMitos[1].clone().add(new V3(0, -60, 0)), minL: -6.6, maxL: -5.6 },
-      { text: tr('Axônio amielínico: segue até o próximo botão'), pos: new V3(-3200, AXON_Y + 260, 0), minL: -6.6, maxL: -5.3 },
-      { text: tr('Astrócito (sinapse tripartite): transportadores EAAT'), pos: new V3(-650, -40, 400), minL: -7.0, maxL: -5.5 },
-    ];
+    this.labelsSpec = spec.labels(this);
     this.setTissue('cortex');
     this.update(0, 0, 800);
     this.started = true;
@@ -490,12 +617,12 @@ export class SynapseScene {
   setTissue(kind) {
     if (this.tissue === kind) return;
     this.tissue = kind;
-    const nmda = kind !== 'cerebellum';
-    this.nmdaMesh.visible = this.camkii.visible = this.P.mg.mesh.visible = nmda;
+    const nmda = kind !== 'cerebellum' && this.nmdaList.length > 0;
+    for (const m of [this.nmdaMesh, this.camkii, this.P.mg.mesh]) if (m) m.visible = nmda;
     for (const s of this.allSites) s.off = s.r.kind === 'NMDA' && !nmda;
     for (const l of this.labelsSpec) l.off = !!l.only && l.only !== kind;
   }
-  get steps() { return this.tissue === 'cerebellum' ? STEPS_CEREBELLUM : STEPS; }
+  get steps() { return this.tissue === 'cerebellum' ? STEPS_CEREBELLUM : this.spec.steps; }
 
   // The membranes take ~0.8 s to build (marching over a distance field). The app has them built
   // when the page would otherwise wait (buildSurfacesIdle: during the brain download, or at idle
@@ -534,7 +661,7 @@ export class SynapseScene {
       uniforms: {
         uColor: { value: new THREE.Color(color) }, uRim: { value: new THREE.Color(rim) }, uGlow: { value: new THREE.Color(glow) },
         uOpacity: { value: opacity }, uKind: { value: kind }, uBead: { value: bead }, uCut: { value: -1e9 },
-        uFront: U.front, uFrontPost: U.frontPost, uAmp: U.amp, uAmpPost: U.ampPost,
+        uFront: U.front, uFrontPost: U.frontPost, uAmp: U.amp, uAmpPost: U.ampPost, uAmpSide: U.ampSide,
       },
       vertexShader: MEM_VS, fragmentShader: MEM_FS,
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -552,31 +679,32 @@ export class SynapseScene {
     const pre = this.membrane(0x5a9ae8, { rim: 0x9cc8ff, glow: 0x80b8ff, kind: 0 });
     const preIn = this.membrane(0x3f78c8, { rim: 0x6a98d8, glow: 0x80b8ff, kind: 0, opacity: 0.26 });
     // one continuous surface per cell: axon + bouton + next varicosity; dendrite + spines
-    const S = this.shape = buildShapes(new Rng(7));
+    const S = this.shape = this.spec.shapes(new Rng(7));
     // the meshes take ~0.8 s to build: they are made after start-up (buildSurfacesIdle); until then
     // the membranes are empty
-    this.surfaces = [[this.bilayer(g, new THREE.BufferGeometry(), pre, preIn), S.pre, S.preBox, 14]];
+    this.surfaces = [[this.bilayer(g, new THREE.BufferGeometry(), pre, preIn), S.pre, S.preBox, S.preCell]];
     // postsynaptic: spine head, neck, dendritic shaft and the neighbouring spines
-    const post = this.membrane(0xe8a060, { rim: 0xffd0a0, glow: 0xffa040, kind: 1 });
-    const postIn = this.membrane(0xc8783c, { rim: 0xe0a070, glow: 0xffa040, kind: 1, opacity: 0.26 });
-    this.surfaces.push([this.bilayer(g, new THREE.BufferGeometry(), post, postIn), S.post, S.postBox, 17]);
-    // perisynaptic astrocyte process (tripartite synapse)
-    this.astroMat = this.membrane(0x3aa080, { rim: 0x60c8a8, kind: 2, opacity: 0.1 });
-    const astroGeo = new THREE.TorusGeometry(720, 150, 32, 96, Math.PI * 1.3).rotateX(Math.PI / 2).rotateY(Math.PI * 0.35).translate(0, -20, 0);
-    this.bilayer(g, astroGeo, this.astroMat);
-    this.astro = { R: 720, r: 150, y: -20, a0: Math.PI * 0.35, span: Math.PI * 1.3 };
+    const glow = this.spec.postGlow ?? 0xffa040;
+    const post = this.membrane(0xe8a060, { rim: 0xffd0a0, glow, kind: 1 });
+    const postIn = this.membrane(0xc8783c, { rim: 0xe0a070, glow, kind: 1, opacity: 0.26 });
+    this.surfaces.push([this.bilayer(g, new THREE.BufferGeometry(), post, postIn), S.post, S.postBox, S.postCell]);
+    // other cells around the synapse
+    for (const o of S.others ?? []) {
+      const m = this.membrane(o.color, o), mi = this.membrane(o.colorIn ?? o.color, { ...o, opacity: 0.2 });
+      this.surfaces.push([this.bilayer(g, new THREE.BufferGeometry(), m, mi), o.field, o.box, o.cell]);
+    }
+    this.gliaMat = this.membrane(0x3aa080, { rim: 0x60c8a8, kind: 2, opacity: 0.1 });
+    this.spec.buildGlia?.(this, g);
   }
 
   buildPresynaptic(g, rng) {
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s1 = new V3(1, 1, 1);
+    const S = this.spec, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s1 = new V3(1, 1, 1);
     // mitochondria: outer membrane, inner membrane and folded cristae
-    this.mitos = [
-      { c: new V3(150, 600, 60), rot: new THREE.Euler(0.2, 0.3, 1.31) },
-      { c: new V3(-120, 650, -150), rot: new THREE.Euler(-0.3, 0.2, -1.1) },
-    ];
-    const outer = this.membrane(0xf08a7a, { rim: 0xffc0b0, opacity: 0.3 });
-    const inner = this.membrane(0xd85a5a, { rim: 0xff9a90, opacity: 0.22 });
-    const crista = this.membrane(0xff7a70, { rim: 0xffb0a0, opacity: 0.42, bead: 1.2 });
+    this.mitos = S.mitos(this.shape);
+    const [cOut, cIn, cCr] = S.mitoColors;
+    const outer = this.membrane(cOut, { rim: 0xffc0b0, opacity: 0.3 });
+    const inner = this.membrane(cIn, { rim: 0xff9a90, opacity: 0.22 });
+    const crista = this.membrane(cCr, { rim: 0xffb0a0, opacity: 0.42, bead: 1.2 });
     this.mitoMats = { outer, inner, crista };
     const cristaeGeo = (() => {
       const parts = [];
@@ -604,21 +732,22 @@ export class SynapseScene {
     // microtubules in the axon: 13 protofilaments of alternating alpha/beta tubulin
     const mtBeads = [];
     for (const [dy, dz] of [[-38, 30], [42, 22], [0, -44]]) {
-      for (const [xa, xb] of [[-2600, -380], [380, 1900]]) for (let x = xa; x < xb; x += 4) {
-        const j = Math.round((x + 2600) / 4), [cy, cz] = axonC(x);
+      for (const [xa, xb] of S.axonTubules) for (let x = xa; x < xb; x += 4) {
+        const j = Math.round((x - S.axonTubules[0][0]) / 4), [cy, cz] = S.axonC(x);
         for (let p = 0; p < 13; p++) {
           const a = p * Math.PI * 2 / 13;
           mtBeads.push({ p: new V3(x + p * 0.7, cy + dy + Math.cos(a) * 11.5, cz + dz + Math.sin(a) * 11.5), beta: j % 2 });
         }
       }
     }
-    // microtubules in the dendritic shaft (along z)
-    for (const [dx, dy] of [[-170, 70], [150, -90], [40, 190]]) {
-      for (let z = -1100; z < 1100; z += 4) {
-        const j = Math.round((z + 1100) / 4), [cx, cy] = shaftC(z);
+    // microtubules in the dendritic shaft
+    const D = S.shaftTubules;
+    for (const [d1, d2] of D.list) {
+      for (let s = D.from; s < D.to; s += 4) {
+        const j = Math.round((s - D.from) / 4);
         for (let p = 0; p < 13; p++) {
           const a = p * Math.PI * 2 / 13;
-          mtBeads.push({ p: new V3(cx + dx + Math.cos(a) * 11.5, cy + dy + Math.sin(a) * 11.5, z + p * 0.7), beta: j % 2 });
+          mtBeads.push({ p: D.at(s + p * 0.7, d1, d2, Math.cos(a) * 11.5, Math.sin(a) * 11.5), beta: j % 2 });
         }
       }
     }
@@ -630,24 +759,32 @@ export class SynapseScene {
     // docked vesicles at the active zone and the reserve pool
     this.vesicles = [];
     const VR = 20, DOCK_Y = 10 + MEM + VR + 7;
-    const docked = [];
-    while (docked.length < 10) {
-      const a = rng.range(0, Math.PI * 2), r = docked.length < 4 ? rng.range(10, 70) : rng.range(70, AZ_R - 10);
-      const p = new V3(Math.cos(a) * r, DOCK_Y, Math.sin(a) * r);
-      if (docked.every(d => d.distanceTo(p) > 2 * VR + 6)) docked.push(p);
-    }
-    docked.sort((a, b) => a.length() - b.length());
-    docked.forEach((p, i) => this.vesicles.push({ home: p.clone(), pos: p.clone(), scale: 1, docked: true, fuse: i < 3, fill: 1 }));
+    const docked = [], zones = S.zones;
+    zones.forEach(([zx, zz], zone) => {
+      const here = [];
+      while (here.length < S.docked) {
+        const a = rng.range(0, Math.PI * 2), r = S.dockAt(here.length, rng);
+        const p = new V3(zx + Math.cos(a) * r, DOCK_Y, zz + Math.sin(a) * r);
+        if (here.every(d => d.distanceTo(p) > 2 * VR + 6)) here.push(p);
+      }
+      here.sort((a, b) => Math.hypot(a.x - zx, a.z - zz) - Math.hypot(b.x - zx, b.z - zz));
+      here.forEach((p, i) => this.vesicles.push({ home: p.clone(), pos: p.clone(), scale: 1, docked: true, fuse: i < S.fuse, fill: 1, zone }));
+      docked.push(...here);
+    });
     let guard = 0;
-    while (this.vesicles.length < 200 && guard++ < 20000) {
-      const p = new V3(rng.range(-520, 520), 60 + Math.pow(rng.next(), 1.6) * 640, rng.range(-470, 470));
+    const V = S.reserve;
+    while (this.vesicles.length < V.n && guard++ < 20000) {
+      const p = new V3(rng.range(-V.x, V.x), 60 + Math.pow(rng.next(), 1.6) * V.y, rng.range(-V.z, V.z));
       if (!inBouton(p, VR + 14)) continue;
       if (this.mitos.some(mi => segDist(p, mi.a, mi.b) < 82 + VR + 8)) continue;
-      if (Math.abs(p.y - AXON_Y) < 60 && Math.abs(p.x) > 300) continue;
+      if (Math.abs(p.y - S.axonY) < 60 && Math.abs(p.x) > V.clear) continue;
       if (this.vesicles.some(v => v.home.distanceTo(p) < 2 * VR + 3)) continue;
       this.vesicles.push({ home: p.clone(), pos: p.clone(), scale: 1, docked: false, fuse: false, fill: 1, ph: rng.range(0, 100) });
     }
-    const vesGeo = new THREE.SphereGeometry(VR, 28, 20);
+    // vesicles of the cells beside it, and the slightly flattened ones of the inhibitory terminals
+    for (const o of S.moreVesicles?.(this.shape, rng) ?? []) this.vesicles.push({ home: o.p, pos: o.p.clone(), scale: 1, docked: !!o.docked, still: true, fuse: false, fill: 1, ph: rng.range(0, 100), dot: o.dot, oval: o.oval });
+    for (const v of this.vesicles) if (v.oval ?? S.oval) { v.q = new THREE.Quaternion().setFromUnitVectors(UP, rng.unit()); v.shape = new V3(1.08, 0.8, 1.08); }
+    const vesGeo = new THREE.SphereGeometry(VR, ...S.vesicleDetail);
     this.vesOuter = this.membrane(0xffe0a0, { rim: 0xfff0c8, opacity: 0.34, bead: 1.0 });
     this.vesInner = this.membrane(0xe8b860, { rim: 0xffd890, opacity: 0.22, bead: 1.0 });
     const reserve = this.vesicles.filter(v => !v.fuse);
@@ -665,19 +802,18 @@ export class SynapseScene {
       g.add(v.pore);
     }
     // glutamate inside the vesicles
-    this.DOTS = 14;
+    this.DOTS = S.dots;
     this.dotLocal = [];
     for (let i = 0; i < this.vesicles.length * this.DOTS; i++) this.dotLocal.push(rng.unit().multiplyScalar(11 * Math.cbrt(rng.next())));
     this.dots = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), glowMaterial(), this.dotLocal.length);
-    const gluC = new THREE.Color(1.0, 0.62, 0.12);
-    for (let i = 0; i < this.dotLocal.length; i++) this.dots.setColorAt(i, gluC);
+    for (let i = 0; i < this.dotLocal.length; i++) this.dots.setColorAt(i, new THREE.Color(...(this.vesicles[Math.floor(i / this.DOTS)].dot ?? S.transmitter)));
     g.add(this.dots);
 
     // SNARE complexes (3 per docked vesicle) and synaptotagmin (2 per docked vesicle)
     this.snares = [];
     this.syts = [];
     this.vesicles.forEach((v, vi) => {
-      if (!v.docked) return;
+      if (!v.docked || v.still) return;
       for (let k = 0; k < 3; k++) this.snares.push({ v: vi, a: k * Math.PI * 2 / 3 + rng.range(-0.3, 0.3) });
       for (let k = 0; k < 2; k++) this.syts.push({ v: vi, a: k * Math.PI + rng.range(0, 1) });
     });
@@ -688,11 +824,13 @@ export class SynapseScene {
 
     // active zone scaffold (dense projections) and the tethers that hold the vesicles
     const scaf = [];
-    while (scaf.length < 14) {
-      const a = rng.range(0, Math.PI * 2), r = Math.sqrt(rng.next()) * (AZ_R + 10);
-      const p = new V3(Math.cos(a) * r, 10 + MEM, Math.sin(a) * r);
-      if (docked.every(d => Math.hypot(d.x - p.x, d.z - p.z) > VR + 6) && scaf.every(s => s.distanceTo(p) > 22)) scaf.push(p);
-    }
+    zones.forEach(([zx, zz], z) => {
+      while (scaf.length < S.scaffolds * (z + 1)) {
+        const a = rng.range(0, Math.PI * 2), r = Math.sqrt(rng.next()) * (S.zoneR + 10);
+        const p = new V3(zx + Math.cos(a) * r, 10 + MEM, zz + Math.sin(a) * r);
+        if (docked.every(d => Math.hypot(d.x - p.x, d.z - p.z) > VR + 6) && scaf.every(s => s.distanceTo(p) > 22)) scaf.push(p);
+      }
+    });
     const scafMesh = new THREE.InstancedMesh(scaffoldGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, transparent: true, opacity: 0.85 }), scaf.length);
     scaf.forEach((p, i) => { q.setFromAxisAngle(UP, rng.range(0, 6.28)); scafMesh.setMatrixAt(i, m4.compose(p, q, s1)); });
     g.add(scafMesh);
@@ -719,10 +857,10 @@ export class SynapseScene {
 
     // voltage-gated Na+ channels along the axon
     this.naCh = [];
-    for (let i = 0; i < 54; i++) {
-      const x = i < 40 ? rng.range(-3600, -560) : rng.range(620, 2500), a = rng.range(0, Math.PI * 2);
-      const [cy, cz] = axonC(x), n = new V3();
-      const s = new V3(x, cy, cz).add(new V3(0, Math.cos(a), Math.sin(a)).multiplyScalar(axonR(x)));
+    for (const [xa, xb, count] of S.naX) for (let i = 0; i < count; i++) {
+      const x = rng.range(xa, xb), a = rng.range(0, Math.PI * 2);
+      const [cy, cz] = S.axonC(x), n = new V3();
+      const s = new V3(x, cy, cz).add(new V3(0, Math.cos(a), Math.sin(a)).multiplyScalar(S.axonR(x)));
       this.shape.pre.project(s, n);
       this.naCh.push({ p: s.clone().addScaledVector(n, -MEM), n, x: s.x });
     }
@@ -731,14 +869,8 @@ export class SynapseScene {
     this.naCh.forEach((c, i) => { q.setFromUnitVectors(UP, c.n.clone().negate()); naMesh.setMatrixAt(i, m4.compose(c.p.clone().addScaledVector(c.n, MEM), q, s1)); });
     g.add(naMesh);
 
-    // endocytosis sites at the edge of the active zone
-    this.pits = [0.5, 2.6, 4.5].map((phi) => {
-      const th = 0.72;
-      const dir = new V3(Math.sin(th) * Math.cos(phi) * BOUTON.sx, -Math.cos(th), Math.sin(th) * Math.sin(phi));
-      const p = BOUTON.c.clone().add(dir.clone().multiplyScalar(BOUTON.r)), n = new V3();
-      this.shape.pre.project(p, n);
-      return { p, n };
-    });
+    // endocytosis sites
+    this.pits = S.pits(this.shape);
     const cage = clathrinGeo(31);
     this.cageMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, transparent: true, opacity: 1 });
     for (const pit of this.pits) {
@@ -752,10 +884,11 @@ export class SynapseScene {
   buildCleft(g, rng) {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s1 = new V3(1, 1, 1);
     // trans-synaptic adhesion at the edge of the PSD
+    const S = this.spec;
     this.adhesionPos = [];
-    for (let i = 0; i < 18; i++) {
-      const a = i / 18 * Math.PI * 2 + rng.range(-0.1, 0.1), r = rng.range(AZ_R + 15, AZ_R + 40);
-      this.adhesionPos.push(new V3(Math.cos(a) * r, 0, Math.sin(a) * r));
+    for (const [zx, zz] of S.zones) for (let i = 0; i < S.adhesions; i++) {
+      const a = i / S.adhesions * Math.PI * 2 + rng.range(-0.1, 0.1), r = rng.range(S.zoneR + S.adhesionR[0], S.zoneR + S.adhesionR[1]);
+      this.adhesionPos.push(new V3(zx + Math.cos(a) * r, 0, zz + Math.sin(a) * r));
     }
     const adh = new THREE.InstancedMesh(adhesionGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), this.adhesionPos.length);
     this.adhesionPos.forEach((p, i) => { q.setFromAxisAngle(UP, rng.range(0, 6.28)); adh.setMatrixAt(i, m4.compose(p, q, s1)); });
@@ -764,35 +897,38 @@ export class SynapseScene {
 
   buildPostsynaptic(g, rng) {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s1 = new V3(1, 1, 1);
-    const SURF = -10;   // outer surface of the postsynaptic membrane at the PSD
-    // AMPA and NMDA receptors in the PSD
+    const S = this.spec, SURF = -10;   // outer surface of the postsynaptic membrane at the PSD
+    // receptors opposite to the active zones
     this.receptors = [];
-    const place = (n, rmax, kind) => {
+    const apart = { AMPA: 14, NMDA: 17, GABA: 11 };   // nm, between centres
+    const place = (n, rmax, kind, zone) => {
       let guard = 0;
       while (n > 0 && guard++ < 5000) {
         const a = rng.range(0, Math.PI * 2), r = rmax * Math.sqrt(rng.next());
-        const p = new V3(Math.cos(a) * r, SURF, Math.sin(a) * r);
-        if (this.receptors.some(o => o.p.distanceTo(p) < (kind === 'NMDA' || o.kind === 'NMDA' ? 17 : 14))) continue;
-        this.receptors.push({ p, kind, rot: rng.range(0, Math.PI * 2), sites: [], open: 0, mg: kind === 'NMDA' ? 1 : 0 });
+        const p = new V3(S.zones[zone][0] + Math.cos(a) * r, SURF, S.zones[zone][1] + Math.sin(a) * r);
+        if (this.receptors.some(o => o.p.distanceTo(p) < Math.max(apart[kind], apart[o.kind]))) continue;
+        this.receptors.push({ p, kind, zone, rot: rng.range(0, Math.PI * 2), sites: [], open: 0, mg: kind === 'NMDA' ? 1 : 0 });
         n--;
       }
     };
-    place(11, AZ_R * 0.6, 'NMDA');
-    place(34, AZ_R - 8, 'AMPA');
+    S.zones.forEach((_, zone) => { for (const [kind, n, rmax] of S.receptors) place(n, rmax, kind, zone); });
+    for (const r of S.moreReceptors?.(rng) ?? []) this.receptors.push({ rot: rng.range(0, Math.PI * 2), sites: [], open: 0, mg: 0, side: true, ...r });
     const mk = (kind) => {
       const list = this.receptors.filter(r => r.kind === kind);
-      const mesh = new THREE.InstancedMesh(receptorGeo(kind === 'NMDA'), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }), list.length);
+      if (!list.length) return null;
+      const mesh = new THREE.InstancedMesh(kind === 'GABA' ? gabaAGeo() : receptorGeo(kind === 'NMDA'), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }), list.length);
       list.forEach((r, i) => {
         q.setFromAxisAngle(UP, r.rot);
         mesh.setMatrixAt(i, m4.compose(r.p, q, s1));
-        // glutamate-binding sites, in the cleft: one per subunit in the AMPA receptor, only on the two
-        // GluN2 subunits in the NMDA receptor (the GluN1 bind glycine, see receptorGeo)
-        for (const [sx, sz] of kind === 'NMDA' ? [[1, 1], [-1, -1]] : [[1, 1], [1, -1], [-1, 1], [-1, -1]]) r.sites.push({ p: new V3(2.6 * sx, 3.8, 2.0 * sz).applyQuaternion(q).add(r.p), bound: -1, until: 0 });
+        if (r.side) return;
+        // binding sites, in the cleft: one per subunit in the AMPA receptor, only on the two GluN2 subunits
+        // in the NMDA receptor (the GluN1 bind glycine, see receptorGeo), two of the five interfaces in GABA-A
+        for (const [sx, sz] of kind === 'GABA' ? GABA_SITES : kind === 'NMDA' ? [[1, 1], [-1, -1]] : [[1, 1], [1, -1], [-1, 1], [-1, -1]]) r.sites.push({ p: new V3(2.6 * sx, 3.8, 2.0 * sz).applyQuaternion(q).add(r.p), bound: -1, until: 0 });
       });
       g.add(mesh);
       return mesh;
     };
-    mk('AMPA'); this.nmdaMesh = mk('NMDA');
+    mk('AMPA'); mk('GABA'); this.nmdaMesh = mk('NMDA');
     // open pores (glow) and the Mg2+ ions that block the NMDA receptors
     this.pores = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.85, 0.85, 7.4, 10), glowMaterial(), this.receptors.length + this.caCh.length + this.naCh.length);
     this.receptors.forEach((r, i) => { this.pores.setMatrixAt(i, m4.makeTranslation(r.p.x, r.p.y - 2.9, r.p.z)); this.pores.setColorAt(i, new THREE.Color(0, 0, 0)); });
@@ -806,12 +942,17 @@ export class SynapseScene {
     g.add(this.pores);
     this.nmdaList = this.receptors.filter(r => r.kind === 'NMDA');
 
-    // PSD scaffold: PSD-95 chains under each receptor, a Homer/Shank lattice deeper
-    const psd = [];
-    for (const r of this.receptors) for (let k = 0; k < 4; k++) psd.push({ p: new V3(r.p.x + rng.range(-1.5, 1.5), SURF - MEM - 5 - k * 3.6, r.p.z + rng.range(-1.5, 1.5)), r: 1.7, c: 0xa04030 });
-    for (let x = -AZ_R; x <= AZ_R; x += 13) for (let z = -AZ_R; z <= AZ_R; z += 13) {
-      if (Math.hypot(x, z) > AZ_R) continue;
-      psd.push({ p: new V3(x + rng.range(-3, 3), SURF - MEM - 26 + rng.range(-3, 3), z + rng.range(-3, 3)), r: 2.1, c: rng.next() < 0.5 ? 0xc07028 : 0x9a5a22 });
+    // PSD scaffold: PSD-95 chains under each receptor, a Homer/Shank lattice deeper; under the GABA-A receptors,
+    // a single thin sheet of gephyrin
+    const psd = [], glu = this.receptors.filter(r => r.kind !== 'GABA'), Z = S.zoneR;
+    for (const r of this.receptors) if (r.kind === 'GABA') {
+      psd.push({ p: new V3(r.p.x, SURF - MEM - 5, r.p.z), r: 1.3, c: 0x6a58b8 });
+      for (let k = 0; k < 3; k++) psd.push({ p: new V3(r.p.x + rng.range(-5.5, 5.5), SURF - MEM - 9 + rng.range(-1.2, 1.2), r.p.z + rng.range(-5.5, 5.5)), r: 2.3, c: k ? 0x9a7ae0 : 0x7e62cc });
+    }
+    for (const r of glu) for (let k = 0; k < 4; k++) psd.push({ p: new V3(r.p.x + rng.range(-1.5, 1.5), SURF - MEM - 5 - k * 3.6, r.p.z + rng.range(-1.5, 1.5)), r: 1.7, c: 0xa04030 });
+    for (const [zx, zz] of [...(glu.length ? S.zones : []), ...(S.morePsd ?? [])]) for (let x = -Z; x <= Z; x += 13) for (let z = -Z; z <= Z; z += 13) {
+      if (Math.hypot(x, z) > Z) continue;
+      psd.push({ p: new V3(zx + x + rng.range(-3, 3), SURF - MEM - 26 + rng.range(-3, 3), zz + z + rng.range(-3, 3)), r: 2.1, c: rng.next() < 0.5 ? 0xc07028 : 0x9a5a22 });
     }
     const psdMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.6 }), psd.length);
     psd.forEach((b, i) => { psdMesh.setMatrixAt(i, m4.compose(b.p, q.identity(), new V3(b.r, b.r, b.r))); psdMesh.setColorAt(i, new THREE.Color(b.c)); });
@@ -819,88 +960,39 @@ export class SynapseScene {
 
     // CaMKII holoenzymes below the PSD
     this.camkiiPos = [];
-    while (this.camkiiPos.length < 7) {
-      const a = rng.range(0, Math.PI * 2), r = Math.sqrt(rng.next()) * (AZ_R - 20);
-      const p = new V3(Math.cos(a) * r, SURF - MEM - 48 - rng.range(0, 40), Math.sin(a) * r);
+    while (this.camkiiPos.length < S.camkii) {
+      const [zx, zz] = S.zones[this.camkiiPos.length % S.zones.length];
+      const a = rng.range(0, Math.PI * 2), r = Math.sqrt(rng.next()) * (Z - 20);
+      const p = new V3(zx + Math.cos(a) * r, SURF - MEM - 48 - rng.range(0, 40), zz + Math.sin(a) * r);
       if (this.camkiiPos.every(o => o.distanceTo(p) > 34)) this.camkiiPos.push(p);
     }
-    this.camkii = new THREE.InstancedMesh(camkiiGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }), this.camkiiPos.length);
     this.camkiiAct = this.camkiiPos.map(() => 0);
+    if (S.camkii) this.camkii = new THREE.InstancedMesh(camkiiGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }), this.camkiiPos.length);
     this.camkiiPos.forEach((p, i) => { q.setFromEuler(new THREE.Euler(rng.range(-0.5, 0.5), rng.range(0, 6.28), rng.range(-0.5, 0.5))); this.camkii.setMatrixAt(i, m4.compose(p, q, s1)); this.camkii.setColorAt(i, new THREE.Color(1, 1, 1)); });
-    g.add(this.camkii);
+    if (this.camkii) g.add(this.camkii);
 
-    // metabotropic receptors in the perisynaptic annulus (on the curved part of the spine head)
-    this.mglurPos = []; this.mglurN = [];
-    for (let i = 0; i < 8; i++) {
-      const phi = i / 8 * Math.PI * 2 + 0.2, th = Math.asin((AZ_R + 62) / HEAD.r);
-      const n = new V3(Math.sin(th) * Math.cos(phi), Math.cos(th), Math.sin(th) * Math.sin(phi));
-      const p = HEAD.c.clone().addScaledVector(n, HEAD.r);
-      this.shape.post.project(p, n);
-      this.mglurPos.push(p); this.mglurN.push(n);
+    // metabotropic receptors around the contact
+    this.periPos = S.perisynaptic?.(this.shape, this) ?? [];
+    this.periAct = this.periPos.map(() => 0);
+    if (this.periPos.length) {
+      this.peri = new THREE.InstancedMesh((S.periGeo ?? mglurGeo)(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }), this.periPos.length);
+      this.periPos.forEach((e, i) => { q.setFromUnitVectors(UP, e.n); this.peri.setMatrixAt(i, m4.compose(e.p, q, s1)); this.peri.setColorAt(i, new THREE.Color(1, 1, 1)); });
+      g.add(this.peri);
     }
-    this.mglur = new THREE.InstancedMesh(mglurGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }), this.mglurPos.length);
-    this.mglurAct = this.mglurPos.map(() => 0);
-    this.mglurPos.forEach((p, i) => { q.setFromUnitVectors(UP, this.mglurN[i]); this.mglur.setMatrixAt(i, m4.compose(p, q, s1)); this.mglur.setColorAt(i, new THREE.Color(1, 1, 1)); });
-    g.add(this.mglur);
 
-    // EAAT transporters on the astrocyte membrane facing the synapse
-    this.eaat = [];
-    const A = this.astro;
-    for (let i = 0; i < 30; i++) {
-      // the torus (rotateX(pi/2), then rotateY(a0)) puts its ring parameter t at the angle t - a0
-      // in the xz plane; v near pi is the inner side of the tube, the one that faces the synapse
-      const t = rng.range(0.05, 0.95) * A.span, phi = t - A.a0, v = Math.PI + rng.range(-1.1, 1.1);
-      const ring = new V3(Math.cos(phi), 0, Math.sin(phi));
-      const n = ring.clone().multiplyScalar(Math.cos(v)).add(new V3(0, -Math.sin(v), 0)).normalize();
-      const p = ring.clone().multiplyScalar(A.R).add(new V3(0, A.y, 0)).addScaledVector(n, A.r);
-      this.eaat.push({ p, n });
-    }
-    this.eaatMesh = new THREE.InstancedMesh(eaatGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), this.eaat.length);
-    this.eaatAct = this.eaat.map(() => 0);
-    this.eaat.forEach((e, i) => { q.setFromUnitVectors(UP, e.n); this.eaatMesh.setMatrixAt(i, m4.compose(e.p, q, s1)); this.eaatMesh.setColorAt(i, new THREE.Color(1, 1, 1)); });
-    g.add(this.eaatMesh);
+    // transporters that take the transmitter up, on the glial membrane that faces the synapse
+    this.transp = S.transporters(this, rng);
+    this.transpMesh = new THREE.InstancedMesh((S.transporterGeo ?? eaatGeo)(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }), this.transp.length);
+    this.transpAct = this.transp.map(() => 0);
+    this.transp.forEach((e, i) => { q.setFromUnitVectors(UP, e.n); this.transpMesh.setMatrixAt(i, m4.compose(e.p, q, s1)); this.transpMesh.setColorAt(i, new THREE.Color(1, 1, 1)); });
+    g.add(this.transpMesh);
 
-    // actin cytoskeleton: double-helical filaments, longitudinal in the neck, branched in the head
-    const fil = [];
-    for (let i = 0; i < 9; i++) {
-      const a = rng.range(0, Math.PI * 2), r = rng.range(0, 45);
-      fil.push([new V3(Math.cos(a) * r, -1500, Math.sin(a) * r), new V3(Math.cos(a) * r * 0.7 + rng.range(-15, 15), -640, Math.sin(a) * r * 0.7 + rng.range(-15, 15)), true]);
-    }
-    const inHead = (p) => p.distanceTo(HEAD.c) < HEAD.r - 25 && p.y < SURF - 60;
-    for (let i = 0; i < 22; i++) {
-      let a; do { a = HEAD.c.clone().add(rng.unit().multiplyScalar(rng.range(0, HEAD.r - 40))); } while (!inHead(a));
-      const d = rng.unit(), L = rng.range(90, 230);
-      let b = a.clone().addScaledVector(d, L);
-      for (let k = 0; k < 20 && !inHead(b); k++) b.lerp(a, 0.2);
-      if (a.distanceTo(b) > 30) fil.push([a, b]);
-    }
-    const actin = [];
-    for (const [a, b, neck] of fil) {
-      const ax = b.clone().sub(a), L = ax.length(); ax.normalize();
-      const u = new V3().crossVectors(ax, Math.abs(ax.y) < 0.9 ? UP : new V3(1, 0, 0)).normalize(), w = new V3().crossVectors(ax, u);
-      for (let s = 0, k = 0; s < L; s += 2.75, k++) {
-        const th = k * 2.9;   // ~166 degrees per subunit: two intertwined strands
-        const q = a.clone().addScaledVector(ax, s).addScaledVector(u, Math.cos(th) * 2.0).addScaledVector(w, Math.sin(th) * 2.0);
-        if (neck) q.x += neckX(q.y);
-        actin.push(q);
-      }
-    }
-    const act = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.6, 0), new THREE.MeshStandardMaterial({ roughness: 0.55 }), actin.length);
-    actin.forEach((p, i) => { act.setMatrixAt(i, m4.makeTranslation(p.x, p.y, p.z)); act.setColorAt(i, new THREE.Color().setHSL(0.0, 0.6, 0.38 + rng.range(-0.05, 0.06))); });
-    g.add(act);
-
-    // spine apparatus: stacked cisterns of smooth endoplasmic reticulum
-    const er = this.membrane(0x60c8d8, { rim: 0xb0f0ff, opacity: 0.38, bead: 1.1 });
-    for (let k = 0; k < 4; k++) {
-      const disc = new THREE.Mesh(ell(52 - k * 4, 7, 48 - k * 3, rng.range(-12, 12), -640 - k * 34, rng.range(-12, 12), 28), er);
-      disc.rotation.set(rng.range(-0.15, 0.15), 0, rng.range(-0.15, 0.15));
-      g.add(disc);
-    }
+    S.buildInside(this, g, rng);
 
     // elongated mitochondria in the dendritic shaft (along its axis)
     const mr = new Rng(19), { outer, inner, crista } = this.mitoMats;
-    this.dendMitos = [[-1350, -180, -170, 900], [950, 200, 120, 760]].map(([z, dx, dy, len]) => {
-      const [cx, cy] = shaftC(z), half = len / 2 - 85;
+    this.dendMitos = S.dendMitos(mr).map(({ p, len, rot }) => {
+      const half = len / 2 - 85;
       const parts = [];
       for (let y = -half + 20; y <= half - 20; y += 46) {
         const e = ell(60 + mr.range(-8, 8), 5, 54 + mr.range(-8, 8), mr.range(-10, 10), y + mr.range(-8, 8), mr.range(-8, 8), 20);
@@ -908,7 +1000,7 @@ export class SynapseScene {
         parts.push({ geo: e, color: 0xffffff });
       }
       const mg = new THREE.Group();
-      mg.position.set(cx + dx, cy + dy, z); mg.rotation.set(Math.PI / 2, 0, mr.range(0, 6.28));
+      mg.position.copy(p); mg.rotation.copy(rot());
       this.bilayer(mg, new THREE.CapsuleGeometry(85, half * 2, 16, 40), outer);
       mg.add(new THREE.Mesh(new THREE.CapsuleGeometry(73, half * 2 - 10, 16, 40), inner));
       mg.add(new THREE.Mesh(mergeColored(parts), crista));
@@ -928,14 +1020,18 @@ export class SynapseScene {
       g.add(mesh);
       this.P[name] = { mesh, n, r, p: Array.from({ length: n }, () => new V3()), v: Array.from({ length: n }, () => new V3()), age: new Float32Array(n), life: new Float32Array(n), alive: new Uint8Array(n), site: new Int32Array(n).fill(-1), next: 0 };
     };
-    mk('glu', 720, 0.55, [1.0, 0.62, 0.12]);
+    const S = this.spec;
+    mk('glu', S.pool, 0.55, S.transmitter);   // the transmitter: glutamate, or GABA
     mk('ca', 160, 0.5, [0.55, 1.0, 0.35]);
-    mk('caPost', 140, 0.5, [0.55, 1.0, 0.35]);
-    mk('na', 320, 0.48, [0.35, 0.7, 1.0]);
+    if (this.nmdaList.length) mk('caPost', 140, 0.5, [0.55, 1.0, 0.35]);
+    if (this.receptors.some(r => r.kind === 'AMPA')) mk('na', 320, 0.48, [0.35, 0.7, 1.0]);
+    if (this.receptors.some(r => r.kind === 'GABA')) mk('cl', 260, 0.62, CL_COLOR);
+    for (const o of S.morePools ?? []) mk(...o);
     mk('mg', this.nmdaList.length, 0.65, [0.92, 0.95, 1.0]);
     this.nmdaList.forEach((r, i) => { r.mgIdx = i; this.P.mg.alive[i] = 1; this.P.mg.p[i].set(r.p.x, r.p.y - 3.2, r.p.z); });
     this.allSites = [];
-    this.receptors.forEach((r) => r.sites.forEach((s) => this.allSites.push({ r, s })));
+    this.zoneSites = S.zones.map(() => []);   // indices in allSites, per active zone
+    this.receptors.forEach((r) => r.sites.forEach((s) => { this.zoneSites[r.zone].push(this.allSites.length); this.allSites.push({ r, s }); }));
   }
 
   spawn(name, p, v, life) {
@@ -947,17 +1043,18 @@ export class SynapseScene {
     return -1;
   }
 
-  // How many of the docked vesicles fuse changes from one action potential to the next, and sometimes
-  // none does (a failure). Shares chosen to show it, not measured; the first time, always two.
+  // Which of the docked vesicles fuse changes from one action potential to the next, and sometimes
+  // none does (a failure); the first time, always a few.
   fire() {
-    const x = this.rng.next();
-    this.nFuse = this.nFuse === undefined ? 2 : x < 0.2 ? 0 : x < 0.6 ? 1 : x < 0.88 ? 2 : 3;
+    const r = this.spec.release(this.rng);
+    this.fused = this.nFuse === undefined ? this.spec.firstRelease : r;
+    this.nFuse = this.fused.filter(Boolean).length;
     this.tau = 0;
   }
 
   step() {
     if (this.tau < 0) return -1;
-    let k = 0; for (let i = 0; i < STEPS.length; i++) if (this.tau >= STEPS[i].t) k = i;
+    let k = 0; this.steps.forEach((s, i) => { if (this.tau >= s.t) k = i; });
     return this.nFuse === 0 ? Math.min(k, 1) : k;   // a failure: nothing happens after the entry of Ca²⁺
   }
 
@@ -1002,7 +1099,7 @@ export class SynapseScene {
     const syGlow = on(1.0, 1.9) ? Math.sin(Math.PI * ramp(1.0, 1.9)) : 0;
     this.vesicles.forEach((v, vi) => {
       if (!v.fuse) {
-        if (!v.docked) { const t = time * 0.7 + v.ph; v.pos.set(v.home.x + Math.sin(t * 1.3) * 3, v.home.y + Math.sin(t * 1.7 + 1) * 3, v.home.z + Math.cos(t * 1.1) * 3); }
+        if (!v.docked && !v.still) { const t = time * 0.7 + v.ph; v.pos.set(v.home.x + Math.sin(t * 1.3) * 3, v.home.y + Math.sin(t * 1.7 + 1) * 3, v.home.z + Math.cos(t * 1.1) * 3); }
         return;
       }
       this.updateFusing(v, vi, tau, ramp, rng);
@@ -1033,9 +1130,9 @@ export class SynapseScene {
 
     // endocytosis: clathrin-coated buds pinch off and lose their coat
     this.pits.forEach((pit, k) => {
-      const t0 = 5.2 + k * 0.35;
+      const t0 = 5.2 + (k % 3) * 0.35;
       const grow = ramp(t0, t0 + 1.0), pinch = ramp(t0 + 1.0, t0 + 1.4), uncoat = ramp(t0 + 1.4, t0 + 1.9);
-      const active = k < this.nFuse && tau >= t0 && tau < t0 + 1.9;
+      const active = !!this.fused?.[k] && tau >= t0 && tau < t0 + 1.9;
       pit.cage.visible = active;
       if (active) {
         const c = (pit.center ??= new V3()).copy(pit.p).addScaledVector(pit.n, -(4 + 30 * grow + 10 * pinch));
@@ -1043,15 +1140,15 @@ export class SynapseScene {
         pit.cage.scale.setScalar(0.35 + 0.65 * grow + 0.25 * uncoat);
         pit.cage.material.opacity = 1 - uncoat;
       }
-      pit.dyn.visible = k < this.nFuse && tau >= t0 + 0.75 && tau < t0 + 1.45;
+      pit.dyn.visible = !!this.fused?.[k] && tau >= t0 + 0.75 && tau < t0 + 1.45;
       if (pit.dyn.visible) {
         pit.dyn.position.copy(pit.p).addScaledVector(pit.n, -6);
         pit.dyn.scale.setScalar(1 - 0.55 * pinch);
       }
     });
 
-    // 4. glutamate in the cleft: diffusion, binding to the receptors, uptake by the astrocyte
-    const glu = this.P.glu;
+    // 4. transmitter in the cleft: diffusion, binding to the receptors, uptake
+    const glu = this.P.glu, S = this.spec, Z = S.zoneR + 5;
     const clearing = tau > 4.2 || tau < 0;
     this.stepParticles('glu', dt, (p, v, i) => {
       if (glu.site[i] >= 0) {
@@ -1060,16 +1157,16 @@ export class SynapseScene {
         else { p.copy(st.s.p); return true; }
       }
       rng.unit(tmp); v.addScaledVector(tmp, 1400 * dt);
-      const rr = Math.hypot(p.x, p.z) + 1e-3;
+      const rr = S.spread(p.x, p.z) + 1e-3;
       if (clearing) { v.x += p.x / rr * 220 * dt; v.z += p.z / rr * 220 * dt; }
       v.multiplyScalar(Math.pow(0.04, dt));
       p.addScaledVector(v, dt);
       // confined between the two membranes over the synaptic contact
-      if (rr < AZ_R + 60) {
+      if (rr < S.contactR) {
         if (p.y > 9) { p.y = 9; v.y = -Math.abs(v.y); }
         if (p.y < -9) { p.y = -9; v.y = Math.abs(v.y); }
-      }
-      if (rr > RIM_R) { this.uptake(p); return false; }
+      } else S.gap?.(p, v);
+      if (rr > S.rimR) { this.uptake(p); return false; }
       return true;
     });
     // binding (every frame for the free molecules near the PSD)
@@ -1077,8 +1174,10 @@ export class SynapseScene {
       for (let i = 0; i < glu.n; i++) {
         if (!glu.alive[i] || glu.site[i] >= 0) continue;
         const p = glu.p[i];
-        if (p.y > 0 || Math.hypot(p.x, p.z) > AZ_R + 5) continue;
-        for (let k = 0; k < this.allSites.length; k++) {
+        if (p.y > 0) continue;
+        const zone = S.zones.findIndex(([x, z]) => Math.hypot(p.x - x, p.z - z) <= Z);
+        if (zone < 0) continue;
+        for (const k of this.zoneSites[zone]) {
           const st = this.allSites[k];
           if (st.off || st.s.bound >= 0 || st.s.p.distanceToSquared(p) > 9) continue;
           st.s.bound = i; st.s.until = time + rng.range(0.25, 0.9); glu.site[i] = k; p.copy(st.s.p); break;
@@ -1087,24 +1186,25 @@ export class SynapseScene {
     }
 
     // 5. receptors open; Na+ in through AMPA, Mg2+ out to the cleft and Ca2+ in through NMDA (which
-    // needs glutamate on both of its sites)
+    // needs glutamate on both of its sites), Cl- in through GABA-A (also two)
     let ampaOpen = 0;
     for (const r of this.receptors) {
       const nb = r.sites.reduce((s, x) => s + (x.bound >= 0 ? 1 : 0), 0);
-      const want = r.kind === 'AMPA' ? (nb >= 2 ? 1 : 0) : (nb >= 2 && r.mg === 0 ? 1 : 0);
+      const want = r.side ? this.sideOpen ?? 0 : nb >= 2 && r.mg === 0 ? 1 : 0;
       r.open += (want - r.open) * Math.min(1, dt * 12);
-      if (r.kind === 'AMPA') ampaOpen += r.open;
+      if (r.kind !== 'NMDA' && !r.side) ampaOpen += r.open;
     }
     const epsp = Math.min(1, ampaOpen / 8);
     this.epsp = (this.epsp ?? 0) + (epsp - (this.epsp ?? 0)) * Math.min(1, dt * 4);
     U.frontPost.value = tau >= 2.1 ? (tau - 2.1) * 650 : -1e4;
     U.ampPost.value = Math.min(1, this.epsp * 1.4);
     this.receptors.forEach((r, i) => {
-      const c = r.kind === 'AMPA' ? col.setRGB(0.4, 0.75, 1.0) : col.setRGB(0.55, 1.0, 0.35);
+      const c = r.kind === 'AMPA' ? col.setRGB(0.4, 0.75, 1.0) : r.kind === 'GABA' ? col.setRGB(...CL_COLOR) : col.setRGB(0.55, 1.0, 0.35);
       this.pores.setColorAt(i, c.multiplyScalar(r.open * 2.4));
-      if (r.open > 0.5 && rng.next() < dt * (r.kind === 'AMPA' ? 28 : 16)) {
+      if (r.open > 0.5 && rng.next() < dt * (r.kind === 'AMPA' ? 28 * S.zoneIons : r.kind === 'GABA' ? 9 : 16)) {
         const p = va.set(r.p.x + rng.range(-0.5, 0.5), r.p.y + 2, r.p.z + rng.range(-0.5, 0.5));
         if (r.kind === 'AMPA') this.spawn('na', p, vb.set(rng.range(-5, 5), -70, rng.range(-5, 5)), rng.range(1.0, 1.6));
+        else if (r.kind === 'GABA') this.spawn('cl', p, vb.set(rng.range(-5, 5), -60, rng.range(-5, 5)), rng.range(1.0, 1.6));
         else this.spawn('caPost', p, vb.set(rng.range(-5, 5), -60, rng.range(-5, 5)), rng.range(1.0, 1.6));
       }
       // Mg2+ is expelled, back to the cleft, once the spine is depolarised
@@ -1114,23 +1214,17 @@ export class SynapseScene {
       }
     });
     this.pores.instanceColor.needsUpdate = true;
-    const inSpine = (p, v) => {
-      // keep ions inside the spine head / neck
-      const dc = p.distanceTo(HEAD.c);
-      if (p.y > -10 - MEM - 1) { p.y = -10 - MEM - 1; v.y = -Math.abs(v.y); }
-      if (p.y > -640 && dc > HEAD.r - 10) { p.sub(HEAD.c).multiplyScalar((HEAD.r - 10) / dc).add(HEAD.c); v.multiplyScalar(-0.5); }
-    };
-    this.stepParticles('na', dt, (p, v, i) => {
+    for (const ion of ['na', 'cl']) if (this.P[ion]) this.stepParticles(ion, dt, (p, v, i) => {
       if (p.y < -16 - MEM) { rng.unit(tmp); v.addScaledVector(tmp, 500 * dt); v.multiplyScalar(Math.pow(0.2, dt)); v.y -= 30 * dt; }
-      p.addScaledVector(v, dt); inSpine(p, v);
-      return this.P.na.age[i] < this.P.na.life[i];
+      p.addScaledVector(v, dt); S.confine(p, v);
+      return this.P[ion].age[i] < this.P[ion].life[i];
     });
-    this.stepParticles('caPost', dt, (p, v, i) => {
+    if (this.P.caPost) this.stepParticles('caPost', dt, (p, v, i) => {
       // Ca2+ drifts toward the nearest CaMKII and activates it
       let best = 0, bd = 1e9;
       this.camkiiPos.forEach((c, k) => { const dd = c.distanceToSquared(p); if (dd < bd) { bd = dd; best = k; } });
       if (p.y < -16 - MEM) { tmp.copy(this.camkiiPos[best]).sub(p).normalize(); v.addScaledVector(tmp, 160 * dt); rng.unit(tmp); v.addScaledVector(tmp, 300 * dt); v.multiplyScalar(Math.pow(0.15, dt)); }
-      p.addScaledVector(v, dt); inSpine(p, v);
+      p.addScaledVector(v, dt); S.confine(p, v);
       if (bd < 196) this.camkiiAct[best] = 1;
       return this.P.caPost.age[i] < this.P.caPost.life[i];
     });
@@ -1148,20 +1242,23 @@ export class SynapseScene {
       return this.P.mg.age[i] < this.P.mg.life[i];
     }, true);
 
-    // CaMKII, mGluR and EAAT light up when active
-    this.camkiiAct = this.camkiiAct.map((a, i) => {
-      this.camkii.setColorAt(i, col.setScalar(1 + a * 1.6));
-      return Math.max(0, a - dt * 0.35);
+    // CaMKII, the metabotropic receptors and the transporters light up when active
+    if (this.camkii) {
+      this.camkiiAct = this.camkiiAct.map((a, i) => {
+        this.camkii.setColorAt(i, col.setScalar(1 + a * 1.6));
+        return Math.max(0, a - dt * 0.35);
+      });
+      this.camkii.instanceColor.needsUpdate = true;
+    }
+    this.periPos.forEach(({ p: mp }, i) => {
+      if (tau > 2 && tau < 6) for (let k = 0; k < glu.n; k += 4) if (glu.alive[k] && glu.p[k].distanceToSquared(mp) < 400) { this.periAct[i] = 1; break; }
+      this.peri.setColorAt(i, col.setScalar(1 + this.periAct[i] * 1.5));
+      this.periAct[i] = Math.max(0, this.periAct[i] - dt * 0.6);
     });
-    this.camkii.instanceColor.needsUpdate = true;
-    this.mglurPos.forEach((mp, i) => {
-      if (tau > 2 && tau < 6) for (let k = 0; k < glu.n; k += 4) if (glu.alive[k] && glu.p[k].distanceToSquared(mp) < 400) { this.mglurAct[i] = 1; break; }
-      this.mglur.setColorAt(i, col.setScalar(1 + this.mglurAct[i] * 1.5));
-      this.mglurAct[i] = Math.max(0, this.mglurAct[i] - dt * 0.6);
-    });
-    this.mglur.instanceColor.needsUpdate = true;
-    this.eaatAct = this.eaatAct.map((a, i) => { this.eaatMesh.setColorAt(i, col.setScalar(1 + a * 1.8)); return Math.max(0, a - dt * 1.5); });
-    this.eaatMesh.instanceColor.needsUpdate = true;
+    if (this.peri) this.peri.instanceColor.needsUpdate = true;
+    this.transpAct = this.transpAct.map((a, i) => { this.transpMesh.setColorAt(i, col.setScalar(1 + a * 1.8)); return Math.max(0, a - dt * 1.5); });
+    this.transpMesh.instanceColor.needsUpdate = true;
+    S.animate?.(this, dt, tau, rng);
 
     // membrane depolarisation colours (shader) are driven by U; the presynaptic one fades with tau
     if (tau < 0) { U.front.value = -1e4; U.frontPost.value = -1e4; }
@@ -1173,7 +1270,7 @@ export class SynapseScene {
     v.coat = false;
     // recycling: the vesicle comes back from its endocytic pit and re-docks
     const k = (v.fuseIdx ??= this.vesicles.filter(x => x.fuse).indexOf(v)), pit = this.pits[k];
-    if (k >= this.nFuse) tau = -1;            // this one stays docked this time
+    if (!this.fused?.[k]) tau = -1;            // this one stays docked this time
     if (tau < 0 || tau < 1.3) {               // docked, ready
       v.state = 'docked'; v.pos.copy(H); v.scale = 1; v.fill = 1; mo.uCut.value = mi.uCut.value = -1e9; v.pore.visible = false;
     } else if (tau < 1.95) {                  // zipping, fusion pore, collapse
@@ -1191,7 +1288,7 @@ export class SynapseScene {
       }
       // glutamate streams out of the pore
       if (open > 0.05 && open < 0.95) {
-        for (let k = 0; k < 9; k++) {
+        for (let k = 0; k < this.spec.perFrame; k++) {
           const a = rng.range(0, Math.PI * 2), r = rng.range(0, 3 + 10 * open);
           this.spawn('glu', new V3(H.x + Math.cos(a) * r, 8, H.z + Math.sin(a) * r), new V3(rng.range(-120, 120), -rng.range(40, 140), rng.range(-120, 120)), 6);
         }
@@ -1200,7 +1297,7 @@ export class SynapseScene {
     } else {                                  // merged into the plasma membrane
       v.state = 'gone'; v.scale = 0; v.pore.visible = false; v.fill = 0;
     }
-    const t0 = 5.2 + k * 0.35;
+    const t0 = 5.2 + (k % 3) * 0.35;
     if (tau >= t0 && tau < t0 + 1.9) {
       v.state = 'coated'; v.coat = true;
       v.pos.copy(pit.center || pit.p); v.scale = 0.35 + 0.65 * ramp(t0, t0 + 1.0);
@@ -1224,8 +1321,8 @@ export class SynapseScene {
 
   uptake(p) {
     let best = 0, bd = 1e18;
-    this.eaat.forEach((e, k) => { const d = e.p.distanceToSquared(p); if (d < bd) { bd = d; best = k; } });
-    this.eaatAct[best] = 1;
+    this.transp.forEach((e, k) => { const d = e.p.distanceToSquared(p); if (d < bd) { bd = d; best = k; } });
+    this.transpAct[best] = 1;
   }
 
   // integrate a particle pool; fn returns false to remove the particle
@@ -1254,7 +1351,7 @@ export class SynapseScene {
         v.meshO.visible = v.meshI.visible = vis;
         if (vis) { v.meshO.position.copy(v.pos); v.meshI.position.copy(v.pos); v.meshO.scale.setScalar(v.scale); v.meshI.scale.setScalar(v.scale); }
       } else {
-        m4.compose(v.pos, q.identity(), sc.setScalar(v.scale));
+        m4.compose(v.pos, v.q ?? q.identity(), v.shape ? sc.copy(v.shape).multiplyScalar(v.scale) : sc.setScalar(v.scale));
         this.vesO.setMatrixAt(v.inst, m4); this.vesI.setMatrixAt(v.inst, m4);
       }
     }

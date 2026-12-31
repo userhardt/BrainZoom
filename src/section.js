@@ -17,14 +17,15 @@ const TEXW = 2048;
 const MAXLAY = 8;
 
 const LAYER_KEYS = [...CORTEX_KEYS, 'hippocampus'];   // tissues with a table of layers in the shader
-export const NUC_KEYS = ['striatum', 'thalamus', 'nucleus', 'cerebellum', 'hippocampus', 'whitematter', 'ventricle', 'amygdala', 'pallidum', 'brainstem'];
+export const NUC_KEYS = ['striatum', 'thalamus', 'nucleus', 'cerebellum', 'hippocampus', 'whitematter', 'ventricle', 'amygdala', 'pallidum', 'brainstem',
+  'nigra', 'nigrar', 'vta', 'ruber', 'subthalamic', 'pag', 'raphe', 'coeruleus', 'tegmental', 'reticular'];
 
 // soma diameter (µm; width, in pyramidal cells) of each cell type: the mean of the ones in the tissue block (GEN in micro.js)
 const SOMA = {
   pyr23: 15, pyr4: 12, pyr5: 24, pyr6: 17, stellate: 12, stellate_ec: 16, basket: 14, chandelier: 12, martinotti: 12, vip: 10, ngf: 9,
   purkinje: 28, granule_cb: 6, golgi_cb: 16, stellate_cb: 9, ca1: 19, olm: 12, msn: 13, cholinergic: 30,
   relay: 20, multipolar: 22, pyr_bla: 17, pallidal: 26, interneuron: 12,
-};
+};   // (the types of the nuclei are not needed here: see NUC)
 
 /** Thickness of the grey matter (mm) of a tissue profile (a mean; the real one is that of the surfaces). */
 export function grayThickness(key) {
@@ -100,7 +101,7 @@ function longAxisOf(pos) {
   return { range, x: fit(1), z: fit(2) };
 }
 
-// occupancy, soma diameter (µm), pyramidal fraction, fibre bundles (0 to 1: part of the tissue)
+// occupancy, soma diameter (µm), pyramidal fraction (negative: fraction with neuromelanin), fibre bundles (0 to 1: part of the tissue)
 const NUC = [
   [0.42, 13, 0, 0.3],   // striatum: medium spiny neurons + pale fascicles (pencil fibres of Wilson)
   [0.38, 19, 0, 0],   // thalamus
@@ -112,6 +113,18 @@ const NUC = [
   [0.34, 17, 0.6, 0], // amygdala: principal cells like pyramids
   [0.13, 26, 0, 0.5], // pallidum: few large cells between bundles of myelinated fibres
   [0.2, 22, 0, 0.55], // brainstem: nuclei and tracts, mixed
+  // Nuclei of the brainstem. Occupancy from the density of neurons where it is known (Alho et al. 2016,
+  // Bokulić et al. 2021) and otherwise by the look of the nucleus in Nissl atlases: approximate.
+  [0.26, 27, -0.75, 0.15], // substantia nigra, pars compacta
+  [0.12, 24, 0, 0.4],      // substantia nigra, pars reticulata
+  [0.2, 22, -0.4, 0.3],    // ventral tegmental area
+  [0.13, 28, 0, 0.45],     // red nucleus: crossed by the superior cerebellar peduncle
+  [0.18, 21, 0, 0.15],     // subthalamic nucleus
+  [0.3, 14, 0, 0],         // periaqueductal grey: small cells, packed
+  [0.24, 22, 0, 0.3],      // raphe nuclei
+  [0.34, 30, -0.9, 0.1],   // locus coeruleus: large cells, packed
+  [0.18, 24, 0, 0.4],      // pedunculopontine and laterodorsal tegmental nuclei
+  [0.14, 24, 0, 0.5],      // reticular formation and parabrachial complex
 ].map(v => new THREE.Vector4(...v));
 
 // depth (µm) at which each layer of the cerebellar cortex ends: molecular, Purkinje, granular
@@ -143,7 +156,7 @@ const fragmentShader = /* glsl */`
   uniform vec4 uHip[6];                      // long axis of each hippocampus, left and right (see longAxisOf): range of y, x, z
   uniform vec3 uCutO, uCutX, uCutY, uCutM;   // the cut in mesh coordinates: centre, axes and normal
   uniform vec4 nuc[${NUC_KEYS.length}];
-  uniform float uWhite;   // 1: the white matter surface is in the cut
+  uniform float uWhite; uniform int uNest;   // 1: the white matter surface is in the cut
   varying vec2 vP;
 
   const vec3 GM = vec3(0.90, 0.84, 0.93);      // stained neuropil
@@ -289,19 +302,27 @@ const fragmentShader = /* glsl */`
     return col;
   }
 
+  // The grid of the scattered cells is turned (32 degrees) from the axes of the cut, which are often those of
+  // the screen: its rows would show as lines where a cell is about as large as a pixel.
+  const mat2 TURN = mat2(0.848, 0.530, -0.530, 0.848);   // v * TURN turns v back
+
   vec3 nucleusCells(vec3 col, vec4 P, vec2 p, float px, float occ) {
     float G = clamp(P.y * 1.5, 9.0, 30.0);
-    vec2 b0 = floor(p / G);
+    vec2 b0 = floor(TURN * p / G);
     for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
       vec2 b = b0 + vec2(i, j);
       vec4 h = h4(b + 41.0);
       if (h.x > occ) continue;
       vec4 g = h4(b * 1.3 + 8.0);
       float diam = P.y * (0.75 + 0.5 * g.x), r = diam * 0.5;
-      vec2 c = (b + 0.2 + 0.6 * h.yz) * G;
+      vec2 c = (b + 0.15 + 0.7 * h.yz) * TURN * G;
       vec2 q = (p - c) / r;
       if (dot(q, q) > 13.0) continue;
       col = drawCell(col, q, px / r, g.w < P.z ? 1.0 : 0.0, 0.85 + 0.35 * h.w, diam < 9.0 ? 1.0 : 0.0);
+      if (g.w < -P.z) {   // neuromelanin: brown granules that fill one side of the cell
+        float m = (1.0 - smoothstep(0.5, 0.72, length(q - vec2(0.3, -0.22)))) * mix(0.8, 0.35 + 0.9 * vnoise(q * 9.0), 1.0 - smoothstep(0.05, 0.2, px / r));
+        col = mix(col, vec3(0.30, 0.17, 0.09), m);
+      }
     }
     return col;
   }
@@ -355,11 +376,11 @@ const fragmentShader = /* glsl */`
   // ventricle in the hippocampus). sf: how many times thinner the layers are, and how dense the cells.
   vec3 scatteredCells(vec3 col, int p, vec2 q, float d, float th, vec2 dir, vec2 up, vec2 sf, float px) {
     const float G = 30.0;
-    vec2 b0 = floor(q / G);
+    vec2 b0 = floor(TURN * q / G);
     for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
       vec2 b = b0 + vec2(i, j);
       vec4 h = h4(b + 23.0);
-      vec2 c = (b + 0.2 + 0.6 * h.yz) * G, v = q - c;
+      vec2 c = (b + 0.15 + 0.7 * h.yz) * TURN * G, v = q - c;
       float dc = (d + dot(v, dir)) * sf.x;                   // depth of the cell's centre
       if (dc < 0.0 || dc > th) continue;
       int li = layerOf(p, dc / th);
@@ -468,7 +489,7 @@ const fragmentShader = /* glsl */`
     // the small corners of the contour, where the nearest point alone would stay fixed
     float am = 1e9, aw = 0.0, awu = 0.0, awt = 0.0;      // awt: angle between the pia and the cut, blended the same way
     const float ASIG = 0.12;
-    int sid[6]; int sprof[6]; float sdist[6]; float ssign[6]; vec2 sdir[6]; int ns = 0;
+    int sid[8]; int sprof[8]; float sdist[8]; float ssign[8]; vec2 sdir[8]; int ns = 0;
     float hullD = 1e9, cwmD = 1e9; vec2 hullV = vec2(0.0, 1.0);   // pia of the cerebellum (without the folds) and its white matter
     float eps = 3e-7 * uR;                                  // the precision of a distance: at a corner of the contour, two segments are equally near
     float pEnd = 0.0;                           // the nearest point is an open end of the contour (medial wall)
@@ -506,16 +527,26 @@ const fragmentShader = /* glsl */`
         int id = int(meta.w + 0.5), slot = -1;
         if (meta.y > 1.5) cwmD = min(cwmD, d);
         else if (meta.y > 0.5 && d < hullD) { hullD = d; hullV = -dv / max(d, 1e-6); }
-        for (int q = 0; q < 6; q++) if (q < ns && sid[q] == id) slot = q;
-        if (slot < 0 && ns < 6) { slot = ns; sid[ns] = id; sprof[ns] = int(meta.x + 0.5); sdist[ns] = 1e9; ssign[ns] = 1.0; ns++; }
+        for (int q = 0; q < 8; q++) if (q < ns && sid[q] == id) slot = q;
+        if (slot < 0 && ns < 8) { slot = ns; sid[ns] = id; sprof[ns] = int(meta.x + 0.5); sdist[ns] = 1e9; ssign[ns] = 1.0; ns++; }
         if (slot >= 0 && (d < sdist[slot] - eps || (abs(d - sdist[slot]) <= eps && abs(sg) > abs(ssign[slot])))) { sdist[slot] = d; ssign[slot] = sg; sdir[slot] = -dv / max(d, 1e-6); }
       }
     }
     bool hasP = pd < 1e8 && pEnd < 0.5, hasW = wd < 1e8;
     bool inP = wn.x > 0.5, inW = wn.y > 0.5;
     int sub = -1, np = 0; float subD = 1e9; vec2 subV = vec2(0.0, 1.0);   // subV: toward the surface of the structure
-    for (int q = 0; q < 6; q++) if (q < ns && ssign[q] < 0.0 && sdist[q] < subD) { sub = sid[q]; np = sprof[q]; subD = sdist[q]; subV = sdir[q]; }
-    if (sub < 0 && cell.w > -0.5) { sub = int(cell.w + 0.5) % 1000; np = int(cell.w + 0.5) / 1000; }
+    float outD = 0.0;                                       // distance to the edge of all the structures at this point
+    // of the structures that hold this point, the nearest contour; but the nuclei of the brainstem (uNest: the
+    // first of them) lie inside other structures and go before these, also where they share an edge
+    for (int q = 0; q < 8; q++) if (q < ns && ssign[q] < 0.0) {
+      outD = max(outD, sdist[q]);
+      if (sub < 0 || (sid[q] >= uNest && sub < uNest) || (sid[q] >= uNest == sub >= uNest && sdist[q] < subD)) { sub = sid[q]; np = sprof[q]; subD = sdist[q]; subV = sdir[q]; }
+    }
+    if (cell.w > -0.5) {                                    // a structure that holds the whole cell
+      int own = int(cell.w + 0.5) % 1000;
+      outD = 1e9;
+      if (sub < 0 || (own >= uNest && sub < uNest)) { sub = own; np = int(cell.w + 0.5) / 1000; subD = 1e9; }
+    }
     float u = (uArc0 - (aw > 0.0 ? awu / aw : 0.0)) * 1000.0;   // along the pia: radial columns everywhere
     float gu = clamp(length(vec2(dFdx(u), dFdy(u))) / (px * 1000.0), 0.35, 3.0);
 
@@ -530,10 +561,10 @@ const fragmentShader = /* glsl */`
     float d = 0.0, th = 1.0, f = 0.0, cleft = 1.0;
     vec2 dir = vec2(0.0, 1.0), sf = vec2(1.0);
     if (sub >= 0) {
-      // ventricle: cerebrospinal fluid, nothing to stain. (Slivers of it thinner than a pixel, along the
+      // ventricle: cerebrospinal fluid, nothing to stain. (Slivers of it thinner than two pixels, along the
       // structures that it touches, would show as a dotted line: they are filled.)
-      if (np == 6) { alpha = 1.0 - clamp(subD / px, 0.0, 1.0); if (!inP || alpha <= 0.0) discard; }
-      if (!inP) alpha = clamp(subD / px + 0.5, 0.0, 1.0);
+      if (np == 6) { alpha = 1.0 - clamp(subD / px - 1.0, 0.0, 1.0); if (!inP || alpha <= 0.0) discard; }
+      if (!inP) alpha = clamp(outD / px + 0.5, 0.0, 1.0);
       if (np == 3) {
         float fold;
         kind = CEREB;
@@ -615,12 +646,13 @@ export class Section {
     this.brain = brain;
     this.prepareMeshes();
     const tables = layerTables();
+    const nest = this.meshes.findIndex((m) => m.info.nested);   // (they are the last ones of the list)
     this.uniforms = {
       segTex: { value: null }, listTex: { value: null }, cellTex: { value: null },
       uR: { value: 10 }, uGrid: { value: GRID }, uArc0: { value: 0 },
       uAlpha: { value: 1 },
       layA: { value: tables.A }, layB: { value: tables.B }, thick: { value: tables.thick }, layN: { value: tables.count },
-      nuc: { value: NUC }, uWhite: { value: 0 },
+      nuc: { value: NUC }, uWhite: { value: 0 }, uNest: { value: nest < 0 ? 1e9 : nest },
       uCutO: { value: new V3() }, uCutX: { value: new V3(1, 0, 0) }, uCutY: { value: new V3(0, 1, 0) }, uCutM: { value: new V3(0, 0, 1) },
       uHip: { value: ['L', 'R'].flatMap((h) => {
         const m = this.meshes.find(x => x.kind === 1 && NUC_KEYS[x.prof] === 'hippocampus' && x.info.hemi === h);
@@ -653,7 +685,7 @@ export class Section {
     this.worker.postMessage({
       type: 'init', chunks: this.chunks,
       white: brain.white && { ...brain.white, m: Array.from(this.meshes[0].mesh.matrixWorld.elements) },
-      meshes: { pos: ms.map(m => m.pos), idx: ms.map(m => Uint32Array.from(m.idx)), sign: ms.map(m => m.sign), kind: ms.map(m => m.kind), prof: ms.map(m => m.prof), tis: ms.map(m => m.tis), cbl: ms.map(m => m.cbl) },
+      meshes: { pos: ms.map(m => m.pos), idx: ms.map(m => Uint32Array.from(m.idx)), sign: ms.map(m => m.sign), kind: ms.map(m => m.kind), prof: ms.map(m => m.prof), tis: ms.map(m => m.tis), cbl: ms.map(m => m.cbl), nested: ms.map(m => !!m.info.nested) },
     }, ms.map(m => m.pos.buffer));
     for (const m of ms) m.pos = null;   // now owned by the worker
   }
@@ -756,7 +788,7 @@ export class Section {
     U.listTex.value = this.fillTex(U.listTex.value, r.listF, TEXW, r.listRows, THREE.RedFormat);
     U.cellTex.value = this.fillTex(U.cellTex.value, r.cell, r.N, r.N, THREE.RGBAFormat);
     U.uWhite.value = r.white ? 1 : 0;
-    this.js = { segs: r.segs, role: r.role, tis: r.tis, tilt: r.tilt, ends: r.ends, close: r.close, white: r.white, arc: r.arc, cellStart: r.cell, list: r.list, R: r.R, N: r.N, cs: r.cs, ms: r.ms };
+    this.js = { segs: r.segs, role: r.role, tis: r.tis, tilt: r.tilt, ends: r.ends, close: r.close, white: r.white, arc: r.arc, cellStart: r.cell, list: r.list, R: r.R, N: r.N, cs: r.cs, ms: r.ms, thick3: r.thick3 };
     this.applied = { point, m, e1, e2, R, own: req.own };
     U.uR.value = R;
     // the plane in mesh coordinates, where the folia of the cerebellum are defined
@@ -851,11 +883,15 @@ export class Section {
   // the mean of the shortest way to the white matter surface and of the shortest way back to the pia, up
   // to 5 mm. (A straight line along the normal runs through the crown of a gyrus and gives twice as much.)
   // cut: in the plane of the cut; real: the thickness itself (a cut that is not at a right angle to the
-  // surface makes the cortex look thicker). Null where there is no white matter within 9 mm.
+  // surface makes the cortex look thicker). Where the plane has no white matter within 9 mm (it runs along
+  // the cortex), the thickness is the one that the worker measured in 3D at the centre of the cut, if p is there.
   thicknessAt(p) {
     if (!this.js.white) return null;
     const w = this.nearestFacing(2, p), q = w && this.nearestFacing(0, w);
-    if (!q || w.d > 9) return null;
+    if (!q || w.d > 9) {
+      const c = this.js.thick3;
+      return c && Math.hypot(p.x - c.x, p.y - c.y) < 3 ? { cut: Math.min(5, c.t / Math.max(0.2, c.tilt)), real: Math.min(5, c.t) } : null;
+    }
     const t = (w.d + q.d) / 2;
     return { cut: Math.min(5, t), real: Math.min(5, t * (w.tilt + q.tilt) / 2) };
   }
@@ -899,8 +935,10 @@ export class Section {
     const c = this.contoursAt(x, y);
     if (!c) return null;
     let { pia, inPial, inWhite } = c, sub = -1, subD = 1e9;
-    for (const [mi, e] of c.subs) if (e.sg < 0 && e.d < subD) { sub = mi; subD = e.d; }
-    if (sub < 0 && c.subDefault > -0.5) sub = c.subDefault;
+    // (a nucleus of the brainstem goes before the structure that it lies in: as in the shader)
+    const inner = (mi) => mi >= 0 && !!this.meshes[mi].info.nested;
+    for (const [mi, e] of c.subs) if (e.sg < 0 && (sub < 0 || (inner(mi) && !inner(sub)) || (inner(mi) === inner(sub) && e.d < subD))) { sub = mi; subD = e.d; }
+    if (c.subDefault > -0.5 && (sub < 0 || (inner(c.subDefault) && !inner(sub)))) sub = c.subDefault;
     if (prefer >= 0) {
       if (this.meshes[prefer].kind === 1) { if (c.subs.get(prefer)?.sg < 0) sub = prefer; }
       else {

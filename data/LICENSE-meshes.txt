@@ -21,6 +21,26 @@ data/brain.mesh.gz, data/white.mesh.gz e data/brain.json são obras derivadas e 
 distribuídas sob a mesma licença CC BY-SA 3.0. Quem redistribuir esses arquivos, modificados ou não,
 deve manter este aviso, dar o crédito acima e usar a mesma licença.
 
+Núcleos do tronco encefálico e do subtálamo (data/nuclei.mesh.gz e a entrada "nuclei" de data/brain.json)
+--------------------------------------------------------------------------------------------------------
+
+Origem: atlas CIT168 v1.1.0, de W. M. Pauli, A. N. Nili e J. M. Tyszka (2018)
+        https://doi.org/10.1038/sdata.2018.63 (arquivos: https://osf.io/jkzwp/)
+        Licença: Creative Commons Atribuição 4.0 (CC BY 4.0)
+        https://creativecommons.org/licenses/by/4.0/
+        Harvard Ascending Arousal Network Atlas v2.0, de B. L. Edlow e outros (2023)
+        https://doi.org/10.5061/dryad.zw3r228d2
+        Domínio público (CC0 1.0): https://creativecommons.org/publicdomain/zero/1.0/
+
+Alterações: tools/convert-nuclei.mjs levou os rótulos do espaço MNI152 a este cérebro por
+uma transformação afim, suavizou, recortou para caber no tronco encefálico e no diencéfalo
+ventral das malhas "Brain for Blender" e fez as superfícies. A posição é aproximada. Os
+autores dos atlas não endossam este projeto.
+
+Licença desse arquivo: Creative Commons Atribuição-CompartilhaIgual 4.0 (CC BY-SA 4.0)
+         https://creativecommons.org/licenses/by-sa/4.0/
+com os créditos dos dois atlas e o de Anderson M. Winkler (malhas usadas no ajuste e no recorte).
+
 O restante do projeto (código em src/, index.html, style.css, tools/) não é
 coberto por esta licença. O Three.js em vendor/three/ tem a própria licença (MIT).
 
@@ -44,6 +64,26 @@ losslessly (the triangles are those of the pial surface). The geometry was not e
 data/brain.mesh.gz, data/white.mesh.gz and data/brain.json are derivative works and are
 distributed under the same CC BY-SA 3.0 licence. Anyone who redistributes these files, modified or not,
 must keep this notice, give the credit above and use the same licence.
+
+Nuclei of the brainstem and of the subthalamus (data/nuclei.mesh.gz and the entry "nuclei" of data/brain.json)
+-----------------------------------------------------------------------------------------------------------
+
+Source: CIT168 atlas v1.1.0, by W. M. Pauli, A. N. Nili and J. M. Tyszka (2018)
+        https://doi.org/10.1038/sdata.2018.63 (files: https://osf.io/jkzwp/)
+        Licence: Creative Commons Attribution 4.0 (CC BY 4.0)
+        https://creativecommons.org/licenses/by/4.0/
+        Harvard Ascending Arousal Network Atlas v2.0, by B. L. Edlow and others (2023)
+        https://doi.org/10.5061/dryad.zw3r228d2
+        Public domain (CC0 1.0): https://creativecommons.org/publicdomain/zero/1.0/
+
+Changes: tools/convert-nuclei.mjs took the labels from MNI152 space to this brain by an affine
+transform, smoothed them, clipped them to fit in the brainstem and in the ventral diencephalon of the
+"Brain for Blender" meshes, and made the surfaces. Their position is approximate. The authors of the
+atlases do not endorse this project.
+
+Licence of that file: Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)
+         https://creativecommons.org/licenses/by-sa/4.0/
+with the credits of the two atlases and that of Anderson M. Winkler (meshes used in the fit and in the clipping).
 
 The rest of the project (code in src/, index.html, style.css, tools/) is not covered by
 this licence. Three.js in vendor/three/ has its own licence (MIT).

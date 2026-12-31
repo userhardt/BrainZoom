@@ -50,9 +50,17 @@ test('carrega o cérebro com todas as malhas', async ({ page }) => {
     return { loadError: window.loadErrorShown ? document.getElementById('loadText').textContent : null, meshes: ms.length, vertices, triangles };
   });
   expect(r.loadError).toBeNull();
-  // números do README: 100 malhas, ~506 mil vértices, ~890 mil triângulos
-  expect(r).toEqual({ loadError: null, meshes: 100, vertices: 506143, triangles: 890432 });
+  // números do README: 125 malhas, ~535 mil vértices, ~949 mil triângulos (100 malhas do cérebro e 25 núcleos dos atlas)
+  expect(r).toEqual({ loadError: null, meshes: 125, vertices: 535253, triangles: 948632 });
   expect(errors).toEqual([]);
+});
+
+test('sem o arquivo dos núcleos do tronco encefálico, o resto abre e funciona', async ({ page }) => {
+  await page.route('**/data/nuclei.mesh.gz', (r) => r.fulfill({ status: 404, body: '' }));
+  const r = await runSim(page, 'sim=level&to=3&secs=20&from=sub.Brain-Stem');
+  expect(r.loadError).toBeNull();
+  expect(await page.evaluate(() => window.__brainZoom.brain.meshes.length)).toBe(100);
+  expect(r.tissue, r.log).toBe('brainstem');
 });
 
 test('viagem guiada vai do cérebro inteiro até a sinapse', async ({ page }) => {
@@ -327,13 +335,13 @@ test('dois dedos aproximam e arrastam a vista', async ({ page }) => {
 });
 
 // "Mergulhar nesta região" tem de chegar ao tecido da estrutura pedida, em todas as que têm tecido
-for (const part of [0, 1, 2]) {
-  test(`mergulhar numa estrutura chega ao tecido dela (parte ${part + 1} de 3)`, async ({ page }) => {
+for (const part of [0, 1, 2, 3]) {
+  test(`mergulhar numa estrutura chega ao tecido dela (parte ${part + 1} de 4)`, async ({ page }) => {
     const errors = watchErrors(page);
-    const r = await runSim(page, `sim=dives&part=${part}/3`);
+    const r = await runSim(page, `sim=dives&part=${part}/4`);
     expect(r.loadError).toBeNull();
     const dives = await page.evaluate(() => window.__dives);
-    expect(dives.length).toBe(part === 0 ? 32 : 31);              // 100 malhas menos os 6 ventrículos
+    expect(dives.length).toBe(part === 3 ? 29 : 30);              // 125 malhas menos os 6 ventrículos
     expect(dives.filter((d) => d.reached !== d.asked || !d.tissue || d.L > -2.79)).toEqual([]);
     expect(errors).toEqual([]);
   });
@@ -353,13 +361,91 @@ test('ventrículo não tem tecido nem botão de mergulho', async ({ page }) => {
   await expect(page.locator('#panelBody')).not.toContainText('mielinizados');
   await pick('Hipocampo');
   await expect(page.locator('#diveBtn')).toHaveCount(1);
+  // "ventral" não é "ventrículo": o diencéfalo ventral e a área tegmental ventral são tecido
+  const vent = await page.evaluate(() => window.__brainZoom.brain.meshes.filter((m) => m.userData.info.isVentricle).map((m) => m.name.replace(/^sub\./, '')).sort());
+  expect(vent).toEqual(['3rd-Ventricle', '4th-Ventricle', 'Left-Inf-Lat-Vent', 'Left-Lateral-Ventricle', 'Right-Inf-Lat-Vent', 'Right-Lateral-Ventricle']);
 });
+
+test('núcleos do tronco encefálico: aparecem ao escolher, dizem de onde vêm e são cortados pelo que são', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/?debug');
+  await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
+  const nuclei = () => page.evaluate(() => window.__brainZoom.brain.meshes.filter((m) => m.userData.info.nested).map((m) => m.visible));
+  expect((await nuclei()).filter(Boolean)).toEqual([]);           // com o cérebro inteiro à vista, ficam escondidos
+  await page.fill('#search', 'tronco encefalico');
+  await page.press('#search', 'Enter');
+  await expect(page.locator('#panelBody .also .btn', { hasText: 'Núcleo rubro' })).toHaveCount(1);
+  await page.locator('#panelBody .also .btn', { hasText: 'Locus cerúleo' }).click();
+  await expect(page.locator('#panelBody h2')).toHaveText('Locus cerúleo');
+  await expect(page.locator('#panelBody')).toContainText('Edlow et al. 2023');
+  await expect(page.locator('#panelBody')).toContainText('A posição é aproximada');
+  expect(await nuclei()).toEqual(Array(25).fill(true));
+  // cada núcleo fica dentro do tronco ou do diencéfalo ventral, e o corte pelo meio dele acha o próprio núcleo
+  const r = await page.evaluate(async () => {
+    const { brain, section } = window.__brainZoom, T = await import('three'), out = [];
+    const all = brain.meshes.map(() => true);
+    const host = brain.meshes.filter((m) => /Brain-Stem|VentralDC/.test(m.name)).map((m) => new T.Box3().setFromObject(m).expandByScalar(3));
+    for (const m of brain.meshes.filter((x) => x.userData.info.nested)) {
+      const box = new T.Box3().setFromObject(m);
+      const e = brain.entryOf(m), n = e.n.clone().normalize();
+      const side = new T.Vector3().crossVectors(n, Math.abs(n.y) > 0.9 ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 1, 0)).normalize();
+      const p = e.point.clone().addScaledVector(n, -0.25), old = section.js;
+      section.update({ point: p, m: side, e2: n, R: 4, visible: all });
+      for (let k = 0; k < 4000 && (section.js === old || section.busy); k++) await new Promise((ok) => setTimeout(ok, 5));
+      out.push({ name: m.name, inside: host.some((h) => h.containsBox(box)), cut: brain.meshes[section.classify(p)?.sub]?.name ?? null });
+    }
+    return out;
+  });
+  expect(r.filter((x) => !x.inside)).toEqual([]);
+  expect(r.filter((x) => x.cut !== x.name)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// no tálamo, no globo pálido e na substância negra, a cena da sinapse não é a do espinho do córtex
+for (const [from, kind, tissue, words] of [
+  ['sub.Left-Pallidum', 'gaba', 'pallidum', ['GABA', 'Cl⁻', 'gefirina']],
+  ['sub.Right-Thalamus-Proper', 'sensory', 'thalamus', ['AMPA', 'tríade', 'EAAT']],
+  ['sub.Left-Substantia-nigra-reticulata', 'gaba', 'nigrar', ['GABA', 'Cl⁻', 'gefirina']],
+]) {
+  test(`cena própria de sinapse: ${from.replace(/^sub\.\w+-/, '')}`, async ({ page }) => {
+    const errors = watchErrors(page);
+    const r = await runSim(page, `sim=level&to=6&secs=30&from=${from}`);
+    expect(r.loadError).toBeNull();
+    expect(r.tissue, r.log).toBe(tissue);
+    expect(r.L, r.log).toBeLessThan(-5.75);
+    const s = await page.evaluate(() => {
+      const { syn, synScenes, micro } = window.__brainZoom, count = {}, seen = new Set();
+      for (const x of syn.receptors) count[x.kind] = (count[x.kind] ?? 0) + 1;
+      // um ciclo inteiro: todos os passos passam e os receptores abrem
+      syn.auto = false; syn.tau = -1;
+      let open = 0;
+      do { syn.fire(); } while (!syn.nFuse);                    // sem vesícula liberada (acontece), o ciclo para antes
+      for (let k = 0; k < 6000 && syn.tau >= 0; k++) { syn.update(1 / 30, k / 30); if (syn.tau >= 0) seen.add(syn.steps.filter((q) => q.t <= syn.tau).length); open = Math.max(open, syn.receptors.filter((x) => x.open > 0.5).length); }
+      return { kind: Object.keys(synScenes).find((k) => synScenes[k] === syn), count, seen: seen.size, steps: syn.steps.length, text: syn.steps.map((q) => q.title + ' ' + q.text).join(' '), open, shaft: !!micro.diveSp, panel: document.getElementById('panelBody').textContent };
+    });
+    expect(s.kind).toBe(kind);
+    expect(s.seen).toBeGreaterThanOrEqual(s.steps);
+    expect(s.open).toBeGreaterThan(5);
+    expect(s.shaft).toBe(true);                                 // o contato é no tronco do dendrito, não num espinho
+    for (const w of words) expect(s.text).toContain(w);
+    if (kind === 'gaba') expect(s.count.GABA).toBeGreaterThan(100); else expect(s.count.AMPA).toBeGreaterThan(s.count.NMDA);
+    expect(s.text).not.toMatch(/espinho/);
+    expect(s.panel).toContain('Não há aqui a curva do potencial no soma');
+    // o link desta vista reabre a mesma cena
+    const hash = await page.evaluate(() => new URL(window.__brainZoom.viewLink()).hash);
+    const again = await runSim(page, 'sim=idle&secs=20' + hash);
+    expect(again.tissue, again.log).toBe(tissue);
+    expect(again.dive).toBe(r.dive);
+    expect(await page.evaluate(() => { const { syn, synScenes } = window.__brainZoom; return Object.keys(synScenes).find((k) => synScenes[k] === syn); })).toBe(kind);
+    expect(errors).toEqual([]);
+  });
+}
 
 test('blocos de tecido: espinho do mergulho na escala da sinapse e camadas do hipocampo', async ({ page }) => {
   await page.goto('/?debug');
   await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
   const r = await page.evaluate(async () => {
-    const { micro } = window.__brainZoom, { PROFILES } = await import('/src/micro.js');
+    const { micro } = window.__brainZoom, { PROFILES } = await import('/src/micro.js'), { SHAFT_SYN, SYNAPSE_OF } = await import('/src/spines.js');
     const spines = [];
     for (const key of Object.keys(PROFILES).filter((k) => PROFILES[k].focal)) {
       micro.build(key);
@@ -369,7 +455,9 @@ test('blocos de tecido: espinho do mergulho na escala da sinapse e camadas do hi
       goal.y += up * (f.type === 'purkinje' ? 120 : 90);
       const s = f.spines[micro.nearestSpine(goal)], b = f.dend[s.bi];
       const radius = b.radii[s.si] + (b.radii[s.si + 1] - b.radii[s.si]) * s.t;
-      spines.push({ key, ratio: radius / (0.505 * s.scale), scale: s.scale });   // 0,505 µm: dendrito da cena da sinapse
+      // raio do dendrito da cena da sinapse: 0,505 µm; nas cenas sem espinho, o de cada uma (e o tamanho do espinho não conta)
+      const own = SHAFT_SYN[SYNAPSE_OF[key]];
+      spines.push({ key, ratio: radius / (own ? own.R / 1000 : 0.505 * s.scale), scale: own ? 1 : s.scale });
     }
     // as moléculas não mudam de tamanho: o espinho em que a vista mergulha fica com a escala 1
     micro.build('association');
@@ -431,9 +519,12 @@ async function portugueseOnScreen(page) {
   return texts.filter((t) => keys.includes(t) || PT.test(t.replace(/https?:\S+|iniciar\.\w+|Daniel Hardt Lima|De Groot|De Zeeuw|de Reus|de Flores|Testa-Silva/g, '')));   // names are not Portuguese
 }
 
-test('em inglês não sobra texto em português, em nenhum nível', async ({ page }) => {
+for (const [where, queries] of [
+  ['em nenhum nível', ['sim=idle&secs=1', ...[2, 3, 4, 5, 6].map((i) => `sim=level&to=${i}&secs=30`)]],
+  ['nas cenas próprias de sinapse', ['sub.Left-Pallidum', 'sub.Left-Thalamus-Proper'].map((m) => `sim=level&to=6&secs=30&from=${m}`)],
+]) test(`em inglês não sobra texto em português, ${where}`, async ({ page }) => {
   const errors = watchErrors(page);
-  for (const q of ['sim=idle&secs=1', ...[2, 3, 4, 5, 6].map((i) => `sim=level&to=${i}&secs=30`)]) {
+  for (const q of queries) {
     const r = await runSim(page, 'lang=en&' + q);
     expect(r.loadError, q).toBeNull();
     expect(await portugueseOnScreen(page), q).toEqual([]);
@@ -447,13 +538,13 @@ test('em inglês: todos os dados, a janela de fontes, a busca nos dois idiomas; 
   await runSim(page, 'lang=en&sim=idle&secs=1');
   // every text of the tables of data (regions, tissues, cell types, synapse steps)
   const left = await page.evaluate(async () => {
-    const [r, m, s] = await Promise.all(['regions', 'micro', 'synapse'].map((x) => import(`/src/${x}.js`)));
+    const [r, m, s, sh] = await Promise.all(['regions', 'micro', 'synapse', 'synapse-shaft'].map((x) => import(`/src/${x}.js`)));
     const texts = [];
     for (const v of [...Object.values(r.CORTEX), ...Object.values(r.SUBCORTICAL)]) texts.push(v.pt, v.desc);
     for (const v of Object.values(r.LOBES)) texts.push(v.name);
     for (const v of Object.values(m.CELL_TYPES)) texts.push(v.pt, v.desc);
     for (const P of Object.values(m.PROFILES)) { texts.push(P.name, P.note); for (const l of P.layers) texts.push(l.name, l.desc); }
-    for (const st of [...s.STEPS, ...s.STEPS_CEREBELLUM]) texts.push(st.title, st.text);
+    for (const st of [...s.STEPS, ...s.STEPS_CEREBELLUM, ...sh.GABA_SHAFT.steps, ...sh.SENSORY_SHAFT.steps]) texts.push(st.title, st.text);
     return texts.filter((t) => /[ãõçê]|ção\b/.test(t));
   });
   expect(left).toEqual([]);

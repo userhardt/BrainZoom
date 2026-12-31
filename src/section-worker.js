@@ -6,7 +6,7 @@ const GRID = 96;          // cells per side of the grid over the cut face
 const DMAX = 5.5;         // mm: farthest distance to a contour the stain needs (thickest cortex + margin)
 const TEXW = 2048;
 
-let M = null;             // { pos[], idx[], sign[], kind[], prof[], tis[], cbl[] } per mesh; kind: 0 pia, 1 subcortical, 2 white surface
+let M = null;             // { pos[], idx[], sign[], kind[], prof[], tis[], cbl[], nested[] } per mesh; kind: 0 pia, 1 subcortical, 2 white surface
 let nPia = 0;             // meshes of the brain (the white surfaces of the cortex are added after them)
 let H = null;             // per mesh, 1 for the triangles of the outer surface of the cerebellum (null: another mesh)
 let C = null;             // culling chunks
@@ -127,7 +127,60 @@ function slice({ id, point, m, e2, R, visible }) {
   if (visKey !== windKey) { windKey = visKey; windCache.clear(); }
   const inside = (x, y, kind) => insideAt(ox + ax * x + bx * y, oy + ay * x + by * y, oz + az * x + bz * y, visible, kind);
   const world = (x, y) => [ox + ax * x + bx * y, oy + ay * x + by * y, oz + az * x + bz * y];
-  return { id, e1, ...buildGrid(segs, role, tis, tilt, R, inside, world, visible), tilt: Float32Array.from(tilt) };
+  return { id, e1, ...buildGrid(segs, role, tis, tilt, R, inside, world, visible), tilt: Float32Array.from(tilt), thick3: thicknessInSpace(segs, tilt, world, shown) };
+}
+
+// Thickness of the cortex at the point of the pia nearest to the centre of the cut (within 5 mm of it), measured in 3D
+// instead of in the plane: the mean of the shortest way to the white matter surface and of the shortest way
+// back to the pia (Fischl and Dale 2000). For the places where the cut runs along the cortex and the plane has
+// no white matter near.
+function thicknessInSpace(segs, tilt, world, shown) {
+  let best = null, bd = 25;
+  for (let i = 0; i < segs.length; i += 5) {
+    if (M.kind[segs[i + 4]] !== 0) continue;
+    const x0 = segs[i], y0 = segs[i + 1], dx = segs[i + 2] - x0, dy = segs[i + 3] - y0;
+    const t = Math.min(1, Math.max(0, -(x0 * dx + y0 * dy) / Math.max(dx * dx + dy * dy, 1e-14))), x = x0 + dx * t, y = y0 + dy * t, d = x * x + y * y;
+    if (d < bd) { bd = d; best = { x, y, tilt: tilt[i / 5] }; }
+  }
+  if (!best) return null;
+  const w = nearestInSpace(2, world(best.x, best.y), shown), p = w && nearestInSpace(0, w.p, shown);
+  return p ? { ...best, t: (w.d + p.d) / 2 } : null;
+}
+// The point of the visible surfaces of one kind nearest to p, within 12 mm
+function nearestInSpace(kind, p, shown) {
+  let bd = 12, bp = null;
+  const near = [];
+  for (let c = 0; c < C.cm.length; c++) {
+    if (M.kind[C.cm[c]] !== kind || !shown(C.cm[c])) continue;
+    const low = Math.hypot(C.cx[c] - p[0], C.cy[c] - p[1], C.cz[c] - p[2]) - C.cr[c];
+    if (low < bd) near.push([low, c]);
+  }
+  near.sort((a, b) => a[0] - b[0]);
+  const A = [0, 0, 0], B = [0, 0, 0], V = [0, 0, 0];
+  for (const [low, c] of near) {
+    if (low >= bd) break;
+    const pos = M.pos[C.cm[c]], idx = M.idx[C.cm[c]];
+    for (let t = C.c0[c]; t < C.c1[c]; t++) {
+      const o = idx[t * 3] * 3, a = idx[t * 3 + 1] * 3, b = idx[t * 3 + 2] * 3;
+      for (let k = 0; k < 3; k++) { A[k] = pos[a + k] - pos[o + k]; B[k] = pos[b + k] - pos[o + k]; V[k] = p[k] - pos[o + k]; }
+      // nearest point o + u A + v B of the triangle
+      const aa = A[0] * A[0] + A[1] * A[1] + A[2] * A[2], ab = A[0] * B[0] + A[1] * B[1] + A[2] * B[2], bb = B[0] * B[0] + B[1] * B[1] + B[2] * B[2];
+      const av = A[0] * V[0] + A[1] * V[1] + A[2] * V[2], bv = B[0] * V[0] + B[1] * V[1] + B[2] * V[2], det = aa * bb - ab * ab;
+      let u = (bb * av - ab * bv) / (det || 1e-20), v = (aa * bv - ab * av) / (det || 1e-20);
+      if (u < 0 || v < 0 || u + v > 1 || det < 1e-14) {   // outside: on the nearest of the three sides
+        let e = Infinity;
+        const side = (u0, v0, du, dv) => {
+          const lx = du * du * aa + 2 * du * dv * ab + dv * dv * bb, r = (du * (av - u0 * aa - v0 * ab) + dv * (bv - u0 * ab - v0 * bb)) / (lx || 1e-20), s = Math.min(1, Math.max(0, r));
+          const uu = u0 + du * s, vv = v0 + dv * s, f = uu * uu * aa + 2 * uu * vv * ab + vv * vv * bb - 2 * uu * av - 2 * vv * bv;
+          if (f < e) { e = f; u = uu; v = vv; }
+        };
+        side(0, 0, 1, 0); side(0, 0, 0, 1); side(1, 0, -1, 1);
+      }
+      const x = pos[o] + u * A[0] + v * B[0], y = pos[o + 1] + u * A[1] + v * B[1], z = pos[o + 2] + u * A[2] + v * B[2], d = Math.hypot(x - p[0], y - p[1], z - p[2]);
+      if (d < bd) { bd = d; bp = [x, y, z]; }
+    }
+  }
+  return bp ? { d: bd, p: bp } : null;
 }
 
 function subcorticalBoxes() {
@@ -139,7 +192,8 @@ function subcorticalBoxes() {
     for (let c = 0; c < C.cm.length; c++) if (C.cm[c] === mi) chunks.push(c);
     out.push({ mi, chunks, lo, hi });
   });
-  return out;
+  // a point can be in two meshes (a nucleus, and the brainstem around it): the inner ones are asked first
+  return out.sort((a, b) => (M.nested[b.mi] ? 1 : 0) - (M.nested[a.mi] ? 1 : 0));
 }
 
 // The mesh of the cerebellar cortex is a shell: besides the outer surface (under the pia) it has an
@@ -414,6 +468,8 @@ function buildGrid(segs, role, tis, tilt, R, inside, world, visible) {
       for (let n = 0; n < L.length; n++) {
         const mi = segs[L[n] * 5 + 4];
         if (L[n] >= S) { keep.push(L[n]); continue; }
+        // a structure that the whole cell lies outside of (the shader has room for a few per cell)
+        if (M.kind[mi] === 1 && !role[L[n]] && near.get(mi).d[k] > h && near.get(mi).s[k] >= 0) continue;
         const best = M.kind[mi] === 1 ? near.get(mi).d[k] : M.kind[mi] === 2 ? whiteD[k] : pialD[k];
         if (Ld[n] <= best + 2 * h + (M.kind[mi] === 0 ? 0.6 : 1e-6) || (role[L[n]] === 1 && Ld[n] <= hullD[k] + 2 * h + 1e-6)) keep.push(L[n]);
       }

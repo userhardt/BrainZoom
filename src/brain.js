@@ -149,6 +149,8 @@ export class BrainScene {
     const manifest = await (await get('brain.json')).json();
     onProgress?.(0.05);
     // the bar moves with the bytes downloaded (0.05 → 0.85)
+    const nuclei = manifest.nuclei && get(manifest.nuclei.file);
+    nuclei?.catch(() => {});   // (a failure is dealt with when the file is read, below)
     const u = await readPacked(await get(manifest.file), manifest, (f) => onProgress?.(0.05 + 0.8 * f));
     // building the meshes (~0.5 s on a desktop, more on a phone) runs in slices that give the page
     // back to the browser, so the bar keeps moving (0.85 → 1) and nothing looks frozen
@@ -165,10 +167,29 @@ export class BrainScene {
     // the white matter surface (loaded by the section's worker, see section-worker.js)
     this.white = manifest.white ? { url: new URL(baseUrl + manifest.white.file, document.baseURI).href, rawBytes: manifest.white.rawBytes, scale: manifest.scale } : null;
 
-    // decode (format in tools/compress-brain.ps1): per mesh, positions then indices, each value
-    // zigzag(v[i] - v[i-1]) as a low-byte plane followed by a high-byte plane
+    await this.addMeshes(manifest.meshes, u, manifest, (f) => breathe(0.85 + 0.09 * f));
+    // the nuclei inside the brainstem (tools/convert-nuclei.mjs), a small file in the same format
+    // Without it the brain is still whole: the page opens without these nuclei.
+    let inner = null;
+    if (manifest.nuclei) try { inner = await readPacked(await nuclei, manifest.nuclei, () => {}); } catch (e) { console.warn('nuclei: ' + e.message); }
+    if (inner) await this.addMeshes(manifest.nuclei.meshes, inner, manifest.nuclei, (f) => breathe(0.94 + 0.01 * f), manifest.scale);
+    // centre the brain at the origin
+    const box = new THREE.Box3().setFromObject(this.root);
+    this.root.position.sub(box.getCenter(new V3()));
+    this.root.updateMatrixWorld(true);
+    this.box = new THREE.Box3().setFromObject(this.root);
+    this.placeFolia();
+    await assignTissue(this.meshes, () => breathe(0.95));
+    await this.computeSulcalShading((f) => breathe(0.96 + 0.04 * f));
+    this.applyMaterials();
+    onProgress?.(1, 'prep');
+  }
+
+  // Decodes a packed file (format in tools/compress-brain.ps1) and adds its meshes: per mesh, positions
+  // then indices, each value zigzag(v[i] - v[i-1]) as a low-byte plane followed by a high-byte plane.
+  async addMeshes(list, u, { file, scale: own }, breathe, scale = own) {
     let o = 0;
-    for (const mm of manifest.meshes) {
+    for (const mm of list) {
       const n = mm.vcount, len = n * 3;
       const pos = new Float32Array(len);
       for (let c = 0; c < 3; c++) {
@@ -176,7 +197,7 @@ export class BrainScene {
         for (let i = 0; i < n; i++) {
           const k = o + c * n + i, z = u[k] | (u[k + len] << 8);
           v += (z >>> 1) ^ -(z & 1);
-          pos[i * 3 + c] = v * manifest.scale;
+          pos[i * 3 + c] = v * scale;
         }
       }
       o += len * 2;
@@ -202,19 +223,9 @@ export class BrainScene {
       mesh.userData.info = info;
       this.ras.add(mesh);
       this.meshes.push(mesh);
-      await breathe(0.85 + 0.1 * o / u.length);
+      await breathe(o / u.length);
     }
-    if (o !== u.length) throw new Error(`${manifest.file}: tamanho inesperado (${u.length} bytes, esperados ${o})`);
-    // centre the brain at the origin
-    const box = new THREE.Box3().setFromObject(this.root);
-    this.root.position.sub(box.getCenter(new V3()));
-    this.root.updateMatrixWorld(true);
-    this.box = new THREE.Box3().setFromObject(this.root);
-    this.placeFolia();
-    await assignTissue(this.meshes, () => breathe(0.95));
-    await this.computeSulcalShading((f) => breathe(0.96 + 0.04 * f));
-    this.applyMaterials();
-    onProgress?.(1, 'prep');
+    if (o !== u.length) throw new Error(`${file}: tamanho inesperado (${u.length} bytes, esperados ${o})`);
   }
 
   // Centre of the fan of cerebellar folia (see FOLIA): just behind and above the fourth ventricle,
@@ -294,6 +305,7 @@ export class BrainScene {
 
   baseColor(info) {
     if (this.colorMode === 'regions') return info.lut.map(v => v / 255);
+    if (info.nested) return info.lut.map(v => 0.25 + 0.65 * v / 255);   // small and close together: each keeps its colour
     if (this.colorMode === 'lobes') return info.kind === 'cortex' ? LOBES[info.lobe].color : info.lut.map(v => 0.35 + 0.5 * v / 255);
     if (info.kind === 'cortex') return NATURAL.cortex;
     if (info.isVentricle) return NATURAL.vent;
@@ -304,12 +316,16 @@ export class BrainScene {
   }
 
   applyMaterials() {
+    // a nucleus inside the brainstem is chosen: everything around it turns to glass, and its neighbours show
+    const inside = !!this.selected?.userData.info.nested, cut = !!this.activePlane();
     for (const m of this.meshes) {
       const info = m.userData.info, mat = m.material;
       const c = this.baseColor(info);
       mat.color.setRGB(c[0], c[1], c[2]);
       const isCtx = info.kind === 'cortex';
-      let op = isCtx ? this.cortexOpacity : info.isVentricle ? 0.55 : 1;
+      const op = isCtx ? (inside ? Math.min(0.03, this.cortexOpacity) : this.cortexOpacity)
+        : inside && !info.nested ? (['Brain-Stem', 'VentralDC'].includes(info.key) ? 0.16 : 0.05)
+          : inside && m !== this.selected ? 0.38 : info.isVentricle ? 0.55 : 1;
       mat.opacity = op;
       mat.transparent = op < 0.999;
       mat.depthWrite = op > 0.6;
@@ -318,8 +334,11 @@ export class BrainScene {
       mat.emissive.setRGB(isSel ? 0.22 : isHov ? 0.1 : 0, isSel ? 0.16 : isHov ? 0.08 : 0, isSel ? 0.02 : isHov ? 0.04 : 0);
       const plane = this.activePlane();
       mat.clippingPlanes = plane ? [plane] : [];
+      // A wall seen almost edge on: the samples of a pixel at the cut can lie in front of the plane, and the
+      // wall would show through the stained face as a dotted line. The offset grows with the slope.
+      mat.polygonOffset = !!plane; mat.polygonOffsetFactor = 2; mat.polygonOffsetUnits = 0;
       mat.needsUpdate = true;
-      m.visible = !this.hideAll && (isCtx ? this.vis[info.hemi === 'L' ? 'lh' : 'rh'] && op > 0.01 : this.vis.sub);
+      m.visible = !this.hideAll && (isCtx ? this.vis[info.hemi === 'L' ? 'lh' : 'rh'] && op > 0.01 : this.vis.sub && (!info.nested || inside || cut));
     }
     this.onChange?.();   // every change of colour, selection, hover or cut passes here: redraw
   }

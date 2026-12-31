@@ -48,6 +48,16 @@ export const EN = {
     '— A. M. Winkler,',
   '(convertidas para binário, geometria sem edição)':
     '(converted to binary, geometry not edited)',
+  'Núcleos do tronco encefálico: atlas':
+    'Nuclei of the brainstem: atlases',
+  'CIT168':
+    'CIT168',
+  '(CC BY 4.0) e':
+    '(CC BY 4.0) and',
+  'Harvard AAN':
+    'Harvard AAN',
+  '(CC0), ajustados a este cérebro':
+    '(CC0), fitted to this brain',
   'Microcircuitos e sinapse: modelos procedurais baseados em dados histológicos':
     'Microcircuits and synapse: procedural models based on histological data',
   'Código:':
@@ -228,8 +238,6 @@ export const EN = {
     'Long, thick dendrites covered with terminals, between bundles of axons from the striatum.',
   'Tronco encefálico — núcleos entre tratos de fibras':
     'Brainstem — nuclei between fibre tracts',
-  'A malha é uma só, mas o tronco mistura muitos núcleos com grandes tratos de substância branca (pedúnculos cerebrais, base da ponte, pirâmides). O que se vê aqui é um tecido médio, de neurônios multipolares entre feixes de axônios; ele não representa um núcleo em particular.':
-    'The mesh is a single one, but the brainstem mixes many nuclei with large white matter tracts (cerebral peduncles, basis pontis, pyramids). What is seen here is an average tissue, of multipolar neurons between bundles of axons; it does not stand for any particular nucleus.',
   'Neurópilo e feixes':
     'Neuropil and bundles',
   'Neurônios de projeção e fibras de passagem.':
@@ -852,10 +860,6 @@ export const EN = {
     'Blood vessels',
   'No estriado, os espinhos recebem entradas do córtex e do tálamo como esta, e muitos têm também um terminal de dopamina no pescoço, que não está desenhado.':
     'In the striatum, the spines receive inputs from the cortex and thalamus like this one, and many also have a dopamine terminal on the neck, which is not drawn.',
-  'Atenção: esta cena é a de uma sinapse típica do córtex. No tálamo há poucos espinhos como este: as entradas sensoriais formam sinapses grandes, em glomérulos, sobre os dendritos e ao lado de terminais inibitórios.':
-    'Note: this scene shows a typical synapse of the cortex. The thalamus has few spines like this one: the sensory inputs form large synapses, in glomeruli, on the dendrites and beside inhibitory terminals.',
-  'Atenção: esta cena é a de uma sinapse excitatória típica do córtex. No globo pálido, os dendritos quase não têm espinhos e a maior parte das sinapses é inibitória (GABA), vinda do estriado; as excitatórias, do núcleo subtalâmico, ficam direto sobre o dendrito.':
-    'Note: this scene shows a typical excitatory synapse of the cortex. In the globus pallidus, the dendrites have almost no spines and most of the synapses are inhibitory (GABA), from the striatum; the excitatory ones, from the subthalamic nucleus, sit directly on the dendrite.',
   'Atenção: esta cena é a de uma sinapse excitatória típica do córtex. Nestes núcleos, muitas sinapses ficam direto sobre o dendrito, sem espinho, e boa parte delas é inibitória.':
     'Note: this scene shows a typical excitatory synapse of the cortex. In these nuclei, many synapses sit directly on the dendrite, without a spine, and a good part of them are inhibitory.',
   'Botão de uma fibra paralela → espinho da célula de Purkinje em foco':
@@ -1008,4 +1012,300 @@ export const EN = {
     "Myelin sheath and nodes of Ranvier",
   'Pia-máter (superfície)':
     'Pia mater (surface)',
+  'Este núcleo não aparece na ressonância deste cérebro: a forma vem de um atlas ({0}), ajustado aqui pela forma do tronco encefálico. A posição é aproximada, com erro da ordem de 1 a 2 mm.':
+    'This nucleus does not show in the MRI of this brain: its shape comes from an atlas ({0}), fitted here by the shape of the brainstem. Its position is approximate, with an error of about 1 to 2 mm.',
+  'Núcleos aqui dentro:':
+    'Nuclei in here:',
+  'Dispara sozinho, devagar (em geral, de 1 a 8 vezes por segundo) e com potenciais de ação largos. Uma recompensa melhor que a esperada provoca uma salva curta; uma que falta, uma pausa. É o sinal de erro de previsão, medido em macacos.':
+    'It fires on its own, slowly (usually 1 to 8 times per second) and with broad action potentials. A reward better than expected brings a short burst; one that fails to come, a pause. This is the prediction error signal, measured in monkeys.',
+  'Dispara sem parar, dezenas de vezes por segundo, mesmo sem entradas. As entradas GABAérgicas do estriado o silenciam por instantes, e é essa pausa que libera o alvo dele.':
+    'It fires without stopping, tens of times per second, even without inputs. The GABAergic inputs from the striatum silence it for moments, and it is this pause that releases its target.',
+  'Dispara sozinho e pode passar a salvas quando é inibido e depois solto. Na doença de Parkinson, muitos destes neurônios disparam em ritmo beta (13 a 30 vezes por segundo).':
+    'It fires on its own and can turn to bursts when it is inhibited and then released. In Parkinson\'s disease, many of these neurons fire in the beta rhythm (13 to 30 times per second).',
+  'No macaco, os neurônios da parte magnocelular disparam antes e durante os movimentos do braço e da mão. Dos parvocelulares, que predominam no ser humano, sabe-se bem menos.':
+    'In monkeys, the neurons of the magnocellular part fire before and during movements of the arm and hand. Much less is known about the parvocellular ones, which predominate in humans.',
+  'Dispara devagar e com regularidade na vigília, poucas vezes por segundo; menos no sono de ondas lentas e quase nada no sono REM (medido em gatos e roedores).':
+    'It fires slowly and regularly during wakefulness, a few times per second; less in slow-wave sleep and almost not at all in REM sleep (measured in cats and rodents).',
+  'Dispara devagar na vigília, menos no sono e quase nada no sono REM; um estímulo que chama a atenção provoca uma salva curta (medido em roedores e macacos).':
+    'It fires slowly during wakefulness, less in sleep and almost not at all in REM sleep; a stimulus that draws attention brings a short burst (measured in rodents and monkeys).',
+  'Muitos disparam mais na vigília e no sono REM do que no sono de ondas lentas (medido em roedores e gatos).':
+    'Many fire more in wakefulness and REM sleep than in slow-wave sleep (measured in rodents and cats).',
+  'Costuma responder a estímulos de vários sentidos. A atividade de boa parte destes neurônios sobe antes do despertar (medido em gatos).':
+    'It tends to respond to stimuli of several senses. The activity of many of these neurons rises before waking up (measured in cats).',
+  'Os opioides calam os neurônios GABAérgicos daqui e, com isso, liberam os que ativam a via descendente que reduz a dor (medido em roedores).':
+    'Opioids silence the GABAergic neurons here and so release those that activate the descending pathway that reduces pain (measured in rodents).',
+  'Sinapse química inibitória (GABA)':
+    'Inhibitory chemical synapse (GABA)',
+  'Botão de um axônio, em geral do estriado → dendrito do neurônio em foco':
+    'Bouton of an axon, usually from the striatum → dendrite of the neuron in focus',
+  'Os dendritos do globo pálido são longos, quase não têm espinhos e ficam cobertos de terminais. Em macacos, mais de 80% das sinapses sobre eles são inibitórias e vêm sobretudo do estriado; de 10 a 15% são excitatórias, do núcleo subtalâmico (Shink e Smith 1995). Uma destas aparece ao lado, com a densidade pós-sináptica mais grossa.':
+    'The dendrites of the globus pallidus are long, have almost no spines and are covered with terminals. In monkeys, more than 80% of the synapses on them are inhibitory and come mostly from the striatum; 10 to 15% are excitatory, from the subthalamic nucleus (Shink and Smith 1995). One of these is shown beside it, with the thicker postsynaptic density.',
+  'Como no globo pálido, os dendritos da parte reticulada são cobertos de terminais, a maioria inibitórios e vindos do estriado; os excitatórios vêm sobretudo do núcleo subtalâmico. Um destes aparece ao lado, com a densidade pós-sináptica mais grossa.':
+    'As in the globus pallidus, the dendrites of the pars reticulata are covered with terminals, most of them inhibitory and from the striatum; the excitatory ones come mostly from the subthalamic nucleus. One of these is shown beside it, with the thicker postsynaptic density.',
+  'Nos neurônios de dopamina, de 50 a 70% das sinapses são de GABA, conforme o estudo (em roedores). Elas vêm do estriado, do globo pálido e da parte reticulada vizinha. Uma sinapse excitatória aparece ao lado, com a densidade pós-sináptica mais grossa.':
+    'On dopamine neurons, 50 to 70% of the synapses are GABAergic, depending on the study (in rodents). They come from the striatum, the globus pallidus and the neighbouring pars reticulata. An excitatory synapse is shown beside it, with the thicker postsynaptic density.',
+  'Não há aqui a curva do potencial no soma: não encontramos medidas dela em neurônios humanos deste núcleo.':
+    'The curve of the potential at the soma is not shown here: we found no measurements of it in human neurons of this nucleus.',
+  'GABA (nas vesículas e na fenda)':
+    'GABA (in the vesicles and in the cleft)',
+  'Cl⁻, que entra pelos receptores GABA-A':
+    'Cl⁻, which enters through the GABA-A receptors',
+  'Receptores GABA-A':
+    'GABA-A receptors',
+  'Gefirina, a folha que prende os receptores':
+    'Gephyrin, the sheet that holds the receptors',
+  'Receptores GABA-B':
+    'GABA-B receptors',
+  'Canais de Na⁺ do axônio':
+    'Na⁺ channels of the axon',
+  'Neuroligina-2 e neurexina':
+    'Neuroligin-2 and neurexin',
+  'Transportadores GAT':
+    'GAT transporters',
+  'Terminal excitatório vizinho (glutamato)':
+    'Neighbouring excitatory terminal (glutamate)',
+  'Microtúbulos':
+    'Microtubules',
+  'Sinapse sensorial do tálamo':
+    'Sensory synapse of the thalamus',
+  'Terminal grande de um axônio sensorial → dendrito do neurônio de relé em foco':
+    'Large terminal of a sensory axon → dendrite of the relay neuron in focus',
+  'É a entrada que leva o sinal dos sentidos ao córtex. No tálamo visual do rato, um contato destes tem em média ~27 sinapses, a ~0,6 µm umas das outras (Budisantoso et al. 2012); aqui estão desenhadas nove. Ao lado fica o terminal de um interneurônio, que o mesmo axônio excita e que inibe o mesmo dendrito.':
+    'This is the input that carries the signal of the senses to the cortex. In the visual thalamus of the rat, such a contact has ~27 synapses on average, ~0.6 µm apart (Budisantoso et al. 2012); nine are drawn here. Beside it is the terminal of an interneuron, which the same axon excites and which inhibits the same dendrite.',
+  'Estas sinapses são poucas: a maior parte das que chegam ao neurônio de relé vem do córtex e do tronco encefálico e é bem menor. Mas são as que mais decidem quando ele dispara.':
+    'These synapses are few: most of those on a relay neuron come from the cortex and the brainstem and are much smaller. But they are the ones that decide the most when it fires.',
+  'GABA, no terminal do interneurônio':
+    'GABA, in the terminal of the interneuron',
+  'Neuroligina e neurexina':
+    'Neuroligin and neurexin',
+  'Transportadores EAAT (glia)':
+    'EAAT transporters (glia)',
+  'Terminal do interneurônio':
+    'Terminal of the interneuron',
+  'Na realidade, tudo até a abertura dos receptores leva menos de 1 ms: a animação é muito desacelerada.':
+    'In reality, everything up to the opening of the receptors takes less than 1 ms: the animation is slowed down a great deal.',
+  'Escala logarítmica, de 10 µs a 10 s. A linha clara marca o momento da animação.':
+    'Logarithmic scale, from 10 µs to 10 s. The light line marks the moment of the animation.',
+  'Dendrito, sem espinho':
+    'Dendrite, without a spine',
+  'Terminal pré-sináptico (axônio de outro neurônio)':
+    'Presynaptic terminal (axon of another neuron)',
+  'Uma onda de despolarização percorre o axônio, que em geral vem do estriado: canais de Na⁺ dependentes de voltagem se abrem em sequência e o impulso chega ao botão pré-sináptico.':
+    'A wave of depolarisation runs along the axon, which usually comes from the striatum: voltage-gated Na⁺ channels open in sequence and the impulse reaches the presynaptic bouton.',
+  'O Ca²⁺ se liga à sinaptotagmina, os complexos SNARE terminam de se fechar como um zíper e a vesícula se abre na fenda, liberando GABA. Nestes terminais, a liberação falha muitas vezes no primeiro impulso e aumenta quando eles vêm em sequência (facilitação; medido em ratos por Sims et al. 2008).':
+    'Ca²⁺ binds to synaptotagmin, the SNARE complexes finish closing like a zipper and the vesicle opens into the cleft, releasing GABA. In these terminals, release often fails at the first impulse and grows when impulses come in a row (facilitation; measured in rats by Sims et al. 2008).',
+  'O GABA atravessa a fenda em menos de 1 µs (aqui em câmera muito lenta). Neurexina e neuroligina-2 mantêm as duas membranas alinhadas.':
+    'GABA crosses the cleft in less than 1 µs (here in very slow motion). Neurexin and neuroligin-2 keep the two membranes aligned.',
+  '5. Receptores GABA-A':
+    '5. GABA-A receptors',
+  'Duas moléculas de GABA abrem o receptor, um anel de cinco subunidades com um canal de Cl⁻ no meio. O Cl⁻ entra e abaixa ou segura o potencial da membrana: é o potencial pós-sináptico inibitório (PPSI), que atrasa ou interrompe os disparos. Os receptores ficam a ~11 nm um do outro, presos por uma folha fina de gefirina (medido em neurônios de rato em cultura por Liu et al. 2020).':
+    'Two molecules of GABA open the receptor, a ring of five subunits with a Cl⁻ channel in the middle. Cl⁻ enters and lowers or holds the membrane potential: this is the inhibitory postsynaptic potential (IPSP), which delays or interrupts firing. The receptors are ~11 nm apart, held by a thin sheet of gephyrin (measured in cultured rat neurons by Liu et al. 2020).',
+  'O GABA sai da fenda e é recolhido pelos transportadores GAT-1, sobretudo nos axônios, e GAT-3, na glia (Jin et al. 2011). Quando muitos impulsos chegam em sequência, parte dele alcança os receptores GABA-B, fora da sinapse, que inibem por mais tempo e também reduzem a liberação (Kaneda e Kita 2005, em ratos).':
+    'GABA leaves the cleft and is taken up by the transporters GAT-1, mostly on axons, and GAT-3, on glia (Jin et al. 2011). When many impulses come in a row, part of it reaches the GABA-B receptors, outside the synapse, which inhibit for longer and also reduce release (Kaneda and Kita 2005, in rats).',
+  'A membrana das vesículas é recuperada por endocitose: forma-se um broto revestido de clatrina, a dinamina o estrangula, ele perde o revestimento, é recarregado com GABA e volta a se ancorar na zona ativa.':
+    'The vesicle membrane is recovered by endocytosis: a clathrin-coated bud forms, dynamin pinches it off, it loses its coat, is refilled with GABA and docks at the active zone again.',
+  'O impulso chega por um axônio sensorial: o da retina, no tálamo visual; os do tronco encefálico e da medula, no tálamo do tato; os do colículo inferior, no da audição.':
+    'The impulse arrives on a sensory axon: that of the retina, in the visual thalamus; those of the brainstem and the spinal cord, in the thalamus of touch; those of the inferior colliculus, in that of hearing.',
+  'Os canais de Ca²⁺ dependentes de voltagem se abrem ao mesmo tempo em todas as zonas ativas do terminal. O Ca²⁺ entra e forma nanodomínios de alta concentração a poucos nanômetros das vesículas ancoradas.':
+    'Voltage-gated Ca²⁺ channels open at the same time in all the active zones of the terminal. Ca²⁺ enters and forms nanodomains of high concentration a few nanometres from the docked vesicles.',
+  'Cada zona ativa libera ou não, por conta própria: em ratos, a probabilidade foi de 0,37 com 1 mM de Ca²⁺ e de 0,70 com 2 mM (Budisantoso et al. 2012). Como são muitas zonas, sempre há liberação em algumas: a transmissão quase nunca falha.':
+    'Each active zone releases or not on its own: in rats, the probability was 0.37 with 1 mM Ca²⁺ and 0.70 with 2 mM (Budisantoso et al. 2012). As there are many zones, some of them always release: transmission almost never fails.',
+  'O glutamato atravessa a fenda em menos de 1 µs (aqui em câmera muito lenta). Não há glia entre as zonas ativas vizinhas, e o glutamato de uma chega também às outras.':
+    'Glutamate crosses the cleft in less than 1 µs (here in very slow motion). There is no glia between neighbouring active zones, and the glutamate of one also reaches the others.',
+  'Os receptores AMPA abrem e deixam entrar Na⁺; os NMDA se somam quando a membrana já está despolarizada. As correntes de todas as zonas se juntam no mesmo dendrito grosso, perto do soma: por isso poucos axônios destes bastam para fazer o neurônio de relé disparar.':
+    'The AMPA receptors open and let Na⁺ in; the NMDA receptors join in when the membrane is already depolarised. The currents of all the zones add up in the same thick dendrite, near the soma: this is why a few of these axons are enough to make the relay neuron fire.',
+  '6. Inibição ao lado':
+    '6. Inhibition beside it',
+  'O mesmo terminal excita o terminal de um interneurônio, que responde liberando GABA sobre o mesmo dendrito. Esse arranjo de três peças, a tríade, encurta a resposta do neurônio de relé.':
+    'The same terminal excites the terminal of an interneuron, which responds by releasing GABA on the same dendrite. This arrangement of three parts, the triad, shortens the response of the relay neuron.',
+  '7. Recaptação':
+    '7. Reuptake',
+  'A glia envolve o conjunto por fora, e é lá que os transportadores EAAT recolhem o glutamato.':
+    'Glia wraps the whole from outside, and it is there that the EAAT transporters take the glutamate up.',
+  '8. Reciclagem das vesículas':
+    '8. Vesicle recycling',
+  'A membrana das vesículas é recuperada por endocitose, entre uma zona ativa e outra, recarregada com glutamato e devolvida ao terminal. Impulsos muito próximos encontram menos vesículas prontas, e a resposta diminui (depressão).':
+    'The vesicle membrane is recovered by endocytosis, between one active zone and another, refilled with glutamate and returned to the terminal. Impulses very close together find fewer vesicles ready, and the response shrinks (depression).',
+  'Botão de um axônio do estriado (GABA)':
+    'Bouton of an axon from the striatum (GABA)',
+  'Vesículas sinápticas cheias de GABA, algumas ovais':
+    'Synaptic vesicles full of GABA, some of them oval',
+  'Receptores GABA-A (canais de Cl⁻)':
+    'GABA-A receptors (Cl⁻ channels)',
+  'Gefirina: folha fina sob os receptores':
+    'Gephyrin: a thin sheet under the receptors',
+  'Neurexina–neuroligina-2 (adesão)':
+    'Neurexin–neuroligin-2 (adhesion)',
+  'Receptor GABA-B':
+    'GABA-B receptor',
+  'Dendrito do neurônio em foco, sem espinho':
+    'Dendrite of the neuron in focus, without a spine',
+  'Outros terminais cobrem o dendrito':
+    'Other terminals cover the dendrite',
+  'Terminal excitatório, do núcleo subtalâmico (glutamato)':
+    'Excitatory terminal, from the subthalamic nucleus (glutamate)',
+  'Glia: transportadores GAT-3':
+    'Glia: GAT-3 transporters',
+  'Terminal sensorial grande, com muitas zonas ativas':
+    'Large sensory terminal, with many active zones',
+  'Mitocôndrias claras':
+    'Pale mitochondria',
+  'Zona ativa vizinha, a ~0,6 µm':
+    'Neighbouring active zone, ~0.6 µm away',
+  'Dendrito grosso do neurônio de relé':
+    'Thick dendrite of the relay neuron',
+  'Terminal de um interneurônio (GABA): forma a tríade':
+    'Terminal of an interneuron (GABA): it forms the triad',
+  'Axônio sensorial':
+    'Sensory axon',
+  'Glia em volta do conjunto: transportadores EAAT':
+    'Glia around the whole: EAAT transporters',
+  'Substância negra, parte compacta':
+    'Substantia nigra, pars compacta',
+  'Neurônios de dopamina com neuromelanina, o pigmento que dá ao núcleo a cor escura. Projetam ao caudado e ao putâmen, e modulam o início dos movimentos e o aprendizado de hábitos. A perda deles causa os sinais motores da doença de Parkinson.':
+    'Dopamine neurons with neuromelanin, the pigment that gives the nucleus its dark colour. They project to the caudate and the putamen, and modulate the start of movements and the learning of habits. Their loss causes the motor signs of Parkinson\'s disease.',
+  'Substância negra, parte reticulada':
+    'Substantia nigra, pars reticulata',
+  'Com o segmento interno do globo pálido, é a saída dos núcleos da base: neurônios GABAérgicos de disparo contínuo que inibem o tálamo motor, o colículo superior e o tegmento. Participa, entre outros, do controle dos movimentos dos olhos.':
+    'With the internal segment of the globus pallidus, it is the output of the basal ganglia: GABAergic neurons that fire continuously and inhibit the motor thalamus, the superior colliculus and the tegmentum. Among others, it takes part in the control of eye movements.',
+  'Área tegmental ventral':
+    'Ventral tegmental area',
+  'Neurônios de dopamina que projetam ao núcleo accumbens, à amígdala, ao hipocampo e ao córtex pré-frontal: recompensa, motivação e memória. A malha reúne o núcleo pigmentado parabraquial, a maior parte dela, e a área tegmental ventral propriamente dita.':
+    'Dopamine neurons that project to the nucleus accumbens, the amygdala, the hippocampus and the prefrontal cortex: reward, motivation and memory. The mesh joins the parabrachial pigmented nucleus, most of it, and the ventral tegmental area proper.',
+  'Núcleo rubro':
+    'Red nucleus',
+  'No ser humano é quase todo parvocelular: recebe o córtex motor e o cerebelo e projeta à oliva inferior, num circuito ligado ao aprendizado e à correção dos movimentos. A parte magnocelular, de onde sai o trato rubroespinhal, é pequena.':
+    'In humans it is almost all parvocellular: it receives the motor cortex and the cerebellum and projects to the inferior olive, in a circuit linked to the learning and correction of movements. The magnocellular part, where the rubrospinal tract starts, is small.',
+  'Núcleo subtalâmico':
+    'Subthalamic nucleus',
+  'Único dos núcleos da base com saída excitatória (glutamato): recebe o córtex motor e o globo pálido externo, e excita os dois segmentos do pálido e a substância negra, freando movimentos. É um dos principais alvos da estimulação cerebral profunda na doença de Parkinson; uma lesão nele pode causar hemibalismo.':
+    'The only one of the basal ganglia with an excitatory output (glutamate): it receives the motor cortex and the external globus pallidus, and excites both segments of the pallidum and the substantia nigra, holding movements back. It is one of the main targets of deep brain stimulation in Parkinson\'s disease; a lesion in it can cause hemiballismus.',
+  'Substância cinzenta periaquedutal':
+    'Periaqueductal grey',
+  'Fica em volta do aqueduto cerebral. Modula a dor por vias descendentes sensíveis a opioides e organiza respostas de defesa, a vocalização e ajustes da pressão arterial e da respiração.':
+    'It surrounds the cerebral aqueduct. It modulates pain through descending pathways sensitive to opioids and organises defensive responses, vocalisation and adjustments of blood pressure and breathing.',
+  'Núcleo dorsal da rafe':
+    'Dorsal raphe nucleus',
+  'O maior grupo de neurônios de serotonina do encéfalo, com ~165 mil deles no ser humano. Projeta a quase todo o prosencéfalo e participa da regulação do sono e da vigília, do humor e do controle dos impulsos.':
+    'The largest group of serotonin neurons in the brain, with ~165,000 of them in humans. It projects to almost the whole forebrain and takes part in the regulation of sleep and wakefulness, mood and impulse control.',
+  'Núcleo mediano da rafe':
+    'Median raphe nucleus',
+  'Neurônios de serotonina, de glutamato e de GABA que projetam sobretudo ao hipocampo e ao septo, onde influenciam o ritmo teta e a memória.':
+    'Serotonin, glutamate and GABA neurons that project mostly to the hippocampus and the septum, where they influence the theta rhythm and memory.',
+  'Locus cerúleo':
+    'Locus coeruleus',
+  'Coluna fina na ponte, com neurônios cheios de neuromelanina: de ~20 a ~50 mil de cada lado, conforme o estudo. É a principal fonte de noradrenalina do encéfalo: alerta, atenção e resposta ao estresse. Está entre os primeiros lugares com alterações da doença de Alzheimer e da de Parkinson.':
+    'A thin column in the pons, with neurons full of neuromelanin: ~20,000 to ~50,000 on each side, depending on the study. It is the main source of noradrenaline in the brain: alertness, attention and the response to stress. It is among the first places with changes in Alzheimer\'s and in Parkinson\'s disease.',
+  'Núcleo tegmental laterodorsal':
+    'Laterodorsal tegmental nucleus',
+  'Neurônios de acetilcolina, entre outros de glutamato e de GABA, que projetam ao tálamo e à área tegmental ventral: vigília, sono REM e recompensa.':
+    'Acetylcholine neurons, among others of glutamate and GABA, that project to the thalamus and the ventral tegmental area: wakefulness, REM sleep and reward.',
+  'Núcleo pedunculopontino':
+    'Pedunculopontine nucleus',
+  'Neurônios de acetilcolina, de glutamato e de GABA, ligados ao tálamo e aos núcleos da base: vigília, sono REM e marcha. É um alvo experimental da estimulação cerebral profunda para o congelamento da marcha.':
+    'Acetylcholine, glutamate and GABA neurons, linked to the thalamus and the basal ganglia: wakefulness, REM sleep and gait. It is an experimental target of deep brain stimulation for freezing of gait.',
+  'Complexo parabraquial':
+    'Parabrachial complex',
+  'Em volta do pedúnculo cerebelar superior: leva sinais de dor, de paladar e das vísceras ao hipotálamo, à amígdala e ao tálamo, e desperta do sono quando o CO₂ sobe.':
+    'Around the superior cerebellar peduncle: it carries signals of pain, taste and the viscera to the hypothalamus, the amygdala and the thalamus, and wakes from sleep when CO₂ rises.',
+  'Núcleo reticular pontino oral':
+    'Oral pontine reticular nucleus',
+  'Parte superior da formação reticular da ponte, ligada à ativação do córtex e à geração do sono REM.':
+    'Upper part of the reticular formation of the pons, linked to the activation of the cortex and the generation of REM sleep.',
+  'Formação reticular do mesencéfalo':
+    'Midbrain reticular formation',
+  'Rede de neurônios entre os tratos do mesencéfalo. Ajuda a manter a vigília, por projeções ao tálamo e ao prosencéfalo basal, e participa do controle dos movimentos dos olhos e da cabeça.':
+    'A network of neurons between the tracts of the midbrain. It helps to keep wakefulness, through projections to the thalamus and the basal forebrain, and takes part in the control of eye and head movements.',
+  'Neurônio dopaminérgico':
+    'Dopaminergic neuron',
+  'Neurônio grande, de poucos dendritos longos. Os da substância negra acumulam neuromelanina, um pigmento escuro, ao longo da vida. O axônio se ramifica muito: em roedores, um só neurônio forma centenas de milhares de terminais no estriado.':
+    'A large neuron with a few long dendrites. Those of the substantia nigra gather neuromelanin, a dark pigment, throughout life. The axon branches a great deal: in rodents, a single neuron forms hundreds of thousands of terminals in the striatum.',
+  'Neurônio da parte reticulada (GABA)':
+    'Neuron of the pars reticulata (GABA)',
+  'Neurônio inibitório de disparo contínuo, parecido com os do globo pálido interno. Projeta ao tálamo, ao colículo superior e ao tegmento.':
+    'An inhibitory neuron that fires continuously, similar to those of the internal globus pallidus. It projects to the thalamus, the superior colliculus and the tegmentum.',
+  'Neurônio do núcleo subtalâmico':
+    'Neuron of the subthalamic nucleus',
+  'Neurônio excitatório (glutamato) de disparo espontâneo, com dendritos longos e poucos espinhos. Recebe GABA do globo pálido externo e glutamato do córtex.':
+    'An excitatory (glutamate) neuron that fires spontaneously, with long dendrites and few spines. It receives GABA from the external globus pallidus and glutamate from the cortex.',
+  'Neurônio do núcleo rubro':
+    'Neuron of the red nucleus',
+  'Neurônio de projeção excitatório. No ser humano, quase todos são da parte parvocelular e projetam à oliva inferior.':
+    'An excitatory projection neuron. In humans, almost all belong to the parvocellular part and project to the inferior olive.',
+  'Neurônio serotoninérgico':
+    'Serotonergic neuron',
+  'Produz serotonina e a libera por axônios finos que alcançam quase todo o prosencéfalo, em boa parte por varicosidades sem sinapse definida.':
+    'It makes serotonin and releases it from thin axons that reach almost the whole forebrain, to a large extent from varicosities without a defined synapse.',
+  'Neurônio noradrenérgico':
+    'Noradrenergic neuron',
+  'Neurônio grande, com neuromelanina. O axônio se divide e alcança regiões distantes, do córtex à medula, onde libera noradrenalina.':
+    'A large neuron with neuromelanin. The axon divides and reaches distant regions, from the cortex to the spinal cord, where it releases noradrenaline.',
+  'Neurônio colinérgico do tegmento':
+    'Cholinergic neuron of the tegmentum',
+  'Produz acetilcolina. Projeta ao tálamo, aos núcleos da base e à formação reticular.':
+    'It makes acetylcholine. It projects to the thalamus, the basal ganglia and the reticular formation.',
+  'Neurônio da formação reticular':
+    'Neuron of the reticular formation',
+  'Neurônio de projeção com poucos dendritos, longos e pouco ramificados, que passam entre os feixes de fibras e recebem entradas de muitas origens.':
+    'A projection neuron with few dendrites, long and with few branches, that pass between the bundles of fibres and receive inputs from many sources.',
+  'Neurônio da substância cinzenta periaquedutal':
+    'Neuron of the periaqueductal grey',
+  'Neurônio pequeno, fusiforme ou multipolar. Há excitatórios (glutamato) e inibitórios (GABA), estes sensíveis a opioides.':
+    'A small neuron, spindle-shaped or multipolar. Some are excitatory (glutamate) and some inhibitory (GABA), the latter sensitive to opioids.',
+  'O tronco mistura muitos núcleos com grandes tratos de substância branca (pedúnculos cerebrais, base da ponte, pirâmides). Alguns núcleos do mesencéfalo e da ponte têm malha e tecido próprios. No resto do tronco, e em todo o bulbo, o que se vê é um tecido médio, de neurônios multipolares entre feixes de axônios, que não representa um núcleo em particular.':
+    'The brainstem mixes many nuclei with large tracts of white matter (cerebral peduncles, base of the pons, pyramids). Some nuclei of the midbrain and the pons have their own mesh and tissue. In the rest of the brainstem, and in the whole medulla, what is shown is an average tissue, of multipolar neurons between bundles of axons, which does not stand for any nucleus in particular.',
+  'Substância negra — parte compacta':
+    'Substantia nigra — pars compacta',
+  'Grupos densos de neurônios de dopamina, grandes e cheios de neuromelanina (o marrom no corte), separados por espaços com menos células. No ser humano, a substância negra inteira tem 4 a 10 mil neurônios por mm³. Boa parte das sinapses que chegam a estes neurônios é inibitória (GABA).':
+    'Dense groups of dopamine neurons, large and full of neuromelanin (the brown in the section), separated by spaces with fewer cells. In humans, the whole substantia nigra has 4,000 to 10,000 neurons per mm³. A large share of the synapses on these neurons is inhibitory (GABA).',
+  'Neurônios de dopamina, cujos dendritos descem à parte reticulada, e alguns interneurônios.':
+    'Dopamine neurons, whose dendrites go down into the pars reticulata, and some interneurons.',
+  'Substância negra — parte reticulada':
+    'Substantia nigra — pars reticulata',
+  'Lembra o globo pálido: poucos neurônios, grandes e inibitórios, entre feixes de axônios. Seus dendritos são cobertos por terminais que vêm do estriado (GABA) e, em menor número, do núcleo subtalâmico (glutamato). Os dendritos dos neurônios de dopamina da parte compacta também passam por aqui.':
+    'It resembles the globus pallidus: few neurons, large and inhibitory, between bundles of axons. Their dendrites are covered with terminals from the striatum (GABA) and, fewer, from the subthalamic nucleus (glutamate). The dendrites of the dopamine neurons of the pars compacta also pass through here.',
+  'Dendritos longos, cobertos de terminais, entre os axônios que vêm do estriado.':
+    'Long dendrites, covered with terminals, between the axons that come from the striatum.',
+  'Neurônios de dopamina menores e mais espalhados que os da substância negra, com menos neuromelanina, misturados a neurônios de GABA e de glutamato; alguns liberam dopamina e glutamato.':
+    'Dopamine neurons smaller and more spread out than those of the substantia nigra, with less neuromelanin, mixed with GABA and glutamate neurons; some release both dopamine and glutamate.',
+  'Neurônios de dopamina, de GABA e de glutamato entre fibras.':
+    'Dopamine, GABA and glutamate neurons between fibres.',
+  'Núcleo rubro — parte parvocelular':
+    'Red nucleus — parvocellular part',
+  'Neurônios médios, com alguns pequenos, entre os muitos axônios mielinizados que o atravessam, vindos do cerebelo pelo pedúnculo cerebelar superior. Os gigantes da parte magnocelular, comuns em outros mamíferos, são raros no ser humano e não estão desenhados.':
+    'Medium-sized neurons, with some small ones, between the many myelinated axons that cross it, coming from the cerebellum through the superior cerebellar peduncle. The giant ones of the magnocellular part, common in other mammals, are rare in humans and are not drawn.',
+  'Neurônios de projeção à oliva inferior, interneurônios e fibras do cerebelo.':
+    'Neurons that project to the inferior olive, interneurons and fibres from the cerebellum.',
+  'Núcleo pequeno, em forma de lente, com ~3.300 neurônios por mm³ no ser humano, quase todos de projeção e excitatórios. Recebe o córtex diretamente (via hiperdireta) e troca conexões com o globo pálido externo.':
+    'A small, lens-shaped nucleus, with ~3,300 neurons per mm³ in humans, almost all of them excitatory projection neurons. It receives the cortex directly (the hyperdirect pathway) and exchanges connections with the external globus pallidus.',
+  'Neurônios de glutamato com dendritos longos e entrelaçados.':
+    'Glutamate neurons with long, interwoven dendrites.',
+  'Células pequenas e próximas umas das outras, um pouco maiores longe do aqueduto. É dividida em colunas ao longo dele, com funções diferentes, que não estão separadas aqui.':
+    'Small cells close to one another, a little larger away from the aqueduct. It is divided into columns along it, with different functions, which are not separated here.',
+  'Neurônios pequenos, com poucas fibras mielinizadas entre eles.':
+    'Small neurons, with few myelinated fibres between them.',
+  'Núcleos da rafe — serotonina':
+    'Raphe nuclei — serotonin',
+  'Na linha média do tronco: neurônios de serotonina, de tamanho médio, misturados a outros de GABA e de glutamato. No ser humano, o núcleo dorsal tem ~165 mil neurônios de serotonina; em roedores, no mediano, eles são a minoria.':
+    'On the midline of the brainstem: medium-sized serotonin neurons mixed with others of GABA and glutamate. In humans, the dorsal nucleus has ~165,000 serotonin neurons; in rodents, in the median one, they are the minority.',
+  'Neurônios de serotonina e interneurônios entre fibras que cruzam a linha média.':
+    'Serotonin neurons and interneurons between fibres that cross the midline.',
+  'Locus cerúleo — noradrenalina':
+    'Locus coeruleus — noradrenaline',
+  'Neurônios grandes e agrupados, quase todos de noradrenalina e com neuromelanina. São poucos, de ~20 a ~50 mil de cada lado no ser humano, conforme o estudo, mas os axônios deles chegam a quase todo o encéfalo e à medula.':
+    'Large neurons in a tight group, almost all of them noradrenergic and with neuromelanin. They are few, ~20,000 to ~50,000 on each side in humans, depending on the study, but their axons reach almost the whole brain and the spinal cord.',
+  'Neurônios de noradrenalina, cujos dendritos saem do núcleo, e poucos interneurônios.':
+    'Noradrenaline neurons, whose dendrites leave the nucleus, and a few interneurons.',
+  'Tegmento — neurônios colinérgicos':
+    'Tegmentum — cholinergic neurons',
+  'O núcleo pedunculopontino e o laterodorsal: neurônios de acetilcolina, ~20 mil nos dois juntos no ser humano, espalhados entre outros mais numerosos, de glutamato e de GABA, e entre fibras.':
+    'The pedunculopontine and the laterodorsal nuclei: acetylcholine neurons, ~20,000 in the two together in humans, scattered among others, more numerous, of glutamate and GABA, and among fibres.',
+  'Neurônios de acetilcolina, de glutamato e de GABA entre fibras do pedúnculo cerebelar superior.':
+    'Acetylcholine, glutamate and GABA neurons between fibres of the superior cerebellar peduncle.',
+  'Formação reticular':
+    'Reticular formation',
+  'Neurônios de tamanhos variados, sem limites nítidos entre os grupos, numa rede atravessada por feixes de fibras (daí o nome). É o tecido usado também para o complexo parabraquial, cujos neurônios são menores.':
+    'Neurons of varied sizes, without clear borders between the groups, in a network crossed by bundles of fibres (hence the name). This tissue is also used for the parabrachial complex, whose neurons are smaller.',
+  'Dendritos longos entre os feixes que sobem e descem pelo tronco.':
+    'Long dendrites between the bundles that go up and down the brainstem.',
 };

@@ -247,6 +247,74 @@ export function buildDiveGeometry() {
   return toGeometry(out);
 }
 
+// Contacts on the shaft of a dendrite, without a spine: the shapes shared by the synapse scenes of
+// synapse-shaft.js and by the terminal that the view dives into (nanometres; the dendrite and the axon run
+// along x, the contact is at the origin). R, axis: radius of the dendrite and height of its axis; flat: how far
+// the flat contact goes to each side of it; rise: from there up to the round surface; T: the terminal in focus (centre,
+// half axes, unevenness); next: the next swelling of its axon (x, half length, radius); others: the
+// terminals around, by position along the dendrite (x) and around it (deg from the contact), and half axes
+// along the dendrite, away from it and around it.
+export const SHAFT_SYN = {
+  gaba: {
+    R: 505, axis: -460, flat: [260, 260], rise: 70, T: { c: [0, 440, 0], r: [552, 480, 480], wave: 24 }, axonY: 560, axonR: 108, next: [-3200, 430, 215],
+    others: [
+      { x: -720, deg: 92, r: [430, 300, 330] }, { x: 260, deg: -94, r: [440, 290, 320] }, { x: -260, deg: 178, r: [420, 310, 330] }, { x: 1180, deg: 38, r: [400, 280, 310] },
+      { x: -1420, deg: -48, r: [440, 300, 330] }, { x: 930, deg: 142, r: [430, 300, 320] }, { x: 1300, deg: -126, r: [410, 290, 320] }, { x: -1560, deg: 142, r: [520, 330, 400], glu: true },
+    ],
+  },
+  sensory: {
+    R: 850, axis: -612, flat: [1300, 2350], rise: 270, T: { c: [0, 700, 0], r: [2000, 850, 1050], wave: 60 }, axonY: 800, axonR: 170, next: [-4350, 560, 390],
+    others: [{ c: [1850, 230, 60], r: [540, 330, 430], stalk: [[2150, 330, 300], [2700, 560, 900], [3300, 800, 1450], [3900, 950, 1950]] }],
+  },
+};
+export const SYNAPSE_OF = { thalamus: 'sensory', pallidum: 'gaba', nigra: 'gaba', nigrar: 'gaba' };   // tissue -> scene (the others: a spine)
+const DEG = Math.PI / 180;
+export const liftOff = (dx) => 330 * smooth01(420, 1300, Math.abs(dx));   // the axons of the other terminals leave the dendrite
+export function terminalFrame(S, o) {
+  const a = o.deg * DEG, radial = new V3(0, Math.cos(a), Math.sin(a)), side = new V3(0, -Math.sin(a), Math.cos(a));
+  const at = (dx, up = 0) => { const h = S.R + 20 + o.r[1] * 0.72 + up; return [o.x + dx, S.axis + radial.y * h, radial.z * h]; };
+  return { radial, side, at, c: new V3(...at(0)) };
+}
+
+// The same terminals at the micrometre scale (µm, with the contact at the origin), in place of the spine of
+// buildDiveGeometry. They are opaque, so the parts pressed into the dendrite do not need to be cut.
+export function buildShaftDiveGeometry(kind) {
+  const S = SHAFT_SYN[kind], k = 1e-3, out = { pos: [], col: [], idx: [] }, noise = makeNoise(new Rng(523), 0.6, 5);
+  const ref = new V3(0, 0, 1), { c, r } = S.T, far = (x) => smooth01(S.next[0] / -1000 + 0.6, 9, Math.abs(x)), end = kind === 'sensory' ? c[0] + r[0] : Infinity;
+  // an axon along x with swellings [centre, half length, radius away from the axis, radius across]
+  const axon = (x0, x1, step, y, z, ar, bulbs, fade, col) => {
+    const rings = [];
+    for (let x = x0; x <= x1 + 1e-6; x += step) {
+      let ry = ar, rz = ar, cy = y(x), cz = z(x);
+      for (const [bx, bl, br, bz, by] of bulbs) {
+        const f = Math.sqrt(Math.max(0, 1 - ((x - bx) / bl) ** 2));
+        if (br * f > ry) { ry = br * f; rz = bz * f; if (by !== undefined) { const w = smooth01(ar, br, ry); cy = lerp(cy, by[0], w); cz = lerp(cz, by[1], w); } }
+      }
+      rings.push({ c: new V3(x, cy, cz), r: ry, sx: rz / ry, sz: 1, col: col(fade(x)), amp: 0.05 });
+    }
+    return rings;
+  };
+  const px = end * k, last = Number.isFinite(px) ? px - 0.012 : 36;
+  sweep(axon(-36, last, 0.045, (x) => (S.axonY * k) + 0.5 * Math.sin(x / 6.5 + 0.8) * far(x), (x) => 0.7 * Math.sin(x / 8.3 + 2.1) * far(x), S.axonR * k,
+    [[0, r[0] * k, r[1] * k, r[2] * k, [c[1] * k, 0]], [S.next[0] * k, S.next[1] * k, S.next[2] * k, S.next[2] * k]], (x) => 1 - smooth01(26, 36, Math.abs(x)), boutonCol),
+  kind === 'sensory' ? 26 : 18, out, { noise, ref, flat: { o: new V3(0, 0.01, 0), nrm: new V3(0, -1, 0), test: (p) => Math.abs(p.x) < r[0] * k } });
+  const tint = (R, G, B) => (a = 1) => [R, G, B, a];
+  for (const o of S.others) {
+    if (o.stalk) {   // the terminal of the interneuron, and its stalk
+      const col = tint(0.6, 0.48, 0.85), rings = [];
+      for (let i = 0; i <= 18; i++) { const u = -Math.cos(Math.PI * i / 18), f = Math.sqrt(Math.max(1e-6, 1 - u * u)); rings.push({ c: new V3(o.c[0] + u * o.r[0], o.c[1], o.c[2]).multiplyScalar(k), r: o.r[1] * f * k, sx: o.r[2] / o.r[1], sz: 1, col: col(), amp: 0.04 }); }
+      sweep(rings, 16, out, { noise, ref, flat: { o: new V3(0, 0.01, 0), nrm: new V3(0, -1, 0) } });
+      sweep([[o.c[0], o.c[1], o.c[2]], ...o.stalk].map((p, i) => ({ c: new V3(...p).multiplyScalar(k), r: 0.062, col: col(i > 3 ? 0 : 1) })), 8, out, { ref: new V3(0, 1, 0) });
+      continue;
+    }
+    const F = terminalFrame(S, o), col = o.glu ? tint(0.85, 0.42, 0.6) : boutonCol, y = (x) => F.at(x / k - o.x, liftOff(x / k - o.x))[1] * k, z = (x) => F.at(x / k - o.x, liftOff(x / k - o.x))[2] * k;
+    sweep(axon(o.x * k - 2.3, o.x * k + 2.3, 0.07, y, z, 0.072, [[o.x * k, o.r[0] * k, o.r[1] * k, o.r[1] * k]], (x) => 1 - smooth01(1.4, 2.3, Math.abs(x - o.x * k)), col), 12, out, { noise, ref });
+  }
+  const g = toGeometry(out);
+  g.rotateY(-Math.PI / 2);   // to the frame of the micro scene, where the dendrite runs along z
+  return g;
+}
+
 // Materials for the spines and boutons (colours per vertex): opaque, and for the faded ends of the
 // axons transparent without writing depth (so that they do not hide what lies behind them).
 export function spineMaterial() {

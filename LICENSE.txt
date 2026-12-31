@@ -30,6 +30,9 @@ Escopo: esta licença MIT cobre só o código e os textos originais deste projet
 - data/brain.mesh.gz, data/white.mesh.gz, data/brain.json: obras derivadas das malhas
   "Brain for Blender" de Anderson M. Winkler, licença CC BY-SA 3.0. Ver
   data/LICENSE-meshes.txt.
+- data/nuclei.mesh.gz (e a entrada "nuclei" do data/brain.json): obra derivada dos
+  atlas CIT168 (CC BY 4.0) e Harvard Ascending Arousal Network v2.0 (CC0) e das
+  malhas acima, licença CC BY-SA 4.0. Ver data/LICENSE-meshes.txt.
 - og-image.png: imagem da pré-visualização do link, gerada a partir
   dessas malhas; também CC BY-SA 3.0 (atribuição: Anderson M. Winkler,
   Brain for Blender, brainder.org).

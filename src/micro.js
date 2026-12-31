@@ -4,12 +4,12 @@
 import * as THREE from 'three';
 import { Rng, grow, LineBuffer, makeNeuriteMaterial, buildTubes, pyramidSomaGeometry, STAGGER_GLSL } from './morph.js';
 import { tr } from './i18n.js';
-import { buildSpineVariants, buildDiveGeometry, spineMaterial } from './spines.js';
+import { buildSpineVariants, buildDiveGeometry, buildShaftDiveGeometry, spineMaterial, SHAFT_SYN, SYNAPSE_OF } from './spines.js';
 import { CORTEX_KEYS } from './tissue.js';
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0);
-const SHAFT_R = 0.505;   // µm: mean radius of the dendrite in the synapse scene (synapse.js: shaftR)
+const SHAFT_R = 0.505;   // µm: mean radius of the dendrite in the synapse scene (synapse.js: shaftR); see also SHAFT_SYN
 const MAX_BLOCKS = 3;    // tissue blocks kept built (see MicroScene.evict)
 
 export const CELL_TYPES = {
@@ -37,6 +37,15 @@ export const CELL_TYPES = {
   multipolar: { pt: 'Neurônio de projeção multipolar', color: [0.95, 0.7, 0.35], desc: 'Neurônio de projeção típico de núcleos subcorticais e do tronco encefálico.' },
   pyr_bla: { pt: 'Neurônio principal da amígdala basolateral', color: [0.95, 0.65, 0.45], desc: 'Excitatório (glutamato), parecido com um piramidal: soma triangular e dendritos cheios de espinhos, mas sem uma orientação comum. Projeta ao núcleo central da amígdala, ao estriado ventral e ao córtex pré-frontal.' },
   pallidal: { pt: 'Neurônio do globo pálido', color: [0.95, 0.7, 0.35], desc: 'Grande neurônio inibitório (GABA) de disparo contínuo, com poucos dendritos, longos, grossos e quase sem espinhos, cobertos por terminais que vêm sobretudo do estriado (GABA) e do núcleo subtalâmico (glutamato).' },
+  dopamine: { pt: 'Neurônio dopaminérgico', color: [1.0, 0.72, 0.25], desc: 'Neurônio grande, de poucos dendritos longos. Os da substância negra acumulam neuromelanina, um pigmento escuro, ao longo da vida. O axônio se ramifica muito: em roedores, um só neurônio forma centenas de milhares de terminais no estriado.' },
+  snr: { pt: 'Neurônio da parte reticulada (GABA)', color: [0.95, 0.7, 0.35], desc: 'Neurônio inibitório de disparo contínuo, parecido com os do globo pálido interno. Projeta ao tálamo, ao colículo superior e ao tegmento.' },
+  stn: { pt: 'Neurônio do núcleo subtalâmico', color: [0.45, 0.95, 0.5], desc: 'Neurônio excitatório (glutamato) de disparo espontâneo, com dendritos longos e poucos espinhos. Recebe GABA do globo pálido externo e glutamato do córtex.' },
+  rubral: { pt: 'Neurônio do núcleo rubro', color: [1.0, 0.5, 0.4], desc: 'Neurônio de projeção excitatório. No ser humano, quase todos são da parte parvocelular e projetam à oliva inferior.' },
+  serotonergic: { pt: 'Neurônio serotoninérgico', color: [0.4, 0.9, 1.0], desc: 'Produz serotonina e a libera por axônios finos que alcançam quase todo o prosencéfalo, em boa parte por varicosidades sem sinapse definida.' },
+  noradrenergic: { pt: 'Neurônio noradrenérgico', color: [0.45, 0.6, 1.0], desc: 'Neurônio grande, com neuromelanina. O axônio se divide e alcança regiões distantes, do córtex à medula, onde libera noradrenalina.' },
+  cholinergic_teg: { pt: 'Neurônio colinérgico do tegmento', color: [0.7, 1.0, 0.45], desc: 'Produz acetilcolina. Projeta ao tálamo, aos núcleos da base e à formação reticular.' },
+  reticular: { pt: 'Neurônio da formação reticular', color: [0.7, 0.65, 1.0], desc: 'Neurônio de projeção com poucos dendritos, longos e pouco ramificados, que passam entre os feixes de fibras e recebem entradas de muitas origens.' },
+  pag_cell: { pt: 'Neurônio da substância cinzenta periaquedutal', color: [0.55, 0.75, 1.0], desc: 'Neurônio pequeno, fusiforme ou multipolar. Há excitatórios (glutamato) e inibitórios (GABA), estes sensíveis a opioides.' },
   interneuron: { pt: 'Interneurônio local (GABA)', color: [1.0, 0.45, 0.3], desc: 'Neurônio inibitório de circuito local.' },
   astro: { pt: 'Astrócito', color: [0.55, 0.75, 1.0], glia: true, desc: 'Célula glial em forma de estrela: regula íons e neurotransmissores, nutre os neurônios, forma a barreira hematoencefálica e participa da sinapse tripartite. O astrócito protoplasmático humano tem ~140 µm de diâmetro, 2,6 vezes o do camundongo.' },
   oligo: { pt: 'Oligodendrócito', color: [0.85, 0.85, 0.95], glia: true, desc: 'Célula glial que produz a bainha de mielina em torno de até ~50 axônios, permitindo a condução saltatória.' },
@@ -91,6 +100,13 @@ function pyramidal(rng, p, ctx, o) {
     bias: DOWN, yMin: ctx.yMin, branchP: 0.03, childLen: [80, 300],
   });
   return { branches: br, soma: soma(p, o.somaR, 'pyr') };
+}
+
+function radiating(rng, p, ctx, { r, n, len, r0, shape = 'round', branchP = 0.025, axon = 900 }) {
+  const br = [], lim = { yMax: -3, yMin: ctx.yMin };
+  dendrites(rng, br, p, rng.int(n[0], n[1]), len, { somaR: r, r0, jitter: 0.12, branchP, maxDepth: 2, childLen: [len[0] * 0.3, len[1] * 0.4], ...lim });
+  axonTree(rng, br, p, rng.unit(), axon, { branchP: 0.01, ...lim });
+  return { branches: br, soma: soma(p, r, shape) };
 }
 
 const GEN = {
@@ -240,6 +256,16 @@ const GEN = {
     axonTree(rng, br, p, rng.unit(), 900, { branchP: 0.01, yMax: -3, yMin: ctx.yMin });
     return { branches: br, soma: soma(p, 13, 'fusiform') };
   },
+  // Nuclei of the brainstem: cells with few dendrites, long and little branched, that differ in size and number
+  dopamine: (rng, p, ctx) => radiating(rng, p, ctx, { r: rng.range(12, 16), n: [3, 5], len: [350, 600], r0: 2.4, shape: 'fusiform' }),
+  snr: (rng, p, ctx) => radiating(rng, p, ctx, { r: rng.range(10, 14), n: [3, 5], len: [350, 600], r0: 2.1, shape: 'fusiform' }),
+  stn: (rng, p, ctx) => radiating(rng, p, ctx, { r: rng.range(9, 12), n: [5, 7], len: [200, 380], r0: 1.8, branchP: 0.045 }),
+  rubral: (rng, p, ctx) => radiating(rng, p, ctx, { r: rng.range(11, 17), n: [5, 8], len: [250, 420], r0: 2.1, branchP: 0.045 }),
+  serotonergic: (rng, p, ctx) => radiating(rng, p, ctx, { r: rng.range(9, 13), n: [4, 6], len: [200, 380], r0: 1.6, shape: 'fusiform' }),
+  noradrenergic: (rng, p, ctx) => radiating(rng, p, ctx, { r: rng.range(13, 17), n: [4, 6], len: [250, 450], r0: 2 }),
+  cholinergic_teg: (rng, p, ctx) => radiating(rng, p, ctx, { r: rng.range(10, 14), n: [4, 6], len: [250, 420], r0: 1.8, shape: 'fusiform' }),
+  reticular: (rng, p, ctx) => radiating(rng, p, ctx, { r: rng.range(9, 16), n: [4, 6], len: [350, 600], r0: 1.9 }),
+  pag_cell: (rng, p, ctx) => radiating(rng, p, ctx, { r: rng.range(6, 8.5), n: [3, 5], len: [120, 240], r0: 1.1, shape: 'fusiform', axon: 600 }),
   interneuron: (rng, p, ctx) => {
     const br = [];
     dendrites(rng, br, p, rng.int(3, 5), [80, 150], { somaR: 6, r0: 1, yMax: -3, yMin: ctx.yMin });
@@ -421,9 +447,69 @@ export const PROFILES = {
   },
   brainstem: {
     name: 'Tronco encefálico — núcleos entre tratos de fibras', W: 1400, D: 400,
-    note: 'A malha é uma só, mas o tronco mistura muitos núcleos com grandes tratos de substância branca (pedúnculos cerebrais, base da ponte, pirâmides). O que se vê aqui é um tecido médio, de neurônios multipolares entre feixes de axônios; ele não representa um núcleo em particular.',
+    note: 'O tronco mistura muitos núcleos com grandes tratos de substância branca (pedúnculos cerebrais, base da ponte, pirâmides). Alguns núcleos do mesencéfalo e da ponte têm malha e tecido próprios. No resto do tronco, e em todo o bulbo, o que se vê é um tecido médio, de neurônios multipolares entre feixes de axônios, que não representa um núcleo em particular.',
     layers: [{ id: 'N', name: 'Neurópilo e feixes', t: 1300, dots: 0.3, cells: [['multipolar', 14], ['interneuron', 5], ['oligo', 10], ['astro', 8]], desc: 'Neurônios de projeção e fibras de passagem.' }],
     focal: { type: 'multipolar', layer: 'N' }, fibers: 150,
+  },
+  nigra: {
+    name: 'Substância negra — parte compacta', W: 1400, D: 400,
+    note: 'Grupos densos de neurônios de dopamina, grandes e cheios de neuromelanina (o marrom no corte), separados por espaços com menos células. No ser humano, a substância negra inteira tem 4 a 10 mil neurônios por mm³. Boa parte das sinapses que chegam a estes neurônios é inibitória (GABA).',
+    layers: [{ id: 'N', name: 'Neurópilo', t: 1300, dots: 0.4, cells: [['dopamine', 22], ['interneuron', 3], ['astro', 8]], desc: 'Neurônios de dopamina, cujos dendritos descem à parte reticulada, e alguns interneurônios.' }],
+    focal: { type: 'dopamine', layer: 'N' }, fibers: 50,
+  },
+  nigrar: {
+    name: 'Substância negra — parte reticulada', W: 1400, D: 400,
+    note: 'Lembra o globo pálido: poucos neurônios, grandes e inibitórios, entre feixes de axônios. Seus dendritos são cobertos por terminais que vêm do estriado (GABA) e, em menor número, do núcleo subtalâmico (glutamato). Os dendritos dos neurônios de dopamina da parte compacta também passam por aqui.',
+    layers: [{ id: 'N', name: 'Neurópilo', t: 1300, dots: 0.22, cells: [['snr', 13], ['dopamine', 1], ['oligo', 9], ['astro', 8]], desc: 'Dendritos longos, cobertos de terminais, entre os axônios que vêm do estriado.' }],
+    focal: { type: 'snr', layer: 'N' }, fibers: 120,
+  },
+  vta: {
+    name: 'Área tegmental ventral', W: 1400, D: 400,
+    note: 'Neurônios de dopamina menores e mais espalhados que os da substância negra, com menos neuromelanina, misturados a neurônios de GABA e de glutamato; alguns liberam dopamina e glutamato.',
+    layers: [{ id: 'N', name: 'Neurópilo', t: 1300, dots: 0.35, cells: [['dopamine', 14], ['interneuron', 6], ['multipolar', 2], ['astro', 8]], desc: 'Neurônios de dopamina, de GABA e de glutamato entre fibras.' }],
+    focal: { type: 'dopamine', layer: 'N' }, fibers: 70,
+  },
+  ruber: {
+    name: 'Núcleo rubro — parte parvocelular', W: 1400, D: 400,
+    note: 'Neurônios médios, com alguns pequenos, entre os muitos axônios mielinizados que o atravessam, vindos do cerebelo pelo pedúnculo cerebelar superior. Os gigantes da parte magnocelular, comuns em outros mamíferos, são raros no ser humano e não estão desenhados.',
+    layers: [{ id: 'N', name: 'Neurópilo', t: 1300, dots: 0.3, cells: [['rubral', 14], ['interneuron', 4], ['oligo', 8], ['astro', 8]], desc: 'Neurônios de projeção à oliva inferior, interneurônios e fibras do cerebelo.' }],
+    focal: { type: 'rubral', layer: 'N' }, fibers: 130,
+  },
+  subthalamic: {
+    name: 'Núcleo subtalâmico', W: 1400, D: 400,
+    note: 'Núcleo pequeno, em forma de lente, com ~3.300 neurônios por mm³ no ser humano, quase todos de projeção e excitatórios. Recebe o córtex diretamente (via hiperdireta) e troca conexões com o globo pálido externo.',
+    layers: [{ id: 'N', name: 'Neurópilo', t: 1300, dots: 0.4, cells: [['stn', 24], ['interneuron', 1], ['astro', 8]], desc: 'Neurônios de glutamato com dendritos longos e entrelaçados.' }],
+    focal: { type: 'stn', layer: 'N' }, fibers: 50,
+  },
+  pag: {
+    name: 'Substância cinzenta periaquedutal', W: 1400, D: 400,
+    note: 'Células pequenas e próximas umas das outras, um pouco maiores longe do aqueduto. É dividida em colunas ao longo dele, com funções diferentes, que não estão separadas aqui.',
+    layers: [{ id: 'N', name: 'Neurópilo', t: 1300, dots: 0.8, cells: [['pag_cell', 34], ['interneuron', 6], ['astro', 9]], desc: 'Neurônios pequenos, com poucas fibras mielinizadas entre eles.' }],
+    focal: { type: 'pag_cell', layer: 'N' }, fibers: 12,
+  },
+  raphe: {
+    name: 'Núcleos da rafe — serotonina', W: 1400, D: 400,
+    note: 'Na linha média do tronco: neurônios de serotonina, de tamanho médio, misturados a outros de GABA e de glutamato. No ser humano, o núcleo dorsal tem ~165 mil neurônios de serotonina; em roedores, no mediano, eles são a minoria.',
+    layers: [{ id: 'N', name: 'Neurópilo', t: 1300, dots: 0.45, cells: [['serotonergic', 20], ['interneuron', 7], ['astro', 8]], desc: 'Neurônios de serotonina e interneurônios entre fibras que cruzam a linha média.' }],
+    focal: { type: 'serotonergic', layer: 'N' }, fibers: 60,
+  },
+  coeruleus: {
+    name: 'Locus cerúleo — noradrenalina', W: 1400, D: 400,
+    note: 'Neurônios grandes e agrupados, quase todos de noradrenalina e com neuromelanina. São poucos, de ~20 a ~50 mil de cada lado no ser humano, conforme o estudo, mas os axônios deles chegam a quase todo o encéfalo e à medula.',
+    layers: [{ id: 'N', name: 'Neurópilo', t: 1300, dots: 0.5, cells: [['noradrenergic', 30], ['interneuron', 3], ['astro', 8]], desc: 'Neurônios de noradrenalina, cujos dendritos saem do núcleo, e poucos interneurônios.' }],
+    focal: { type: 'noradrenergic', layer: 'N' }, fibers: 30,
+  },
+  tegmental: {
+    name: 'Tegmento — neurônios colinérgicos', W: 1400, D: 400,
+    note: 'O núcleo pedunculopontino e o laterodorsal: neurônios de acetilcolina, ~20 mil nos dois juntos no ser humano, espalhados entre outros mais numerosos, de glutamato e de GABA, e entre fibras.',
+    layers: [{ id: 'N', name: 'Neurópilo', t: 1300, dots: 0.35, cells: [['cholinergic_teg', 9], ['multipolar', 7], ['interneuron', 6], ['oligo', 7], ['astro', 8]], desc: 'Neurônios de acetilcolina, de glutamato e de GABA entre fibras do pedúnculo cerebelar superior.' }],
+    focal: { type: 'cholinergic_teg', layer: 'N' }, fibers: 110,
+  },
+  reticular: {
+    name: 'Formação reticular', W: 1400, D: 400,
+    note: 'Neurônios de tamanhos variados, sem limites nítidos entre os grupos, numa rede atravessada por feixes de fibras (daí o nome). É o tecido usado também para o complexo parabraquial, cujos neurônios são menores.',
+    layers: [{ id: 'N', name: 'Neurópilo e feixes', t: 1300, dots: 0.25, cells: [['reticular', 14], ['interneuron', 5], ['oligo', 9], ['astro', 8]], desc: 'Dendritos longos entre os feixes que sobem e descem pelo tronco.' }],
+    focal: { type: 'reticular', layer: 'N' }, fibers: 140,
   },
   whitematter: {
     name: 'Substância branca — feixes de axônios mielinizados', W: 1400, D: 400,
@@ -673,9 +759,9 @@ export class MicroScene {
 
     // spines: ~1 per µm of dendrite beyond the proximal shaft (density varies by cell type; human
     // Purkinje cells ~6.9/µm, Busch and Hansel 2025); at most ~12 000 are drawn
-    let density = { relay: 0.25, multipolar: 0.2, pallidal: 0.25, purkinje: 6.9 }[type] ?? 1.0;
+    let density = { relay: 0.25, multipolar: 0.2, pallidal: 0.25, purkinje: 6.9 }[type] ?? (type in SPARSE ? SPARSE[type] : 1.0);
     // the few spines of the pallidal neurons are on the thin ends of the dendrites
-    const rMax = type === 'pallidal' ? 0.6 : Infinity;
+    const rMax = ['pallidal', 'snr', 'dopamine'].includes(type) ? 0.6 : Infinity;
     const dendLen = dend.reduce((s, b) => s + (b.dists[b.dists.length - 1] - b.dists[0]), 0);
     density = Math.min(density, 12000 / Math.max(1, dendLen));
     const spines = [];
@@ -718,7 +804,7 @@ export class MicroScene {
       let w = pick.next() * wsum, v = 0;
       while (v < variants.length - 1 && (w -= variants[v].weight) > 0) v++;
       sp.variant = v; sp.inst = counts[v]++;
-      sp.fit = diveFit(dend[sp.bi], sp);
+      sp.fit = diveFit(dend[sp.bi], sp, SHAFT_SYN[SYNAPSE_OF[this.profileKey]]);
       sp.roll = pick.range(0, Math.PI * 2); sp.tint = pick.range(0.88, 1.04);
       sp.hi = false; sp.hidden = false;
       delete sp.tangent;
@@ -829,24 +915,32 @@ export class MicroScene {
   // to the nanometre model lines up; the dendrite around it gets a detailed surface.
   setDiveSpine(i) {
     if (this.diveAxon) { this.diveAxon.parent?.remove(this.diveAxon); disposeTree(this.diveAxon); this.diveAxon = null; }
-    if (this.diveSp) { this.diveSp.sp.hidden = false; this.diveSp.focal.spineLod.p = null; this.diveSp = null; }
+    if (this.diveSp) { for (const s of this.diveSp.gone) s.hidden = false; this.diveSp.focal.spineLod.p = null; this.diveSp = null; }
     this.diveIndex = i;
     if (i < 0 || !this.focal) return;
     const sp = this.focal.spines[i];
     // the molecules of the synapse scene have their real size only at scale 1 (nearestSpine looks for
     // a spine that has it already, within a few %)
-    if (sp.scale !== 1) { sp.scale = 1; sp.cleft.copy(sp.base).addScaledVector(sp.axis, 1.52); }
-    if (!this.diveGeo) { this.diveGeo = buildDiveGeometry(); this.diveGeo.userData.shared = true; }
+    const kind = SYNAPSE_OF[this.profileKey] ?? 'spine', S = SHAFT_SYN[kind];
+    if (S) {   // the contact is on the dendrite: from its axis (sp.base is 0.98 radii from it), as in the scene
+      const b = this.focal.dend[sp.bi], r = b.radii[sp.si] + (b.radii[sp.si + 1] - b.radii[sp.si]) * sp.t;
+      sp.scale = 1; sp.cleft.copy(sp.base).addScaledVector(sp.axis, -S.axis * 1e-3 - 0.98 * r);
+    } else if (sp.scale !== 1) { sp.scale = 1; sp.cleft.copy(sp.base).addScaledVector(sp.axis, 1.52); }
+    const geos = this.diveGeos ??= {};
+    if (!geos[kind]) { geos[kind] = S ? buildShaftDiveGeometry(kind) : buildDiveGeometry(); geos[kind].userData.shared = true; }
     const grp = new THREE.Group();
-    const mesh = new THREE.Mesh(this.diveGeo, spineMaterial());
-    mesh.position.copy(sp.base); mesh.quaternion.copy(sp.quat); mesh.scale.setScalar(sp.scale);
+    const mesh = new THREE.Mesh(geos[kind], spineMaterial());
+    mesh.position.copy(S ? sp.cleft : sp.base); mesh.quaternion.copy(sp.quat); mesh.scale.setScalar(sp.scale);
     grp.add(mesh);
     const shaft = shaftPatch(this.focal.dend[sp.bi], sp, 60);
     if (shaft) grp.add(new THREE.Mesh(shaft, new THREE.MeshStandardMaterial({ color: 0xffdcaa, roughness: 0.45, metalness: 0.05, emissive: 0x2a1a08 })));
     this.diveAxon = grp;
     this.focal.group.add(grp);
-    sp.hidden = true; this.focal.spineLod.p = null;
-    this.diveSp = { focal: this.focal, sp };
+    // a terminal on the shaft takes up a few µm of the dendrite: the spines there give way to it
+    const gone = S ? this.focal.spines.filter(s => s === sp || (s.bi === sp.bi && s.base.distanceTo(sp.base) < 6)) : [sp];
+    for (const s of gone) s.hidden = true;
+    this.focal.spineLod.p = null;
+    this.diveSp = { focal: this.focal, sp, gone };
   }
 
   pickCell(raycaster) {
@@ -889,6 +983,9 @@ export class MicroScene {
   }
 }
 
+// spines per µm of dendrite of the neurons of the brainstem: few (approximate)
+const SPARSE = { dopamine: 0.2, snr: 0.2, stn: 0.2, rubral: 0.25, serotonergic: 0.2, noradrenergic: 0.2, cholinergic_teg: 0.2, reticular: 0.2, pag_cell: 0.3 };
+
 const blockStretch = (k) => Math.round(Math.min(1.8, Math.max(0.5, k)) * 20) / 20;
 
 // How far (µm) an action potential runs back into the dendrites before it falls to 1/e, for the pulses
@@ -916,9 +1013,10 @@ function spineMatrix(sp, m) {
 // How badly the dendrite under a spine matches the shaft of the synapse scene (0: the same): its
 // radius against SHAFT_R at the size of that spine (the scene is drawn at the scale of the spine),
 // the spine against its true size (scale 1), and whether the branch goes on to both sides.
-function diveFit(b, sp) {
+// shaft: the contact is on the dendrite itself (SHAFT_SYN), so that only its radius counts.
+function diveFit(b, sp, shaft) {
   const r = b.radii[sp.si] + (b.radii[sp.si + 1] - b.radii[sp.si]) * sp.t, d = b.dists[sp.si] + (b.dists[sp.si + 1] - b.dists[sp.si]) * sp.t;
-  const size = Math.max(0, Math.abs(Math.log(r / (SHAFT_R * sp.scale))) - 0.05), own = Math.max(0, Math.abs(sp.scale - 1) - 0.04);
+  const size = Math.max(0, Math.abs(Math.log(r / (shaft ? shaft.R * 1e-3 : SHAFT_R * sp.scale))) - 0.05), own = shaft ? 0 : Math.max(0, Math.abs(sp.scale - 1) - 0.04);
   return size + 2 * own + (d - b.dists[0] < 5 || b.dists[b.dists.length - 1] - d < 5 ? 1 : 0);
 }
 

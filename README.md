@@ -117,12 +117,12 @@ e por fim os neurônios completos em 3D.
 
 | Nível | Escala | Conteúdo | Base |
 |---|---|---|---|
-| Cérebro inteiro / regiões | 30 cm a 1 cm | Superfície pial real, 68 regiões corticais (atlas Desikan-Killiany) e 32 malhas de estruturas subcorticais (tálamo, núcleos da base, hipocampo, amígdala, cerebelo, tronco, ventrículos, corpo caloso). No cerebelo, folhas e fissuras principais desenhadas por shader sobre a malha | Ressonância de um cérebro real (FreeSurfer); folhas do cerebelo procedurais |
+| Cérebro inteiro / regiões | 30 cm a 1 cm | Superfície pial real, 68 regiões corticais (atlas Desikan-Killiany) e 32 malhas de estruturas subcorticais (tálamo, núcleos da base, hipocampo, amígdala, cerebelo, tronco, ventrículos, corpo caloso), mais 25 malhas de núcleos do tronco encefálico e do subtálamo, trazidas de dois atlas. No cerebelo, folhas e fissuras principais desenhadas por shader sobre a malha | Ressonância de um cérebro real (FreeSurfer); folhas do cerebelo procedurais |
 | Corte histológico | 2 cm a 1 mm | Plano de corte que segue o contorno real dos giros e sulcos, com a espessura do córtex deste cérebro em cada ponto. A coloração de Nissl é gerada na GPU: córtex com as camadas do tipo de tecido local, substância branca pálida, hipocampo e cerebelo com as suas camadas (no cerebelo, também as folhas), núcleos subcorticais e ventrículos | Malhas reais + shader procedural |
 | Camadas e colunas | 3 mm a 0,4 mm | Corpos celulares em minicolunas (~40 µm), núcleo e nucléolo visíveis, glia e vasos. Por cima, como numa coloração de Golgi, uma amostra de neurônios completos aparece aos poucos, uma célula de cada vez | Modelo procedural baseado em histologia |
 | Neurônio | 300 µm a 30 µm | Neurônio em foco em 3D: soma, dendritos afunilados, axônio com segmento inicial e bainha de mielina | Procedural |
 | Dendrito e espinhos | 30 µm a 2 µm | Espinhos dendríticos (~1/µm) de formas variadas, sorteadas de um contínuo medido em espinhos humanos (pescoços curtos e longos, cabeças pequenas e grandes, alguns atarracados, ramificados e filopódios), cada um com o botão em passagem (*en passant*) de um axônio fino; superfície do dendrito irregular perto do espinho em foco | Procedural |
-| Sinapse | 2 µm a 50 nm | Axônio amielínico com botões em passagem (*en passant*), espinho em cogumelo com pescoço fino e dendrito com outros espinhos (fino, cogumelo, atarracado, filopódio) e mitocôndrias, todos com contorno orgânico contínuo. Membranas em bicamada lipídica, vesículas com glutamato, mitocôndrias com cristas, microtúbulos, actina, aparelho do espinho; zona ativa com canais de Ca²⁺, SNAREs, sinaptotagmina; receptores AMPA/NMDA (com bloqueio por Mg²⁺) e mGluR, PSD-95/Homer/Shank, CaMKII, neurexina–neuroligina, astrócito com transportadores EAAT. Ciclo animado em 7 etapas: potencial de ação, entrada de Ca²⁺, fusão em Ω, difusão, abertura dos receptores e PPSE, recaptação, endocitose por clatrina | Procedural |
+| Sinapse | 2 µm a 50 nm | Axônio amielínico com botões em passagem (*en passant*), espinho em cogumelo com pescoço fino e dendrito com outros espinhos (fino, cogumelo, atarracado, filopódio) e mitocôndrias, todos com contorno orgânico contínuo. Membranas em bicamada lipídica, vesículas com glutamato, mitocôndrias com cristas, microtúbulos, actina, aparelho do espinho; zona ativa com canais de Ca²⁺, SNAREs, sinaptotagmina; receptores AMPA/NMDA (com bloqueio por Mg²⁺) e mGluR, PSD-95/Homer/Shank, CaMKII, neurexina–neuroligina, astrócito com transportadores EAAT. Ciclo animado em 7 etapas: potencial de ação, entrada de Ca²⁺, fusão em Ω, difusão, abertura dos receptores e PPSE, recaptação, endocitose por clatrina. O tálamo, o globo pálido e a substância negra têm cenas próprias, sobre o tronco do dendrito | Procedural |
 
 O tecido mostrado depende de onde você mergulha:
 
@@ -146,7 +146,8 @@ O tecido mostrado depende de onde você mergulha:
 - **Tálamo** → neurônios de relé
 - **Amígdala** → complexo basolateral, com neurônios espinhosos parecidos com piramidais
 - **Globo pálido** → neurônios grandes, quase sem espinhos, entre feixes de mielina
-- **Tronco encefálico e diencéfalo ventral** → neurônios multipolares, um tecido médio que não representa um núcleo em particular
+- **Núcleos do mesencéfalo, da ponte e do subtálamo** → tecido próprio: substância negra compacta (dopamina, com neuromelanina) e reticulada (GABA), área tegmental ventral, núcleo rubro, núcleo subtalâmico, substância cinzenta periaquedutal, núcleos da rafe (serotonina), locus cerúleo (noradrenalina), núcleos pedunculopontino e laterodorsal (acetilcolina), complexo parabraquial e formação reticular
+- **Resto do tronco encefálico e do diencéfalo ventral** → neurônios multipolares, um tecido médio que não representa um núcleo em particular
 - **Corpo caloso, substância branca do cerebelo** → só axônios mielinizados e glia. Não há sinapses aí, então o zoom para nesse nível.
 - **Ventrículos** → líquido cefalorraquidiano, sem tecido nervoso: não há mergulho até as células.
 
@@ -172,7 +173,8 @@ O tecido mostrado depende de onde você mergulha:
 A pasta `tests/` tem testes que abrem o aplicativo num Chromium sem janela (Playwright), com WebGL
 por software. Eles conferem:
 
-- **Carregamento:** as 100 malhas chegam completas, com 506.143 vértices e 890.432 triângulos.
+- **Carregamento:** as 125 malhas chegam completas, com 535.253 vértices e 948.632 triângulos; sem o arquivo
+  dos núcleos do tronco encefálico, o resto abre e funciona.
 - **Viagem guiada:** vai do cérebro inteiro até a sinapse, monta o bloco de tecido do córtex motor,
   mergulha num espinho dendrítico e, no fim, o botão volta a "▶ Viagem guiada".
 - **Botão de nível "Sinapse":** chega à sinapse pelo mesmo caminho.
@@ -191,8 +193,12 @@ por software. Eles conferem:
 - **Dois dedos:** afastar os dedos aproxima, e movê-los juntos arrasta a vista na mesma medida.
 - **Seleção rápida:** a seleção por raio (índice de blocos de triângulos) acha a mesma estrutura, no
   mesmo ponto, que a do three.js, que testa os triângulos um a um.
-- **Mergulho em cada estrutura:** "Mergulhar nesta região" chega ao tecido da própria estrutura nas 94
-  que têm tecido; os ventrículos não têm o botão.
+- **Mergulho em cada estrutura:** "Mergulhar nesta região" chega ao tecido da própria estrutura nas 119
+  que têm tecido; os ventrículos não têm o botão, e o diencéfalo ventral não conta como ventrículo.
+- **Núcleos do tronco encefálico:** ficam escondidos até que se escolha o tronco, o diencéfalo ventral ou um
+  deles; o painel diz de que atlas vêm; e o corte, no meio de cada um, acha o próprio núcleo.
+- **Cenas próprias de sinapse:** no globo pálido, no tálamo e na substância negra reticulada, o zoom chega à cena
+  do tecido, todas as etapas passam, os receptores abrem e o link da vista reabre a mesma cena.
 - **Blocos de tecido:** o espinho do mergulho fica num dendrito da espessura do da cena da sinapse, em
   todos os tecidos, as moléculas ficam no tamanho real (escala 1), a sinapse do cerebelo não tem NMDA, as células
   de Betz ficam só na camada Vb e as camadas do hipocampo têm a ordem e as espessuras do CA1 humano.
@@ -228,6 +234,14 @@ cerca de 506 mil vértices e 890 mil triângulos (3,4 MB compactados; 8,4 MB dep
   3º e 4º ventrículos e cornos temporais; tronco encefálico; corpo caloso, dividido em 5 partes.
 
 O cérebro inteiro mede cerca de 139 × 170 × 124 mm.
+
+`data/nuclei.mesh.gz` (0,2 MB) guarda 25 núcleos que a segmentação do FreeSurfer não separa, com 29.110
+vértices e 58.200 triângulos: substância negra compacta e reticulada, área tegmental ventral, núcleo rubro e
+núcleo subtalâmico, do atlas CIT168; substância cinzenta periaquedutal, núcleos dorsal e mediano da rafe,
+locus cerúleo, núcleos laterodorsal e pedunculopontino, complexo parabraquial, núcleo reticular pontino oral e
+formação reticular do mesencéfalo, do atlas Harvard Ascending Arousal Network. **Eles não foram vistos neste
+cérebro:** foram postos nele pela forma do tronco (veja "Outras aproximações"). Se esse arquivo faltar, o
+aplicativo abre sem eles.
 
 `data/white.mesh.gz` (1,2 MB) guarda a superfície da substância branca do mesmo cérebro, que é o limite
 interno do córtex. O FreeSurfer cria a superfície pial empurrando para fora os vértices da branca, então
@@ -270,13 +284,22 @@ acrescenta a entrada dela ao `data/brain.json` e também confere cada valor ante
 powershell -File tools\convert-white.ps1 -WhiteDir <pasta white_DK_obj>
 ```
 
+Por último, os núcleos. O conversor é em Node (18 ou mais novo) e não precisa de mais nada; o cabeçalho dele diz
+quais arquivos dos atlas CIT168 e Harvard AAN a pasta deve ter. Com `--fit`, ele refaz também o ajuste entre os
+cérebros:
+
+```
+node tools/convert-nuclei.mjs <pasta com os arquivos dos atlas>
+```
+
 ## Precisão
 
 O que segue dados publicados, o que vem de outra espécie e o que é aproximação.
 
 **Real (das malhas):** a forma e a posição de todo o córtex e das estruturas subcorticais, a
 divisão do córtex em 68 regiões, os giros e sulcos que o corte histológico acompanha, a espessura do
-córtex em cada ponto do corte e as dimensões do cérebro.
+córtex em cada ponto do corte e as dimensões do cérebro. Os 25 núcleos do tronco encefálico e do subtálamo são
+a exceção: a forma vem de atlas, e a posição é aproximada.
 
 ### Córtex e células
 
@@ -420,8 +443,24 @@ sempre o mesmo tamanho: o zoom só mergulha em espinhos com as medidas da cena.
 
 **Outros tecidos.** No cerebelo, a cena muda para a sinapse entre uma fibra paralela e a célula de Purkinje:
 sem receptores NMDA funcionais no adulto, com AMPA e mGluR1 (Hoxha et al. 2016, visto em resumo), glia de Bergmann e
-depressão de longo prazo. No tálamo, no globo pálido e nos outros núcleos, a cena continua a ser a do córtex,
-e o painel avisa em que a sinapse de lá é diferente (glomérulos, sinapses direto no dendrito, entradas GABAérgicas).
+depressão de longo prazo. Em três lugares a cena é outra, e o contato fica no tronco do dendrito, sem espinho:
+
+- *Globo pálido e substância negra: sinapse inibitória (GABA).* Botão de um axônio, em geral do estriado, com
+  195 receptores GABA-A a ~11 nm uns dos outros sobre uma folha fina de gefirina (Liu et al. 2020, em neurônios
+  de rato em cultura), vesículas em parte ovais (Tao et al. 2018), receptores GABA-B fora do contato (Kaneda e Kita 2005) e
+  transportadores GAT-1 nos axônios e GAT-3 na glia (Jin et al. 2011). Outros terminais cobrem o dendrito, e um
+  deles é excitatório, do núcleo subtalâmico: em macacos, mais de 80 % dos terminais são GABAérgicos e de 10 a 15 %,
+  subtalâmicos (Shink e Smith 1995). Nos neurônios de dopamina, a parte GABAérgica é de 50 % (Henny et al. 2012) ou
+  de 70 % ou mais (citado por Brazhnik et al. 2008), em roedores.
+- *Tálamo: terminal de um axônio sensorial.* Um terminal grande com nove zonas ativas a ~0,6 µm umas das outras, sem
+  glia entre elas, e o terminal de um interneurônio que forma a tríade. No tálamo visual do rato, um contato
+  simples tem em média 27 sinapses, e a probabilidade de liberação de cada uma foi de 0,37 com 1 mM de Ca²⁺ e
+  0,70 com 2 mM (Budisantoso et al. 2012). Nos animais estudados, esses terminais são a minoria das sinapses do
+  neurônio de relé (Wilson 1989; Bickford 2019).
+
+Essas cenas não mostram a curva do potencial no soma: não achamos medidas dela em neurônios humanos desses núcleos.
+O número de receptores, de vesículas e de terminais vizinhos, onde não há fonte acima, é uma escolha do modelo.
+Nos outros núcleos, a cena continua a ser a do córtex, e o painel avisa em que a sinapse de lá é diferente.
 
 **Receptores e reciclagem.** O receptor NMDA tem dois sítios de glutamato e dois de coagonista (glicina ou
 D-serina), estes já ocupados, e só abre com os dois de glutamato ocupados e a membrana despolarizada, que
@@ -485,7 +524,7 @@ não foi conferida.
   CA3 em cima, subículo embaixo e para dentro, giro denteado e fímbria do lado medial. Cada um tem camadas
   mais finas e mais ou menos densas que as do CA1, com proporções escolhidas a olho. É um esquema do corpo do
   hipocampo: a cabeça, a cauda e o enrolamento real das camadas não aparecem. O bloco de tecido é sempre CA1.
-- *Espinho do mergulho.* A sinapse é uma cena só, com um dendrito de ~1 µm de diâmetro. O zoom escolhe, no
+- *Espinho do mergulho.* A sinapse sobre um espinho é uma cena só, com um dendrito de ~1 µm de diâmetro. O zoom escolhe, no
   neurônio em foco, um espinho num dendrito dessa espessura, para nada mudar de tamanho na passagem de
   um nível ao outro; por isso ele pode não ser o mais próximo do centro da tela.
 - *Tipo de tecido de cada região* (lista em "Níveis de escala"): a ressonância não mostra a
@@ -498,7 +537,22 @@ não foi conferida.
   o cúneo, que têm parte do V1, usam o perfil associativo, e em Heschl todo o giro é koniocórtex. Para uma
   classificação feita na histologia, veja García-Cabezas et al. (2020) e Scholtens et al. (2015).
 - *Núcleos.* O tálamo não tem o núcleo reticular, a amígdala mostra só o complexo basolateral, os dois
-  segmentos do globo pálido são uma malha só, e o tronco encefálico é um tecido médio, sem os seus núcleos e tratos.
+  segmentos do globo pálido são uma malha só, e fora dos núcleos que têm malha própria o tronco encefálico é um tecido
+  médio, sem os seus outros núcleos e tratos. Os do bulbo, como a oliva inferior, e os núcleos da base da ponte não
+  estão em nenhum dos dois atlas.
+- *Núcleos do tronco encefálico e do subtálamo.* A ressonância de 1 mm deste cérebro não os mostra. As formas são
+  de dois atlas em espaço MNI152, trazidas por uma transformação afim: primeiro pelos centros do putâmen, do caudado,
+  do accumbens e do pálido; depois pela borda do tronco encefálico e do quarto ventrículo, encostada na imagem T1 do
+  atlas (o método de Greve e Fischl 2009). No fim, a borda do tronco fica a 0,75 mm da borda na imagem (mediana;
+  75 % dos pontos, a até 1,75 mm). Esse é o erro da superfície do tronco: o de cada núcleo, por dentro, não pôde ser
+  medido, e deve ser de 1 a 2 mm. As formas foram suavizadas (0,8 mm) e recortadas para caber no tronco e no
+  diencéfalo ventral, e guardam de 69 a 97 % do volume do atlas. No locus cerúleo e no núcleo laterodorsal,
+  finos, a grade de 1 mm dos atlas pesa mais. Os contornos entre um núcleo e outro são os dos atlas e, na realidade, são graduais.
+- *Tecido desses núcleos.* Quantidade de neurônios de contagens em cérebros humanos: substância negra (Rudow et al.
+  2008; Alho et al. 2016), núcleo subtalâmico (Bokulić et al. 2021; Zwirner et al. 2017), núcleo dorsal da rafe
+  (Baker et al. 1991), núcleos pedunculopontino e laterodorsal (Manaye et al. 1999). No locus cerúleo, os estudos vão
+  de ~20 mil (German et al. 1988) a ~50 mil de cada lado (Sharma et al. 2010). O tamanho dos corpos celulares, a
+  mistura de tipos e a mielina são aproximados, e o complexo parabraquial usa o tecido da formação reticular.
 - *Metadados das regiões.* Nomes, funções e áreas de Brodmann foram escritos a partir de
   conhecimento geral de neuroanatomia; a correspondência com Brodmann é aproximada. As áreas 13 a 16, que alguns
   atlas põem na ínsula, vêm da numeração do macaco, não do mapa humano de Brodmann.
@@ -521,6 +575,7 @@ src/section-worker.js     fatia das malhas reais e grade de aceleração, num We
 src/micro.js              cena micro (µm): perfis de tecido, tipos celulares, neurônio em foco
 src/morph.js              geração procedural de morfologias, shaders de neuritos/pontos, tubos
 src/synapse.js            cena nano (nm): sinapse e animação da transmissão
+src/synapse-shaft.js      as outras cenas de sinapse: a inibitória do globo pálido e da substância negra, e a sensorial do tálamo
 src/cellshape.js          superfícies orgânicas das células (campos de distância + surface nets)
 src/spines.js             espinhos e botões do nível micro (formas sorteadas de um contínuo)
 src/regions.js            metadados anatômicos (nomes, funções, áreas de Brodmann)
@@ -529,9 +584,11 @@ src/en.js                 os textos em inglês, pela frase em português
 sources.en.html           janela "Data and sources", gerada a partir do README.en.md
 data/brain.mesh.gz|json   malhas compactadas (3,4 MB) e índice
 data/white.mesh.gz        superfície da substância branca (1,2 MB), limite interno do córtex
-data/LICENSE-meshes.txt   licença das malhas (CC BY-SA 3.0)
+data/nuclei.mesh.gz       núcleos do tronco encefálico e do subtálamo (0,2 MB), de dois atlas
+data/LICENSE-meshes.txt   licença das malhas (CC BY-SA 3.0; os núcleos, CC BY-SA 4.0)
 tools/convert-meshes.ps1  conversor OBJ → binário → brain.mesh.gz
 tools/convert-white.ps1   conversor da superfície branca → white.mesh.gz, com verificação
+tools/convert-nuclei.mjs  núcleos dos atlas → nuclei.mesh.gz: ajuste ao cérebro, recorte e malhas
 tools/compress-brain.ps1  compressor sem perdas do binário (diferenças + gzip), com verificação
 tools/build-sources.ps1   copia "Origem dos dados" e "Bibliografia" dos dois README para a janela "Dados e fontes"
 tools/og-card.html        cartão de pré-visualização do link (fotografado num navegador sem janela)
@@ -563,6 +620,7 @@ inglês, `sources.en.html`, é gerada do mesmo jeito a partir das seções "Data
 |---|---|---|---|
 | Superfície da substância branca (limite interno do córtex) | *Brain for Blender*: arquivo `white_DK_obj.tar.bz2`, do mesmo cérebro | `tools/convert-white.ps1` guarda só as posições dos vértices, sem perdas → `data/white.mesh.gz` | Espessura do córtex no corte e no bloco de tecido |
 | Malhas 3D: superfície pial com 68 regiões corticais e 32 estruturas subcorticais (~506 mil vértices, ~890 mil triângulos) | *Brain for Blender*, Anderson M. Winkler (brainder.org): arquivos `pial_DK_obj.tar.bz2` e `subcortical_obj.tar.bz2`. Um único cérebro real, com média de 12 aquisições de ressonância processadas no FreeSurfer | `tools/convert-meshes.ps1` e `tools/compress-brain.ps1` convertem os OBJ em binário compacto e o compactam sem perdas, sem editar a geometria → `data/brain.mesh.gz` e `data/brain.json` | Cérebro inteiro, regiões, cortes, corte histológico |
+| Núcleos do tronco encefálico e do subtálamo (25 malhas) | Atlas CIT168 v1.1.0 (Pauli et al. 2018, CC BY 4.0): substância negra, área tegmental ventral, núcleo rubro, núcleo subtalâmico. Harvard Ascending Arousal Network Atlas v2.0 (Edlow et al. 2023, CC0): os outros | `tools/convert-nuclei.mjs` leva os atlas do espaço MNI152 a este cérebro pela forma do tronco encefálico, suaviza, recorta e faz as malhas → `data/nuclei.mesh.gz`. Posição aproximada: os núcleos não aparecem na ressonância deste cérebro | Estruturas internas, busca, corte, bloco de tecido |
 | Divisão do córtex em 34 regiões por hemisfério | Atlas Desikan-Killiany, aplicado pelo FreeSurfer (já vem nas malhas) | Nomes das malhas | Regiões, cores, busca |
 | Estruturas subcorticais (tálamo, núcleos da base, hipocampo, amígdala, cerebelo, tronco, ventrículos, corpo caloso) | Segmentação automática do FreeSurfer (`aseg`), já nas malhas | Nomes das malhas | Estruturas internas, busca |
 | Nomes, lobos, áreas de Brodmann, descrições e funções | Escritos para este projeto a partir de conhecimento geral de neuroanatomia. A correspondência entre as regiões Desikan-Killiany e as áreas de Brodmann é aproximada | `src/regions.js` | Painel de informações, busca |
@@ -574,6 +632,8 @@ inglês, `sources.en.html`, é gerada do mesmo jeito a partir das seções "Data
 | Número de neurônios, de células da glia e de sinapses no encéfalo e no córtex humano | Azevedo et al. 2009, H01 (Shapson-Coe et al. 2024) e contagem por FIB-SEM (Cano-Astorga et al. 2021) | Textos de `src/micro.js` e `src/main.js` | Painéis do cérebro, do córtex e da sinapse |
 | Espinhos humanos, células de Purkinje, células de Betz, neurônios do estriado | Ofer et al. 2022 e Eyal et al. 2018 (com os dados de Benavides-Piccione et al. 2013); Shepherd e Harris 1998 (botões, visto em resumo); Busch e Hansel 2025 e Masoli et al. 2024; Rivara et al. 2003; Garma et al. 2024 (os quatro últimos vistos em resumo) | Parâmetros e textos de `src/micro.js`; formas dos espinhos e dos botões em `src/spines.js` | Bloco de tecido, neurônio em foco, dendrito e espinhos |
 | Dimensões e composição da sinapse | CA1 de camundongo (Schikorski e Stevens 1997), botões das camadas 4 e 5 do córtex humano (Yakoubi et al. 2019), vesículas sinápticas (Takamori et al. 2006), receptores (Racca et al. 2000), tempo da liberação (Sabatini e Regehr 1996), transportadores (Lehre e Danbolt 1998), sinapse do cerebelo (Hoxha et al. 2016); tabela em "Precisão" | `src/synapse.js` | Nível da sinapse |
+| Sinapses do globo pálido, da substância negra e do tálamo | Shink e Smith 1995, Liu et al. 2020, Tao et al. 2018, Kaneda e Kita 2005, Jin et al. 2011, Sims et al. 2008, Henny et al. 2012, Budisantoso et al. 2012, Wilson 1989, Bickford 2019; notas em "Precisão" | `src/synapse-shaft.js`, `src/spines.js` | Nível da sinapse nesses tecidos |
+| Número de neurônios dos núcleos do tronco encefálico e do subtálamo | Rudow et al. 2008, Alho et al. 2016, Bokulić et al. 2021, Zwirner et al. 2017, Baker et al. 1991, Manaye et al. 1999, German et al. 1988, Sharma et al. 2010, Stacho et al. 2024, Sos et al. 2017 | `src/micro.js`, `src/regions.js` | Corte, bloco de tecido, painéis |
 | Circuito da coluna, fisiologia do neurônio e da conexão sináptica | Thomson e Lamy 2007, Eyal et al. 2016, Gidon et al. 2020, Beaulieu-Laroche et al. 2018, Hunt et al. 2023; tabela e notas em "Precisão" | Textos de `src/main.js`; segmento inicial e mielina em `src/micro.js`; gráfico de tempo real em `src/main.js` | Camadas e colunas, neurônio, sinapse |
 | Formas das células, das moléculas e dos circuitos | **Modelos procedurais**, gerados por regras e com sementes fixas; formas simplificadas, não reconstruções nem estruturas atômicas | `src/micro.js`, `src/morph.js`, `src/spines.js`, `src/synapse.js`, `src/cellshape.js` | Níveis micro e nano |
 | Textos em português e em inglês | Escritos para este projeto | `src/regions.js`, `src/micro.js`, `src/synapse.js`, `src/main.js`, `src/en.js` | Toda a interface |
@@ -596,6 +656,16 @@ inglês, `sources.en.html`, é gerada do mesmo jeito a partir das seções "Data
   neuroanatomical structures in the human brain. *Neuron*, 33(3), 341–355, 2002.
   <https://doi.org/10.1016/S0896-6273(02)00569-X>
 - Brodmann, K. *Vergleichende Lokalisationslehre der Grosshirnrinde*. Leipzig: J. A. Barth, 1909.
+- Pauli, W. M.; Nili, A. N.; Tyszka, J. M. A high-resolution probabilistic in vivo atlas of human subcortical brain
+  nuclei. *Scientific Data*, 5, 180063, 2018 (atlas CIT168; licença CC BY 4.0; arquivos em <https://osf.io/jkzwp/>).
+  <https://doi.org/10.1038/sdata.2018.63>
+- Edlow, B. L.; Olchanyi, M.; Freeman, H. J. et al. *Harvard Ascending Arousal Network Atlas — Version 2.0*. Dryad, 2023
+  (licença CC0). <https://doi.org/10.5061/dryad.zw3r228d2>
+- Edlow, B. L.; Olchanyi, M.; Freeman, H. J. et al. Multimodal MRI reveals brainstem connections that sustain
+  wakefulness in human consciousness. *Science Translational Medicine*, 16(745), eadj4303, 2024.
+  <https://doi.org/10.1126/scitranslmed.adj4303>
+- Greve, D. N.; Fischl, B. Accurate and robust brain image alignment using boundary-based registration.
+  *NeuroImage*, 48(1), 63–72, 2009. <https://doi.org/10.1016/j.neuroimage.2009.06.060>
 
 ### Sobre o córtex e as células humanas
 
@@ -693,6 +763,38 @@ Vistos só em resumos de busca, sem ler o texto completo:
   of the globus pallidus in primate. *Journal of Comparative Neurology*, 417(1), 17–31, 2000.
   <https://pubmed.ncbi.nlm.nih.gov/10660885/>
 
+### Sobre os núcleos do tronco encefálico e do subtálamo
+
+Lidos em parte (os trechos de onde vêm os números):
+
+- Rudow, G.; O'Brien, R.; Savonenko, A. V. et al. Morphometry of the human substantia nigra in ageing and Parkinson's
+  disease. *Acta Neuropathologica*, 115(4), 461–470, 2008. <https://doi.org/10.1007/s00401-008-0352-8>
+- Di Lorenzo Alho, A. T.; Suemoto, C. K.; Polichiso, L. et al. Three-dimensional and stereological characterization of the
+  human substantia nigra during aging. *Brain Structure and Function*, 221(7), 3393–3403, 2016.
+  <https://doi.org/10.1007/s00429-015-1108-6>
+- Sharma, Y.; Xu, T.; Graf, W. M. et al. Comparative anatomy of the locus coeruleus in humans and nonhuman primates.
+  *Journal of Comparative Neurology*, 518(7), 963–971, 2010. <https://doi.org/10.1002/cne.22249>
+- Bokulić, E.; Medenica, T.; Knezović, V. et al. The stereological analysis and spatial distribution of neurons in the
+  human subthalamic nucleus. *Frontiers in Neuroanatomy*, 15, 749390, 2021. <https://doi.org/10.3389/fnana.2021.749390>
+- Zwirner, J.; Möbius, D.; Bechmann, I. et al. Subthalamic nucleus volumes are highly consistent but decrease
+  age-dependently: a combined magnetic resonance imaging and stereology approach in humans. *Human Brain Mapping*,
+  38(2), 909–922, 2017. <https://doi.org/10.1002/hbm.23427>
+- Stacho, M.; Häusler, A. N.; Brandstetter, A. et al. Phylogenetic reduction of the magnocellular red nucleus in primates
+  and inter-subject variability in humans. *Frontiers in Neuroanatomy*, 18, 1331305, 2024.
+  <https://doi.org/10.3389/fnana.2024.1331305>
+
+Vistos em resumo:
+
+- German, D. C.; Walker, B. S.; Manaye, K. et al. The human locus coeruleus: computer reconstruction of cellular
+  distribution. *Journal of Neuroscience*, 8(5), 1776–1788, 1988. <https://doi.org/10.1523/JNEUROSCI.08-05-01776.1988>
+- Baker, K. G.; Halliday, G. M.; Hornung, J. P. et al. Distribution, morphology and number of monoamine-synthesizing and
+  substance P-containing neurons in the human dorsal raphe nucleus. *Neuroscience*, 42(3), 757–775, 1991.
+  <https://doi.org/10.1016/0306-4522(91)90043-N>
+- Manaye, K. F.; Zweig, R.; Wu, D. et al. Quantification of cholinergic and select non-cholinergic mesopontine neuronal
+  populations in the human brain. *Neuroscience*, 89(3), 759–770, 1999. <https://doi.org/10.1016/S0306-4522(98)00380-7>
+- Sos, K. E.; Mayer, M. I.; Cserép, C. et al. Cellular architecture and transmitter phenotypes of neurons of the mouse
+  median raphe region. *Brain Structure and Function*, 222(1), 287–299, 2017. <https://doi.org/10.1007/s00429-016-1217-x>
+
 ### Sobre a sinapse
 
 Lidos (no todo ou em parte) durante a criação:
@@ -717,9 +819,35 @@ Lidos (no todo ou em parte) durante a criação:
 - Hunt, S.; Leibner, Y.; Mertens, E. J. et al. Strong and reliable synaptic communication between pyramidal
   neurons in adult human cerebral cortex. *Cerebral Cortex*, 33(6), 2857–2878, 2023 (resumo, métodos, legenda da figura 1 e os valores citados dos resultados).
   <https://doi.org/10.1093/cercor/bhac246>
+- Liu, Y.-T.; Tao, C.-L.; Zhang, X. et al. Mesophasic organization of GABA(A) receptors in hippocampal inhibitory
+  synapses. *Nature Neuroscience*, 23(12), 1589–1596, 2020. <https://doi.org/10.1038/s41593-020-00729-w>
+- Tao, C.-L.; Liu, Y.-T.; Sun, R. et al. Differentiation and characterization of excitatory and inhibitory synapses by
+  cryo-electron tomography and correlative microscopy. *Journal of Neuroscience*, 38(6), 1493–1510, 2018.
+  <https://doi.org/10.1523/JNEUROSCI.1548-17.2017>
+- Jin, X.-T.; Galvan, A.; Wichmann, T.; Smith, Y. Localization and function of GABA transporters GAT-1 and GAT-3 in the
+  basal ganglia. *Frontiers in Systems Neuroscience*, 5, 63, 2011. <https://doi.org/10.3389/fnsys.2011.00063>
+- Henny, P.; Brown, M. T. C.; Northrop, A. et al. Structural correlates of heterogeneous in vivo activity of midbrain
+  dopaminergic neurons. *Nature Neuroscience*, 15(4), 613–619, 2012. <https://doi.org/10.1038/nn.3048>
+- Brazhnik, E.; Shah, F.; Tepper, J. M. GABAergic afferents activate both GABA(A) and GABA(B) receptors in mouse substantia
+  nigra dopaminergic neurons in vivo. *Journal of Neuroscience*, 28(41), 10386–10398, 2008.
+  <https://doi.org/10.1523/JNEUROSCI.2387-08.2008>
+- Budisantoso, T.; Matsui, K.; Kamasawa, N. et al. Mechanisms underlying signal filtering at a multisynapse contact.
+  *Journal of Neuroscience*, 32(7), 2357–2376, 2012. <https://doi.org/10.1523/JNEUROSCI.5243-11.2012>
+- Wilson, J. R. Synaptic organization of individual neurons in the macaque lateral geniculate nucleus. *Journal of
+  Neuroscience*, 9(8), 2931–2953, 1989. <https://doi.org/10.1523/JNEUROSCI.09-08-02931.1989>
+- Bickford, M. E. Synaptic organization of the dorsal lateral geniculate nucleus. *European Journal of Neuroscience*,
+  49(7), 938–947, 2019. <https://doi.org/10.1111/ejn.13917>
 
 Vistos só em resumos de busca, sem ler o texto completo:
 
+- Shink, E.; Smith, Y. Differential synaptic innervation of neurons in the internal and external segments of the globus
+  pallidus by the GABA- and glutamate-containing terminals in the squirrel monkey. *Journal of Comparative Neurology*,
+  358(1), 119–141, 1995. <https://doi.org/10.1002/cne.903580108>
+- Sims, R. E.; Woodhall, G. L.; Wilson, C. L.; Stanford, I. M. Functional characterization of GABAergic pallidopallidal and
+  striatopallidal synapses in the rat globus pallidus in vitro. *European Journal of Neuroscience*, 28(12), 2401–2408, 2008.
+  <https://doi.org/10.1111/j.1460-9568.2008.06546.x>
+- Kaneda, K.; Kita, H. Synaptically released GABA activates both pre- and postsynaptic GABA(B) receptors in the rat globus
+  pallidus. *Journal of Neurophysiology*, 94(2), 1104–1114, 2005. <https://doi.org/10.1152/jn.00255.2005>
 - Sabatini, B. L.; Regehr, W. G. Timing of neurotransmission at fast synapses in the mammalian brain.
   *Nature*, 384, 170–172, 1996. <https://doi.org/10.1038/384170a0>
 - Nielsen, T. A.; DiGregorio, D. A.; Silver, R. A. Modulation of glutamate mobility reveals the mechanism
@@ -798,5 +926,13 @@ As malhas do *Brain for Blender* são de Anderson M. Winkler, liberadas sob a li
 Commons Atribuição-CompartilhaIgual 3.0** (CC BY-SA 3.0). `data/brain.mesh.gz`, `data/white.mesh.gz` e
 `data/brain.json` são obras derivadas e seguem a mesma licença: quem redistribuir esses arquivos, modificados ou não, deve
 dar o crédito, manter o aviso de `data/LICENSE-meshes.txt` e usar a mesma licença. Essa licença
-permite uso comercial. O crédito aparece também no rodapé, no canto inferior direito do aplicativo,
+permite uso comercial.
+
+`data/nuclei.mesh.gz` (e a entrada `nuclei` do `data/brain.json`) vem de dois atlas: o **CIT168**, de Pauli, Nili e Tyszka
+(2018), licença **Creative Commons Atribuição 4.0** (CC BY 4.0), e o **Harvard Ascending Arousal Network Atlas v2.0**,
+de Edlow e outros (2023), em domínio público (**CC0**). As formas foram ajustadas a este cérebro, suavizadas e
+recortadas pelas malhas dele. Por isso o arquivo é distribuído sob a licença **Creative Commons
+Atribuição-CompartilhaIgual 4.0** (CC BY-SA 4.0), com os créditos dos atlas e das malhas.
+
+O crédito aparece também no rodapé, no canto inferior direito do aplicativo,
 e a origem de cada dado está em "Origem dos dados", acima, e na aba "Dados e fontes" do aplicativo.

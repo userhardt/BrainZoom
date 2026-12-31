@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { BrainScene } from './brain.js';
 import { MicroScene, PROFILES, CELL_TYPES } from './micro.js';
 import { SynapseScene } from './synapse.js';
+import { GABA_SHAFT, SENSORY_SHAFT } from './synapse-shaft.js';
+import { SYNAPSE_OF } from './spines.js';
 import { Section, grayThickness } from './section.js';
 import { CORTEX_KEYS } from './tissue.js';
 import { tr, decimal, LANG } from './i18n.js';
@@ -33,7 +35,27 @@ renderer.autoClear = false;
 
 const brain = new BrainScene();
 const micro = new MicroScene();
-const syn = new SynapseScene();
+// The synapse at the end of the zoom depends on the tissue (SYNAPSE_OF): on a spine, or on the shaft of the
+// dendrite. The scenes of the second kind are built when a tissue that has them comes into view.
+const SYN_SPECS = { gaba: GABA_SHAFT, sensory: SENSORY_SHAFT }, synScenes = { spine: new SynapseScene() };
+let syn = synScenes.spine, synKind = 'spine';
+const whenIdle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 200));
+function wantSynapse(key) {
+  synKind = SYNAPSE_OF[key] ?? 'spine';
+  if (synScenes[synKind]) useSynapse(); else whenIdle(useSynapse);
+  if (synKind === 'spine') syn.setTissue(key === 'cerebellum' ? 'cerebellum' : 'cortex');
+}
+function useSynapse() {
+  let s = synScenes[synKind];
+  if (!s) {
+    s = synScenes[synKind] = new SynapseScene(SYN_SPECS[synKind]);
+    s.camera.aspect = window.innerWidth / window.innerHeight; s.camera.updateProjectionMatrix();
+    s.buildSurfacesIdle(whenIdle);
+  }
+  if (s === syn) return;
+  for (const l of syn.labelsSpec) { l._el?.remove(); l._el = null; }
+  s.auto = syn.auto; syn = s; lastStep = -2;
+}
 // "Reduce motion" in the system settings: the synapse fires only when asked, the impulses along the
 // neurites stand still and flights are shorter (the logo of the loading screen stops in style.css)
 const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -177,7 +199,7 @@ function resize() {
   renderer.setSize(w, h, false);
   const pr = renderer.getPixelRatio();
   rtA.setSize(w * pr, h * pr); rtB.setSize(w * pr, h * pr);
-  for (const s of [brain, micro, syn]) { s.camera.aspect = w / h; s.camera.updateProjectionMatrix(); }
+  for (const s of [brain, micro, ...Object.values(synScenes)]) { s.camera.aspect = w / h; s.camera.updateProjectionMatrix(); }
 }
 window.addEventListener('resize', resize);
 resize();
@@ -299,16 +321,30 @@ function brainPanel() {
       <p class="muted">${esc(brain.source || '')}</p>`, 'brain');
     return;
   }
-  const i = m.userData.info, also = searchAlso?.m === m ? searchAlso.list : [];
+  const i = m.userData.info, also = searchAlso?.m === m ? searchAlso.list : [], inner = nucleiIn(m);
   showPanel(`<h2>${esc(i.title)}</h2>
     <p class="sub">${esc(i.hemiName)} · ${esc(i.lobeName)}${i.ba ? ' · ' + tr('Áreas de Brodmann') + ' ' + esc(i.ba) : ''}</p>
     ${also.length ? `<p class="also">${tr('A busca também achou:')} ${also.map(e => `<button class="btn">${esc(e.label)}</button>`).join(' ')}</p>` : ''}
     <p>${esc(i.desc)}</p>
+    ${i.nested ? `<p class="muted">${tr`Este núcleo não aparece na ressonância deste cérebro: a forma vem de um atlas (${ATLAS[i.nested]}), ajustado aqui pela forma do tronco encefálico. A posição é aproximada, com erro da ordem de 1 a 2 mm.`}</p>` : ''}
+    ${inner.length ? `<p class="also">${tr('Núcleos aqui dentro:')} ${inner.map(x => `<button class="btn">${esc(x.userData.info.title)}</button>`).join(' ')}</p>` : ''}
     ${i.micro ? `<p class="muted">${tr`Tecido microscópico: ${esc(PROFILES[i.micro].name)}`}${otherTissues(m)}</p>
     <button class="btn" id="diveBtn">${tr('Mergulhar nesta região ↓')}</button>`
     : `<p class="muted">${tr('Contém líquido cefalorraquidiano, e não tecido nervoso; a parede é revestida pelo epêndima. Por isso o mergulho até as células não existe aqui: escolha uma estrutura vizinha.')}</p>`}`, 'brain:' + m.name);
   if (i.micro) $('diveBtn').onclick = () => diveInto(m);
-  panel.querySelectorAll('.also .btn').forEach((b, k) => { b.onclick = () => { cancelAuto(); flyToStructure(also[k].m); }; });
+  const go = [...also.map(e => e.m), ...inner];
+  panel.querySelectorAll('.also .btn').forEach((b, k) => { b.onclick = () => { cancelAuto(); flyToStructure(go[k]); }; });
+}
+
+const ATLAS = { CIT168: 'CIT168, Pauli et al. 2018', AAN: 'Harvard Ascending Arousal Network, Edlow et al. 2023' };
+// the nuclei with a mesh of their own inside the brainstem or the ventral diencephalon; of a pair, only the
+// one of the same side (or the left one)
+function nucleiIn(m) {
+  const i = m.userData.info;
+  if (!['Brain-Stem', 'VentralDC'].includes(i.key)) return [];
+  // (the ventral diencephalon of FreeSurfer takes in a part of the midbrain: its nuclei are in both lists)
+  const mine = (n) => (i.key === 'VentralDC' ? n.nested === 'CIT168' : n.key !== 'Subthalamic-nucleus');
+  return brain.meshes.filter((x) => { const n = x.userData.info; return n.nested && mine(n) && (!n.hemi || n.hemi === (i.hemi ?? 'L')); });
 }
 
 // the other kinds of cortex that a region of the atlas holds (more than 1/12 of its surface)
@@ -382,6 +418,15 @@ const PHYS = {
   msn: tr('Em repouso, a membrana fica muito negativa (perto de −80 mV), presa por canais de K⁺. Ele só dispara quando muitas entradas do córtex e do tálamo chegam ao mesmo tempo.'),
   relay: tr('Tem dois modos: despolarizado, dispara um potencial por vez e transmite o sinal; hiperpolarizado, canais de Ca²⁺ do tipo T o fazem disparar em salvas, como no sono.'),
   pyr_bla: tr('Dispara pouco em repouso, contido por interneurônios. As sinapses com espinhos deste neurônio se reforçam no aprendizado do medo.'),
+  dopamine: tr('Dispara sozinho, devagar (em geral, de 1 a 8 vezes por segundo) e com potenciais de ação largos. Uma recompensa melhor que a esperada provoca uma salva curta; uma que falta, uma pausa. É o sinal de erro de previsão, medido em macacos.'),
+  snr: tr('Dispara sem parar, dezenas de vezes por segundo, mesmo sem entradas. As entradas GABAérgicas do estriado o silenciam por instantes, e é essa pausa que libera o alvo dele.'),
+  stn: tr('Dispara sozinho e pode passar a salvas quando é inibido e depois solto. Na doença de Parkinson, muitos destes neurônios disparam em ritmo beta (13 a 30 vezes por segundo).'),
+  rubral: tr('No macaco, os neurônios da parte magnocelular disparam antes e durante os movimentos do braço e da mão. Dos parvocelulares, que predominam no ser humano, sabe-se bem menos.'),
+  serotonergic: tr('Dispara devagar e com regularidade na vigília, poucas vezes por segundo; menos no sono de ondas lentas e quase nada no sono REM (medido em gatos e roedores).'),
+  noradrenergic: tr('Dispara devagar na vigília, menos no sono e quase nada no sono REM; um estímulo que chama a atenção provoca uma salva curta (medido em roedores e macacos).'),
+  cholinergic_teg: tr('Muitos disparam mais na vigília e no sono REM do que no sono de ondas lentas (medido em roedores e gatos).'),
+  reticular: tr('Costuma responder a estímulos de vários sentidos. A atividade de boa parte destes neurônios sobe antes do despertar (medido em gatos).'),
+  pag_cell: tr('Os opioides calam os neurônios GABAérgicos daqui e, com isso, liberam os que ativam a via descendente que reduz a dor (medido em roedores).'),
   pallidal: tr('Dispara sem parar, em alta frequência, mesmo sem entradas. As entradas GABAérgicas do estriado o silenciam por instantes, e é essa pausa que libera o alvo dele.'),
 };
 function physHtml(type) {
@@ -415,12 +460,34 @@ function microPanel() {
 // The scene is one typical synapse of the cortex. Where the synapses are of another kind, the panel says so.
 const SYN_NOTE = {
   striatum: tr('No estriado, os espinhos recebem entradas do córtex e do tálamo como esta, e muitos têm também um terminal de dopamina no pescoço, que não está desenhado.'),
-  thalamus: tr('Atenção: esta cena é a de uma sinapse típica do córtex. No tálamo há poucos espinhos como este: as entradas sensoriais formam sinapses grandes, em glomérulos, sobre os dendritos e ao lado de terminais inibitórios.'),
-  pallidum: tr('Atenção: esta cena é a de uma sinapse excitatória típica do córtex. No globo pálido, os dendritos quase não têm espinhos e a maior parte das sinapses é inibitória (GABA), vinda do estriado; as excitatórias, do núcleo subtalâmico, ficam direto sobre o dendrito.'),
   nucleus: tr('Atenção: esta cena é a de uma sinapse excitatória típica do córtex. Nestes núcleos, muitas sinapses ficam direto sobre o dendrito, sem espinho, e boa parte delas é inibitória.'),
 };
-SYN_NOTE.brainstem = SYN_NOTE.nucleus;
+for (const k of ['brainstem', 'vta', 'ruber', 'subthalamic', 'pag', 'raphe', 'coeruleus', 'tegmental', 'reticular']) SYN_NOTE[k] = SYN_NOTE.nucleus;
 const legendItem = (color, text) => `<li><span class="sw" style="background:${color}"></span>${text}</li>`;
+// the synapses on the shaft of a dendrite (synapse-shaft.js); about: by tissue
+const SYN_TEXT = {
+  gaba: {
+    title: tr('Sinapse química inibitória (GABA)'), sub: tr('Botão de um axônio, em geral do estriado → dendrito do neurônio em foco'),
+    about: {
+      pallidum: [tr('Os dendritos do globo pálido são longos, quase não têm espinhos e ficam cobertos de terminais. Em macacos, mais de 80% das sinapses sobre eles são inibitórias e vêm sobretudo do estriado; de 10 a 15% são excitatórias, do núcleo subtalâmico (Shink e Smith 1995). Uma destas aparece ao lado, com a densidade pós-sináptica mais grossa.')],
+      nigrar: [tr('Como no globo pálido, os dendritos da parte reticulada são cobertos de terminais, a maioria inibitórios e vindos do estriado; os excitatórios vêm sobretudo do núcleo subtalâmico. Um destes aparece ao lado, com a densidade pós-sináptica mais grossa.')],
+      nigra: [tr('Nos neurônios de dopamina, de 50 a 70% das sinapses são de GABA, conforme o estudo (em roedores). Elas vêm do estriado, do globo pálido e da parte reticulada vizinha. Uma sinapse excitatória aparece ao lado, com a densidade pós-sináptica mais grossa.')],
+    },
+    time: tr('Não há aqui a curva do potencial no soma: não encontramos medidas dela em neurônios humanos deste núcleo.'),
+    legend: [['#ff6bb8', tr('GABA (nas vesículas e na fenda)')], ['#8cff5a', tr('Ca²⁺ e canais de Ca²⁺')], ['#b885ff', tr('Cl⁻, que entra pelos receptores GABA-A')], ['#46b8c8', tr('Receptores GABA-A')], ['#9a7ae0', tr('Gefirina, a folha que prende os receptores')], ['#f0a850', tr('Receptores GABA-B')], ['#5ab4ff', tr('Canais de Na⁺ do axônio')],
+      ['#e04848', tr('SNAREs')], ['#f0a030', tr('Sinaptotagmina (sensor de Ca²⁺)')], ['#2aa8a0', tr('Neuroligina-2 e neurexina')], ['#3cc08c', tr('Transportadores GAT')], ['#d86a9a', tr('Terminal excitatório vizinho (glutamato)')], ['#e6d27a', tr('Clatrina')], ['#86d0a6', tr('Microtúbulos')]],
+  },
+  sensory: {
+    title: tr('Sinapse sensorial do tálamo'), sub: tr('Terminal grande de um axônio sensorial → dendrito do neurônio de relé em foco'),
+    about: { thalamus: [tr('É a entrada que leva o sinal dos sentidos ao córtex. No tálamo visual do rato, um contato destes tem em média ~27 sinapses, a ~0,6 µm umas das outras (Budisantoso et al. 2012); aqui estão desenhadas nove. Ao lado fica o terminal de um interneurônio, que o mesmo axônio excita e que inibe o mesmo dendrito.'),
+      tr('Estas sinapses são poucas: a maior parte das que chegam ao neurônio de relé vem do córtex e do tronco encefálico e é bem menor. Mas são as que mais decidem quando ele dispara.')] },
+    time: tr('Não há aqui a curva do potencial no soma: não encontramos medidas dela em neurônios humanos deste núcleo.'),
+    legend: [['#ffa020', tr('Glutamato (nas vesículas e na fenda)')], ['#ff6bb8', tr('GABA, no terminal do interneurônio')], ['#8cff5a', tr('Ca²⁺ e canais de Ca²⁺')], ['#5ab4ff', tr('Na⁺ e canais de Na⁺ do axônio')], ['#eef2ff', tr('Mg²⁺ (bloqueio do NMDA)')], ['#e8664c', tr('Receptores AMPA')], ['#8c62e0', tr('Receptores NMDA')], ['#46b8c8', tr('Receptores GABA-A')], ['#b885ff', tr('Cl⁻, que entra pelos receptores GABA-A')],
+      ['#e04848', tr('SNAREs')], ['#f0a030', tr('Sinaptotagmina (sensor de Ca²⁺)')], ['#f08a30', 'CaMKII'], ['#c07028', tr('Densidade pós-sináptica (PSD-95, Homer, Shank)')], ['#2aa8a0', tr('Neuroligina e neurexina')], ['#3cc08c', tr('Transportadores EAAT (glia)')], ['#9a7ad8', tr('Terminal do interneurônio')], ['#e6d27a', tr('Clatrina')], ['#86d0a6', tr('Microtúbulos')]],
+  },
+};
+const fireRow = () => tr`<div class="row"><button class="btn" id="fireBtn">⚡ Disparar potencial de ação</button>
+    <label class="chk"><input type="checkbox" id="autoFire" ${syn.auto ? 'checked' : ''}> automático</label></div>`;
 
 let lastStep = -2;
 function synPanel(force) {
@@ -429,15 +496,24 @@ function synPanel(force) {
   lastStep = k;
   const cbl = syn.tissue === 'cerebellum', note = SYN_NOTE[frozen?.key];
   const steps = syn.steps.map((s, i) => `<li class="${i === k ? 'on' : ''}"><b>${esc(s.title)}</b><br>${esc(s.text)}</li>`).join('');
-  showPanel(tr`<h2>Sinapse química excitatória</h2>
+  const own = SYN_TEXT[syn.spec.kind];
+  if (own) showPanel(`<h2>${own.title}</h2>
+    <p class="sub">${own.sub}</p>
+    ${(own.about[frozen?.key] ?? []).map(t => `<p>${t}</p>`).join('')}
+    <p>${tr('Na realidade, tudo até a abertura dos receptores leva menos de 1 ms: a animação é muito desacelerada.')}</p>
+    ${fireRow()}
+    <p class="muted" id="synN"></p>
+    ${synTimeHtml(own.time)}
+    <ol class="steps">${steps}</ol>
+    <ul class="legend">${own.legend.map(([c, t]) => legendItem(c, t)).join('')}</ul>`, 'syn');
+  else showPanel(tr`<h2>Sinapse química excitatória</h2>
     <p class="sub">${cbl ? tr('Botão de uma fibra paralela → espinho da célula de Purkinje em foco') : tr('Botão de um axônio → espinho dendrítico do neurônio em foco')}</p>
     ${note ? `<p class="card">${note}</p>` : ''}
     <p>${tr('Na realidade, do potencial de ação à abertura dos receptores passa ~0,15 ms: a animação é muito desacelerada.')}</p>
     ${cbl ? `<p>${tr('No ser humano, uma célula de Purkinje recebe, por estimativa, de 500 mil a 1 milhão de sinapses de fibras paralelas; muitas ficam silenciosas. A sinapse da fibra trepadeira, muito mais forte, não está representada aqui.')}</p>`
     : `<p>${tr('Um piramidal das camadas II e III do córtex humano recebe ~15 a 30 mil sinapses excitatórias; só o neocórtex tem ~150 trilhões de sinapses.')}</p>
     <p>${tr('Entre dois piramidais humanos das camadas II e III, uma conexão tem ~4 contatos, quase nunca falha (0% das vezes, contra 25% no camundongo) e gera no soma um PPSE de ~1 mV, três vezes maior que no camundongo; os receptores NMDA aumentam e prolongam esse PPSE (Hunt et al. 2023). Num contato isolado, como este, a liberação varia: às vezes nenhuma vesícula se funde.')}</p>`}
-    <div class="row"><button class="btn" id="fireBtn">⚡ Disparar potencial de ação</button>
-    <label class="chk"><input type="checkbox" id="autoFire" ${syn.auto ? 'checked' : ''}> automático</label></div>
+    ${fireRow()}
     <p class="muted" id="synN"></p>
     ${synTimeHtml()}
     <ol class="steps">${steps}</ol>
@@ -485,12 +561,13 @@ const epspAt = (ms) => {   // somatic unitary EPSP (mV): onset 0.15 ms, decay τ
   const f = (x) => (1 - Math.exp(-x / EPSP_RISE)) * Math.exp(-x / 31);
   return 1.1 * f(t) / f(EPSP_RISE * Math.log(1 + 31 / EPSP_RISE));
 };
-const synTimeHtml = () => `<h3>${tr('Tempo real')}</h3><canvas id="synTime" class="timeline" width="640" height="250" role="img" aria-label="${tr('Linha do tempo real da transmissão sináptica')}"></canvas>
-    <p class="muted">${tr('Escala logarítmica, de 10 µs a 10 s. O ciclo animado dura 9 s, mas a transmissão leva ~0,15 ms; o PPSE no soma chega ao pico em ~5 ms e decai em dezenas de ms; recuperar a vesícula pela via da clatrina leva segundos. Curva: PPSE unitário entre piramidais humanos do córtex (1,1 mV, subida de 10 a 90% em ~2,6 ms, decaimento ~31 ms; Hunt et al. 2023). A linha clara marca o momento da animação.')}</p>`;
+const synTimeHtml = (own) => `<h3>${tr('Tempo real')}</h3><canvas id="synTime" class="timeline" width="640" height="250" role="img" aria-label="${tr('Linha do tempo real da transmissão sináptica')}"></canvas>
+    <p class="muted">${own ? tr('Escala logarítmica, de 10 µs a 10 s. A linha clara marca o momento da animação.') + ' ' + own : tr('Escala logarítmica, de 10 µs a 10 s. O ciclo animado dura 9 s, mas a transmissão leva ~0,15 ms; o PPSE no soma chega ao pico em ~5 ms e decai em dezenas de ms; recuperar a vesícula pela via da clatrina leva segundos. Curva: PPSE unitário entre piramidais humanos do córtex (1,1 mV, subida de 10 a 90% em ~2,6 ms, decaimento ~31 ms; Hunt et al. 2023). A linha clara marca o momento da animação.')}</p>`;
 function drawSynTime() {
   const c = $('synTime');
   if (!c) return;
   const g = c.getContext('2d'), W = c.width, H = c.height, padL = 16, padR = 16, top = 22, bot = H - 52;
+  const curve = !SYN_TEXT[syn.spec.kind];
   const x = (ms) => padL + (Math.log10(ms) + 2) / 6 * (W - padL - padR);   // 0.01 ms … 10 s
   const y = (mv) => bot - mv / 1.25 * (bot - top);
   g.clearRect(0, 0, W, H);
@@ -503,14 +580,15 @@ function drawSynTime() {
   });
   // events
   g.fillStyle = '#ffcf7a'; g.font = '18px system-ui, sans-serif';
-  [[0.11, tr('fusão')], [5.3, tr('pico do PPSE')], [10000, tr('vesícula de volta')]].forEach(([ms, l], i) => {
-    g.textAlign = i === 2 ? 'right' : 'center'; g.fillText(l, Math.min(W - 4, x(ms)), bot + 46);
+  [[0.11, tr('fusão')], ...(curve ? [[5.3, tr('pico do PPSE')]] : []), [10000, tr('vesícula de volta')]].forEach(([ms, l]) => {
+    g.textAlign = ms === 10000 ? 'right' : 'center'; g.fillText(l, Math.min(W - 4, x(ms)), bot + 46);
   });
-  // EPSP
-  g.strokeStyle = '#7fd0ff'; g.lineWidth = 3; g.beginPath();
-  for (let i = 0; i <= 300; i++) { const ms = Math.pow(10, -2 + i / 50); const px = x(ms), py = y(epspAt(ms)); i ? g.lineTo(px, py) : g.moveTo(px, py); }
-  g.stroke();
-  g.fillStyle = '#7fd0ff'; g.textAlign = 'left'; g.fillText(tr('PPSE no soma (mV)') + ' · 1,1'.replace(',', LANG === 'en' ? '.' : ','), padL + 4, top - 2);
+  if (curve) {   // EPSP
+    g.strokeStyle = '#7fd0ff'; g.lineWidth = 3; g.beginPath();
+    for (let i = 0; i <= 300; i++) { const ms = Math.pow(10, -2 + i / 50); const px = x(ms), py = y(epspAt(ms)); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+    g.stroke();
+    g.fillStyle = '#7fd0ff'; g.textAlign = 'left'; g.fillText(tr('PPSE no soma (mV)') + ' · 1,1'.replace(',', LANG === 'en' ? '.' : ','), padL + 4, top - 2);
+  }
   // the animation's moment
   if (syn.tau >= 0) {
     const px = x(tauToMs(syn.tau));
@@ -673,7 +751,7 @@ function freezeAt(B) {
 function placeBlock({ O, n, m, x, q, key, stretch = 1, region, mesh }) {
   frozen = { O, n, m, q, key, region, mesh };
   clearMicroLabels();
-  if (key) { micro.build(key, stretch); clearMicroLabels(); syn.setTissue(key === 'cerebellum' ? 'cerebellum' : 'cortex'); }
+  if (key) { micro.build(key, stretch); clearMicroLabels(); wantSynapse(key); }
   setDive(-1);
   section.setUV(O, x);
   selectedCell = null; panelKey = '';
@@ -696,6 +774,14 @@ function setDive(i) {
   const sp = micro.focal.spines[i];
   // the axon of the bouton runs along the spine's x axis: the two labels go to either side
   const x = new V3(1, 0, 0).applyQuaternion(sp.quat);
+  if (synKind !== 'spine') {   // on the shaft; the axon runs along the dendrite
+    const z = new V3(0, 0, 1).applyQuaternion(sp.quat);
+    diveLabels = [
+      { text: tr('Dendrito, sem espinho'), pos: sp.base.clone().addScaledVector(sp.axis, -0.5).addScaledVector(z, 2.4), minL: -5.4, maxL: -4.4 },
+      { text: tr('Terminal pré-sináptico (axônio de outro neurônio)'), pos: sp.cleft.clone().addScaledVector(sp.axis, 0.7).addScaledVector(z, -1.2), minL: -5.4, maxL: -4.4 },
+    ];
+    return;
+  }
   diveLabels = [
     { text: tr('Espinho dendrítico'), pos: sp.base.clone().addScaledVector(sp.axis, 0.6 * sp.scale).addScaledVector(x, -1.1 * sp.scale), minL: -5.4, maxL: -4.4 },
     { text: tr('Botão pré-sináptico (axônio de outro neurônio)'), pos: sp.base.clone().addScaledVector(sp.axis, 2.1 * sp.scale).addScaledVector(x, 1.8 * sp.scale), minL: -5.4, maxL: -4.4 },
@@ -739,12 +825,19 @@ function stepFlight(dt) {
   if (f.dir) { const o = f.o0.clone().lerp(f.dir, e); if (o.lengthSq() > 1e-6) setOffsetDir(o); }
   if (f.t >= 1) { flying = null; f.resolve(); }
 }
-// the tissue block is placed from the cut on screen, which comes from a worker: wait for it (longer
-// while the worker is still slicing: on a slow or busy device, giving up would leave the dive halfway)
+// the tissue block is placed from the cut on screen, which comes from a worker: wait for it. Only time in
+// which something could have happened counts: not while the worker is still slicing, nor the stalls of a
+// slow or busy device (giving up there would leave the dive halfway).
 function waitFrozen(ms = 4000) {
   return new Promise((res) => {
     const t0 = performance.now();
-    const chk = () => (frozen || performance.now() - t0 > (section?.busy ? 60000 : ms) ? res() : setTimeout(chk, 16));
+    let last = t0, idle = 0;
+    const chk = () => {
+      const now = performance.now();
+      idle = section?.busy ? 0 : idle + Math.min(100, now - last);
+      last = now;
+      if (frozen || idle > ms || now - t0 > 60000) res(); else setTimeout(chk, 16);
+    };
     chk();
   });
 }
@@ -1343,7 +1436,8 @@ function tick(dt, time, now, render, zdt = dt) {
   const pxScale = renderer.domElement.height / (2 * TAN);
   if (diving) {
     const sp = micro.focal.spines[micro.diveIndex];
-    pose(syn, m2b(sp.cleft), frozen.q.clone().multiply(sp.quat), 1e-6, 2e4);
+    if (synScenes[synKind] !== syn) useSynapse();   // the view got here before the page was idle
+    pose(syn, m2b(sp.cleft), frozen.q.clone().multiply(sp.quat).multiply(syn.turn), 1e-6, 2e4);
   }
   if (wSyn > 0.001 || syn.tau >= 0) {
     // debug (?synt=2.5): start one cycle when the synapse appears and freeze it at that moment
@@ -1396,7 +1490,8 @@ let debugSynStarted = false;
 let debugFrames = 0;
 
 // Debug only: run the real update logic at 60 steps/s without drawing, to check the zoom path
-// (?debug&sim=zoom&n=60), a level flight (?debug&sim=level&to=6), the guided tour (?debug&sim=tour) or
+// (?debug&sim=zoom&n=60), a level flight (?debug&sim=level&to=6; &from=sub.Left-Pallidum starts with that
+// structure selected, instead of the precentral gyrus), the guided tour (?debug&sim=tour) or
 // a dive into every structure (?debug&sim=dives, in coarser steps; &part=0/3 takes one in three; the
 // tissue reached is in __dives).
 async function simulate(q) {
@@ -1428,6 +1523,8 @@ async function simulate(q) {
     for (let k = 0; k < +(q.get('n') ?? 60); k++) await steps(8, (i) => { if (i === 0) zoomBy(-0.12, cx, cy); });
     await steps(120);
   } else if (mode === 'level') {
+    const from = brain.meshes.find((m) => m.name === q.get('from'));
+    if (from) brain.setSelected(from);
     goLevel(+q.get('to')); await steps(60 * +(q.get('secs') ?? 14));
   } else if (mode === 'tour') {
     tour(); await steps(60 * +(q.get('secs') ?? 50));
@@ -1517,7 +1614,7 @@ async function simulate(q) {
   $('loading').classList.add('done');
   brainPanel();
   window.appReady = true;
-  window.__brainZoom = { brain, micro, syn, section, view, drawStats, viewLink, renderer, resize, m2b };
+  window.__brainZoom = { brain, micro, get syn() { return syn; }, synScenes, section, view, drawStats, viewLink, renderer, resize, m2b };
   const q = new URLSearchParams(location.search);
   if (q.has('L')) { // debug: jump straight to a zoom level above a structure (?L=-2.8&at=ctx.lh.precentral&depth=1.5)
     const m = brain.meshes.find(x => x.name === (q.get('at') || 'ctx.lh.precentral'));

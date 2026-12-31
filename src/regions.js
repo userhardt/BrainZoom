@@ -126,6 +126,36 @@ export const SUBCORTICAL = {
     desc: 'Conecta áreas parietais e temporais posteriores.' },
   'CC_Posterior': { pt: 'Corpo caloso — esplênio', lut: [0,0,64], micro: 'whitematter',
     desc: 'Conecta os lobos occipitais e temporais: informação visual entre os hemisférios.' },
+  // Nuclei inside the brainstem and the ventral diencephalon, from two atlases (tools/convert-nuclei.mjs).
+  // nested: they lie inside another mesh, and are seen only when one of them is chosen or in a cut.
+  'Substantia-nigra-compacta': { pt: 'Substância negra, parte compacta', lut: [176,116,60], micro: 'nigra', nested: 'CIT168',
+    desc: 'Neurônios de dopamina com neuromelanina, o pigmento que dá ao núcleo a cor escura. Projetam ao caudado e ao putâmen, e modulam o início dos movimentos e o aprendizado de hábitos. A perda deles causa os sinais motores da doença de Parkinson.' },
+  'Substantia-nigra-reticulata': { pt: 'Substância negra, parte reticulada', lut: [222,186,96], micro: 'nigrar', nested: 'CIT168',
+    desc: 'Com o segmento interno do globo pálido, é a saída dos núcleos da base: neurônios GABAérgicos de disparo contínuo que inibem o tálamo motor, o colículo superior e o tegmento. Participa, entre outros, do controle dos movimentos dos olhos.' },
+  'Ventral-tegmental-area': { pt: 'Área tegmental ventral', lut: [226,92,150], micro: 'vta', nested: 'CIT168',
+    desc: 'Neurônios de dopamina que projetam ao núcleo accumbens, à amígdala, ao hipocampo e ao córtex pré-frontal: recompensa, motivação e memória. A malha reúne o núcleo pigmentado parabraquial, a maior parte dela, e a área tegmental ventral propriamente dita.' },
+  'Red-nucleus': { pt: 'Núcleo rubro', lut: [222,84,72], micro: 'ruber', nested: 'CIT168',
+    desc: 'No ser humano é quase todo parvocelular: recebe o córtex motor e o cerebelo e projeta à oliva inferior, num circuito ligado ao aprendizado e à correção dos movimentos. A parte magnocelular, de onde sai o trato rubroespinhal, é pequena.' },
+  'Subthalamic-nucleus': { pt: 'Núcleo subtalâmico', lut: [96,208,120], micro: 'subthalamic', nested: 'CIT168',
+    desc: 'Único dos núcleos da base com saída excitatória (glutamato): recebe o córtex motor e o globo pálido externo, e excita os dois segmentos do pálido e a substância negra, freando movimentos. É um dos principais alvos da estimulação cerebral profunda na doença de Parkinson; uma lesão nele pode causar hemibalismo.' },
+  'Periaqueductal-gray': { pt: 'Substância cinzenta periaquedutal', lut: [120,150,236], micro: 'pag', nested: 'AAN',
+    desc: 'Fica em volta do aqueduto cerebral. Modula a dor por vias descendentes sensíveis a opioides e organiza respostas de defesa, a vocalização e ajustes da pressão arterial e da respiração.' },
+  'Dorsal-raphe': { pt: 'Núcleo dorsal da rafe', lut: [84,206,226], micro: 'raphe', nested: 'AAN',
+    desc: 'O maior grupo de neurônios de serotonina do encéfalo, com ~165 mil deles no ser humano. Projeta a quase todo o prosencéfalo e participa da regulação do sono e da vigília, do humor e do controle dos impulsos.' },
+  'Median-raphe': { pt: 'Núcleo mediano da rafe', lut: [240,222,92], micro: 'raphe', nested: 'AAN',
+    desc: 'Neurônios de serotonina, de glutamato e de GABA que projetam sobretudo ao hipocampo e ao septo, onde influenciam o ritmo teta e a memória.' },
+  'Locus-coeruleus': { pt: 'Locus cerúleo', lut: [82,122,255], micro: 'coeruleus', nested: 'AAN',
+    desc: 'Coluna fina na ponte, com neurônios cheios de neuromelanina: de ~20 a ~50 mil de cada lado, conforme o estudo. É a principal fonte de noradrenalina do encéfalo: alerta, atenção e resposta ao estresse. Está entre os primeiros lugares com alterações da doença de Alzheimer e da de Parkinson.' },
+  'Laterodorsal-tegmental': { pt: 'Núcleo tegmental laterodorsal', lut: [178,232,96], micro: 'tegmental', nested: 'AAN',
+    desc: 'Neurônios de acetilcolina, entre outros de glutamato e de GABA, que projetam ao tálamo e à área tegmental ventral: vigília, sono REM e recompensa.' },
+  'Pedunculotegmental': { pt: 'Núcleo pedunculopontino', lut: [255,160,72], micro: 'tegmental', nested: 'AAN',
+    desc: 'Neurônios de acetilcolina, de glutamato e de GABA, ligados ao tálamo e aos núcleos da base: vigília, sono REM e marcha. É um alvo experimental da estimulação cerebral profunda para o congelamento da marcha.' },
+  'Parabrachial-complex': { pt: 'Complexo parabraquial', lut: [246,176,206], micro: 'reticular', nested: 'AAN',
+    desc: 'Em volta do pedúnculo cerebelar superior: leva sinais de dor, de paladar e das vísceras ao hipotálamo, à amígdala e ao tálamo, e desperta do sono quando o CO₂ sobe.' },
+  'Pontis-oralis': { pt: 'Núcleo reticular pontino oral', lut: [150,124,216], micro: 'reticular', nested: 'AAN',
+    desc: 'Parte superior da formação reticular da ponte, ligada à ativação do córtex e à geração do sono REM.' },
+  'Midbrain-reticular-formation': { pt: 'Formação reticular do mesencéfalo', lut: [128,190,150], micro: 'reticular', nested: 'AAN',
+    desc: 'Rede de neurônios entre os tratos do mesencéfalo. Ajuda a manter a vigília, por projeções ao tálamo e ao prosencéfalo basal, e participa do controle dos movimentos dos olhos e da cabeça.' },
 };
 
 // the texts in English (i18n.js); keys and colours stay
@@ -153,6 +183,6 @@ export function describeMesh(name) {
     kind: 'sub', key: base, hemi,
     title: r.pt, titlePt: r.ptName, hemiName: hemi === 'L' ? HEMI.L : hemi === 'R' ? HEMI.R : HEMI.mid,
     lobe: 'sub', lobeName: LOBES.sub.name, ba: null, lut: r.lut, desc: r.desc, micro: r.micro,
-    isVentricle: /Vent/.test(base), isWhite: /CC_|White/.test(base),
+    isVentricle: /-Vent|Ventricle/.test(base), isWhite: /CC_|White/.test(base), nested: r.nested ?? null,
   };
 }

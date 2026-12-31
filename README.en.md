@@ -122,12 +122,12 @@ finally the complete neurons in 3D.
 
 | Level | Scale | Content | Basis |
 |---|---|---|---|
-| Whole brain / regions | 30 cm to 1 cm | Real pial surface, 68 cortical regions (Desikan-Killiany atlas) and 32 meshes of subcortical structures (thalamus, basal ganglia, hippocampus, amygdala, cerebellum, brainstem, ventricles, corpus callosum). On the cerebellum, folia and the main fissures drawn by a shader over the mesh | MRI of a real brain (FreeSurfer); cerebellar folia procedural |
+| Whole brain / regions | 30 cm to 1 cm | Real pial surface, 68 cortical regions (Desikan-Killiany atlas) and 32 meshes of subcortical structures (thalamus, basal ganglia, hippocampus, amygdala, cerebellum, brainstem, ventricles, corpus callosum), plus 25 meshes of nuclei of the brainstem and of the subthalamus, brought from two atlases. On the cerebellum, folia and the main fissures drawn by a shader over the mesh | MRI of a real brain (FreeSurfer); cerebellar folia procedural |
 | Histological section | 2 cm to 1 mm | A cutting plane that follows the real outline of the gyri and sulci, with the thickness of this brain's cortex at each point. The Nissl stain is computed on the GPU: cortex with the layers of the local tissue type, pale white matter, hippocampus and cerebellum with their layers (in the cerebellum, also the folia), subcortical nuclei and ventricles | Real meshes + procedural shader |
 | Layers and columns | 3 mm to 0.4 mm | Cell bodies in minicolumns (~40 µm), with visible nucleus and nucleolus, glia and vessels. On top, as in a Golgi stain, a sample of complete neurons gradually appears, one cell at a time | Procedural model based on histology |
 | Neuron | 300 µm to 30 µm | Neuron in focus in 3D: soma, tapering dendrites, axon with its initial segment and myelin sheath | Procedural |
 | Dendrite and spines | 30 µm to 2 µm | Dendritic spines (~1/µm) of varied shapes, drawn from a continuum measured in human spines (short and long necks, small and large heads, some stubby, branched and filopodia), each with the *en passant* bouton of a thin axon; uneven dendrite surface near the spine in focus | Procedural |
-| Synapse | 2 µm to 50 nm | Unmyelinated axon with *en passant* boutons, a mushroom spine with a thin neck and a dendrite with other spines (thin, mushroom, stubby, filopodium) and mitochondria, all with a continuous organic outline. Lipid bilayer membranes, vesicles with glutamate, mitochondria with cristae, microtubules, actin, spine apparatus; active zone with Ca²⁺ channels, SNAREs, synaptotagmin; AMPA/NMDA receptors (with the Mg²⁺ block) and mGluR, PSD-95/Homer/Shank, CaMKII, neurexin–neuroligin, astrocyte with EAAT transporters. A cycle animated in 7 steps: action potential, Ca²⁺ entry, Ω fusion, diffusion, receptor opening and EPSP, reuptake, clathrin endocytosis | Procedural |
+| Synapse | 2 µm to 50 nm | Unmyelinated axon with *en passant* boutons, a mushroom spine with a thin neck and a dendrite with other spines (thin, mushroom, stubby, filopodium) and mitochondria, all with a continuous organic outline. Lipid bilayer membranes, vesicles with glutamate, mitochondria with cristae, microtubules, actin, spine apparatus; active zone with Ca²⁺ channels, SNAREs, synaptotagmin; AMPA/NMDA receptors (with the Mg²⁺ block) and mGluR, PSD-95/Homer/Shank, CaMKII, neurexin–neuroligin, astrocyte with EAAT transporters. A cycle animated in 7 steps: action potential, Ca²⁺ entry, Ω fusion, diffusion, receptor opening and EPSP, reuptake, clathrin endocytosis. The thalamus, the globus pallidus and the substantia nigra have scenes of their own, on the shaft of the dendrite | Procedural |
 
 The tissue shown depends on where you dive:
 
@@ -151,7 +151,8 @@ The tissue shown depends on where you dive:
 - **Thalamus** → relay neurons
 - **Amygdala** → basolateral complex, with spiny neurons similar to pyramidal cells
 - **Globus pallidus** → large neurons, almost without spines, between bundles of myelin
-- **Brainstem and ventral diencephalon** → multipolar neurons, an average tissue that stands for no particular nucleus
+- **Nuclei of the midbrain, the pons and the subthalamus** → a tissue of their own: substantia nigra compacta (dopamine, with neuromelanin) and reticulata (GABA), ventral tegmental area, red nucleus, subthalamic nucleus, periaqueductal grey, raphe nuclei (serotonin), locus coeruleus (noradrenaline), pedunculopontine and laterodorsal nuclei (acetylcholine), parabrachial complex and reticular formation
+- **Rest of the brainstem and of the ventral diencephalon** → multipolar neurons, an average tissue that stands for no particular nucleus
 - **Corpus callosum, cerebellar white matter** → only myelinated axons and glia. There are no synapses there, so the zoom stops at that level.
 - **Ventricles** → cerebrospinal fluid, no nervous tissue: there is no dive down to the cells.
 
@@ -171,7 +172,13 @@ The tissue shown depends on where you dive:
 - **Screen readers**: a discreet announcement reads, once the view settles, the zoom level and a summary of the panel (structure, tissue or selected cell), without reading the whole panel at each change. The current level is marked in the level bar.
 - **Phones and small screens** (up to 900 px wide or 560 px high): the level bar shows only the current level and opens the list on a tap; the brain controls are behind **⚙ Controls**; **Data and sources**, **Copy link** and **Português** are in the **⋯** menu; the information panel sits at the bottom and can be collapsed to its title (**▾**/**▴**; on phones it starts collapsed). Tapping outside a menu or **Esc** closes it. If the device cannot keep up with the animation, the application draws with fewer pixels: it times the frames and, below ~38 frames per second, lowers the resolution in steps (from 2 down to 1 pixel per screen pixel).
 - **Dive into every structure:** "Dive into this region" reaches the tissue of the structure itself in
-  the 94 that have tissue; the ventricles do not have the button.
+  the 119 that have tissue; the ventricles do not have the button, and the ventral diencephalon does not count as a
+  ventricle.
+- **Nuclei of the brainstem:** they stay hidden until the brainstem, the ventral diencephalon or one of them is
+  chosen; the panel says from which atlas they come; and the section, in the middle of each, finds that nucleus.
+- **Synapse scenes of their own:** in the globus pallidus, the thalamus and the substantia nigra reticulata, the zoom
+  reaches the scene of the tissue, all the steps go by, the receptors open and the view link opens the same scene
+  again.
 - **Tissue blocks:** the spine of the dive sits on a dendrite as thick as the one in the synapse scene, in
   every tissue, the molecules keep their real size (scale 1), the synapse of the cerebellum has no NMDA, the
   Betz cells are only in layer Vb, and the layers of the hippocampus have the order and the thicknesses of human CA1.
@@ -182,7 +189,8 @@ The tissue shown depends on where you dive:
 The `tests/` folder has tests that open the application in a headless Chromium (Playwright), with
 software WebGL. They check:
 
-- **Loading:** the 100 meshes arrive complete, with 506,143 vertices and 890,432 triangles.
+- **Loading:** the 125 meshes arrive complete, with 535,253 vertices and 948,632 triangles; without the
+  file of the nuclei of the brainstem, the rest opens and works.
 - **Guided tour:** goes from the whole brain to the synapse, builds the tissue block of the motor
   cortex, dives into a dendritic spine and, at the end, the button goes back to "▶ Guided tour".
 - **"Synapse" level button:** reaches the synapse along the same route.
@@ -241,6 +249,14 @@ npx playwright test
 
 The whole brain measures about 139 × 170 × 124 mm.
 
+`data/nuclei.mesh.gz` (0.2 MB) holds 25 nuclei that the segmentation of FreeSurfer does not separate, with 29,110
+vertices and 58,200 triangles: substantia nigra compacta and reticulata, ventral tegmental area, red nucleus and
+subthalamic nucleus, from the CIT168 atlas; periaqueductal grey, dorsal and median raphe nuclei, locus coeruleus,
+laterodorsal and pedunculopontine nuclei, parabrachial complex, oral pontine reticular nucleus and midbrain
+reticular formation, from the Harvard Ascending Arousal Network atlas. **They were not seen in this brain:** they were
+placed in it by the shape of the brainstem (see "Other approximations"). If this file is missing, the application
+opens without them.
+
 `data/white.mesh.gz` (1.2 MB) holds the white matter surface of the same brain, which is the inner limit of
 the cortex. FreeSurfer makes the pial surface by pushing the vertices of the white one outward, so both have
 the same vertices and triangles, in the same order: the file only stores the positions. The distance
@@ -283,13 +299,22 @@ which adds its entry to `data/brain.json` and also checks every value before wri
 powershell -File tools\convert-white.ps1 -WhiteDir <white_DK_obj folder>
 ```
 
+Last, the nuclei. The converter runs on Node (18 or later) and needs nothing else; its header tells which files of the
+CIT168 and Harvard AAN atlases the folder must have. With `--fit` it also redoes the fit between the brains:
+
+```
+node tools/convert-nuclei.mjs <folder with the atlas files>
+```
+
 ## Accuracy
 
 What follows published data, what comes from another species and what is an approximation.
 
 **Real (from the meshes):** the shape and position of the whole cortex and of the subcortical
 structures, the division of the cortex into 68 regions, the gyri and sulci that the histological
-section follows, the thickness of the cortex at each point of the section, and the dimensions of the brain.
+section follows, the thickness of the cortex at each point of the section, and the dimensions of the brain. The 25
+nuclei of the brainstem and of the subthalamus are the exception: their shape comes from atlases, and their position
+is approximate.
 
 ### Cortex and cells
 
@@ -436,9 +461,26 @@ molecules always have the same size: the zoom only dives into spines with the me
 
 **Other tissues.** In the cerebellum, the scene changes to the synapse between a parallel fibre and the Purkinje
 cell: no functional NMDA receptors in adults, with AMPA and mGluR1 (Hoxha et al. 2016, seen in a summary),
-Bergmann glia and long-term depression. In the thalamus, the globus pallidus and the other nuclei, the scene
-is still that of the cortex, and the panel tells how the synapse there differs (glomeruli, synapses directly on
-the dendrite, GABAergic inputs).
+Bergmann glia and long-term depression. In three places the scene is a different one, and the contact is on the
+shaft of the dendrite, without a spine:
+
+- *Globus pallidus and substantia nigra: inhibitory synapse (GABA).* A bouton of an axon, usually from the striatum,
+  with 195 GABA-A receptors ~11 nm apart on a thin sheet of gephyrin (Liu et al. 2020, in cultured rat neurons),
+  vesicles that are partly oval (Tao et al. 2018), GABA-B receptors outside the contact (Kaneda and Kita 2005) and the
+  transporters GAT-1 on axons and GAT-3 on glia (Jin et al. 2011). Other terminals cover the dendrite, and one of them
+  is excitatory, from the subthalamic nucleus: in monkeys, more than 80% of the terminals are GABAergic and 10 to 15%
+  are subthalamic (Shink and Smith 1995). On dopamine neurons, the GABAergic part is 50% (Henny et al. 2012) or 70% or
+  more (cited by Brazhnik et al. 2008), in rodents.
+- *Thalamus: terminal of a sensory axon.* A large terminal with nine active zones ~0.6 µm apart, without glia between
+  them, and the terminal of an interneuron that forms the triad. In the visual thalamus of the rat, a simple contact has
+  27 synapses on average, and the release probability of each was 0.37 with 1 mM Ca²⁺ and 0.70 with 2 mM
+  (Budisantoso et al. 2012). In the animals studied, these terminals are the minority of the synapses of the relay
+  neuron (Wilson 1989; Bickford 2019).
+
+These scenes do not show the curve of the potential at the soma: we found no measurements of it in human neurons of
+these nuclei. The number of receptors, vesicles and neighbouring terminals, where no source is given above, is a choice
+of the model. In the other nuclei, the scene is still that of the cortex, and the panel tells how the synapse there
+differs.
 
 **Receptors and recycling.** The NMDA receptor has two glutamate sites and two co-agonist sites (glycine or
 D-serine), the latter already occupied, and only opens with both glutamate sites occupied and the membrane
@@ -504,7 +546,7 @@ of the EPSP. The chart links each step of the animation to an approximate real t
   the fimbria on the medial side. Each has layers thinner and more or less dense than those of CA1, in
   proportions chosen by eye. It is a scheme of the body of the hippocampus: the head, the tail and the real
   folding of the layers are not shown. The tissue block is always CA1.
-- *Spine of the dive.* The synapse is a single scene, with a dendrite ~1 µm in diameter. The zoom picks, on
+- *Spine of the dive.* The synapse on a spine is a single scene, with a dendrite ~1 µm in diameter. The zoom picks, on
   the neuron in focus, a spine on a dendrite of that thickness, so that nothing changes size from one
   level to the next; it may therefore not be the one nearest to the centre of the screen.
 - *Tissue type of each region* (list in "Scale levels"): MRI does not show the cytoarchitecture, and the atlas
@@ -518,8 +560,23 @@ of the EPSP. The chart links each step of the animation to an approximate real t
   koniocortex. For a classification made on histology, see García-Cabezas et al. (2020) and Scholtens et al.
   (2015).
 - *Nuclei.* The thalamus lacks the reticular nucleus, the amygdala shows only the basolateral complex, the two
-  segments of the globus pallidus are a single mesh, and the brainstem is an average tissue, without its nuclei
-  and tracts.
+  segments of the globus pallidus are a single mesh, and outside the nuclei that have their own mesh the brainstem is an
+  average tissue, without its other nuclei and tracts. Those of the medulla, such as the inferior olive, and the nuclei of
+  the base of the pons are in neither of the two atlases.
+- *Nuclei of the brainstem and of the subthalamus.* The 1 mm MRI of this brain does not show them. The shapes come from two
+  atlases in MNI152 space, brought in by an affine transform: first by the centres of the putamen, caudate, accumbens and
+  pallidum; then by the edge of the brainstem and of the fourth ventricle, laid against the T1 image of the atlas (the
+  method of Greve and Fischl 2009). In the end, the edge of the brainstem lies 0.75 mm from the edge in the image (median;
+  75% of the points within 1.75 mm). That is the error of the surface of the brainstem: that of each nucleus, inside it,
+  could not be measured, and should be 1 to 2 mm. The shapes were smoothed (0.8 mm) and clipped to fit in the brainstem
+  and in the ventral diencephalon, and keep 69 to 97% of their volume in the atlas. In the locus coeruleus and the
+  laterodorsal nucleus, which are thin, the 1 mm grid of the atlases weighs more. The borders between one nucleus and
+  another are those of the atlases and, in reality, are gradual.
+- *Tissue of these nuclei.* Numbers of neurons from counts in human brains: substantia nigra (Rudow et al. 2008; Alho et al.
+  2016), subthalamic nucleus (Bokulić et al. 2021; Zwirner et al. 2017), dorsal raphe nucleus (Baker et al. 1991),
+  pedunculopontine and laterodorsal nuclei (Manaye et al. 1999). In the locus coeruleus, the studies go from ~20,000
+  (German et al. 1988) to ~50,000 on each side (Sharma et al. 2010). The size of the cell bodies, the mixture of types and
+  the myelin are approximate, and the parabrachial complex uses the tissue of the reticular formation.
 - *Region metadata.* Names, functions and Brodmann areas were written from general knowledge of
   neuroanatomy; the correspondence with Brodmann areas is approximate. Areas 13 to 16, which some atlases put
   in the insula, come from the numbering of the monkey, not from Brodmann's human map.
@@ -542,6 +599,7 @@ src/section-worker.js     slicing of the real meshes and acceleration grid, in a
 src/micro.js              micro scene (µm): tissue profiles, cell types, neuron in focus
 src/morph.js              procedural generation of morphologies, neurite/point shaders, tubes
 src/synapse.js            nano scene (nm): synapse and animation of the transmission
+src/synapse-shaft.js      the other synapse scenes: the inhibitory one of the globus pallidus and the substantia nigra, and the sensory one of the thalamus
 src/cellshape.js          organic cell surfaces (distance fields + surface nets)
 src/spines.js             spines and boutons of the micro level (shapes drawn from a continuum)
 src/regions.js            anatomical metadata (names, functions, Brodmann areas)
@@ -550,9 +608,11 @@ src/en.js                 the texts in English, keyed by the Portuguese sentence
 sources.en.html           "Data and sources" window in English, generated from README.en.md
 data/brain.mesh.gz|json   compressed meshes (3.4 MB) and index
 data/white.mesh.gz        white matter surface (1.2 MB), the inner limit of the cortex
-data/LICENSE-meshes.txt   licence of the meshes (CC BY-SA 3.0)
+data/nuclei.mesh.gz       nuclei of the brainstem and of the subthalamus (0.2 MB), from two atlases
+data/LICENSE-meshes.txt   licence of the meshes (CC BY-SA 3.0; the nuclei, CC BY-SA 4.0)
 tools/convert-meshes.ps1  OBJ → binary → brain.mesh.gz converter
 tools/convert-white.ps1   converter of the white surface → white.mesh.gz, with verification
+tools/convert-nuclei.mjs  nuclei of the atlases → nuclei.mesh.gz: fit to the brain, clipping and meshes
 tools/compress-brain.ps1  lossless compressor of the binary (differences + gzip), with verification
 tools/build-sources.ps1   copies "Data sources" and "Bibliography" of both READMEs into the "Data and sources" window
 tools/og-card.html        link preview card (photographed in a headless browser)
@@ -588,6 +648,7 @@ changed there.
 |---|---|---|---|
 | White matter surface (the inner limit of the cortex) | *Brain for Blender*: file `white_DK_obj.tar.bz2`, of the same brain | `tools/convert-white.ps1` stores only the positions of the vertices, losslessly → `data/white.mesh.gz` | Cortical thickness in the section and in the tissue block |
 | 3D meshes: pial surface with 68 cortical regions and 32 subcortical structures (~506 thousand vertices, ~890 thousand triangles) | *Brain for Blender*, Anderson M. Winkler (brainder.org): files `pial_DK_obj.tar.bz2` and `subcortical_obj.tar.bz2`. A single real brain, an average of 12 MRI acquisitions processed in FreeSurfer | `tools/convert-meshes.ps1` and `tools/compress-brain.ps1` convert the OBJ files into a compact binary and compress it losslessly, without editing the geometry → `data/brain.mesh.gz` and `data/brain.json` | Whole brain, regions, cuts, histological section |
+| Nuclei of the brainstem and of the subthalamus (25 meshes) | CIT168 atlas v1.1.0 (Pauli et al. 2018, CC BY 4.0): substantia nigra, ventral tegmental area, red nucleus, subthalamic nucleus. Harvard Ascending Arousal Network Atlas v2.0 (Edlow et al. 2023, CC0): the others | `tools/convert-nuclei.mjs` takes the atlases from MNI152 space to this brain by the shape of the brainstem, smooths and clips them and makes the meshes → `data/nuclei.mesh.gz`. Approximate position: the nuclei do not show in the MRI of this brain | Inner structures, search, section, tissue block |
 | Division of the cortex into 34 regions per hemisphere | Desikan-Killiany atlas, applied by FreeSurfer (already in the meshes) | Mesh names | Regions, colours, search |
 | Subcortical structures (thalamus, basal ganglia, hippocampus, amygdala, cerebellum, brainstem, ventricles, corpus callosum) | Automatic FreeSurfer segmentation (`aseg`), already in the meshes | Mesh names | Inner structures, search |
 | Names, lobes, Brodmann areas, descriptions and functions | Written for this project from general knowledge of neuroanatomy. The correspondence between the Desikan-Killiany regions and the Brodmann areas is approximate | `src/regions.js` | Information panel, search |
@@ -599,6 +660,8 @@ changed there.
 | Number of neurons, glial cells and synapses in the human brain and cortex | Azevedo et al. 2009, H01 (Shapson-Coe et al. 2024) and FIB-SEM counts (Cano-Astorga et al. 2021) | Texts of `src/micro.js` and `src/main.js` | Brain, cortex and synapse panels |
 | Human spines, Purkinje cells, Betz cells, neurons of the striatum | Ofer et al. 2022 and Eyal et al. 2018 (with the data of Benavides-Piccione et al. 2013); Shepherd and Harris 1998 (boutons, seen in a summary); Busch and Hansel 2025 and Masoli et al. 2024; Rivara et al. 2003; Garma et al. 2024 (the last four seen in summaries) | Parameters and texts of `src/micro.js`; shapes of the spines and boutons in `src/spines.js` | Tissue block, neuron in focus, dendrite and spines |
 | Dimensions and composition of the synapse | Mouse CA1 (Schikorski and Stevens 1997), boutons of layers 4 and 5 of the human cortex (Yakoubi et al. 2019), synaptic vesicles (Takamori et al. 2006), receptors (Racca et al. 2000), timing of release (Sabatini and Regehr 1996), transporters (Lehre and Danbolt 1998), synapse of the cerebellum (Hoxha et al. 2016); table in "Accuracy" | `src/synapse.js` | Synapse level |
+| Synapses of the globus pallidus, the substantia nigra and the thalamus | Shink and Smith 1995, Liu et al. 2020, Tao et al. 2018, Kaneda and Kita 2005, Jin et al. 2011, Sims et al. 2008, Henny et al. 2012, Budisantoso et al. 2012, Wilson 1989, Bickford 2019; notes in "Accuracy" | `src/synapse-shaft.js`, `src/spines.js` | Synapse level in these tissues |
+| Number of neurons in the nuclei of the brainstem and of the subthalamus | Rudow et al. 2008, Alho et al. 2016, Bokulić et al. 2021, Zwirner et al. 2017, Baker et al. 1991, Manaye et al. 1999, German et al. 1988, Sharma et al. 2010, Stacho et al. 2024, Sos et al. 2017 | `src/micro.js`, `src/regions.js` | Section, tissue block, panels |
 | Column circuit, physiology of the neuron and of the synaptic connection | Thomson and Lamy 2007, Eyal et al. 2016, Gidon et al. 2020, Beaulieu-Laroche et al. 2018, Hunt et al. 2023; table and notes in "Accuracy" | Texts of `src/main.js`; initial segment and myelin in `src/micro.js`; real-time chart in `src/main.js` | Layers and columns, neuron, synapse |
 | Shapes of the cells, molecules and circuits | **Procedural models**, generated by rules with fixed seeds; simplified shapes, not reconstructions or atomic structures | `src/micro.js`, `src/morph.js`, `src/spines.js`, `src/synapse.js`, `src/cellshape.js` | Micro and nano levels |
 | Texts in Portuguese and in English | Written for this project | `src/regions.js`, `src/micro.js`, `src/synapse.js`, `src/main.js`, `src/en.js` | The whole interface |
@@ -621,6 +684,16 @@ changed there.
   neuroanatomical structures in the human brain. *Neuron*, 33(3), 341–355, 2002.
   <https://doi.org/10.1016/S0896-6273(02)00569-X>
 - Brodmann, K. *Vergleichende Lokalisationslehre der Grosshirnrinde*. Leipzig: J. A. Barth, 1909.
+- Pauli, W. M.; Nili, A. N.; Tyszka, J. M. A high-resolution probabilistic in vivo atlas of human subcortical brain
+  nuclei. *Scientific Data*, 5, 180063, 2018 (CIT168 atlas; CC BY 4.0 licence; files at <https://osf.io/jkzwp/>).
+  <https://doi.org/10.1038/sdata.2018.63>
+- Edlow, B. L.; Olchanyi, M.; Freeman, H. J. et al. *Harvard Ascending Arousal Network Atlas — Version 2.0*. Dryad, 2023
+  (CC0 licence). <https://doi.org/10.5061/dryad.zw3r228d2>
+- Edlow, B. L.; Olchanyi, M.; Freeman, H. J. et al. Multimodal MRI reveals brainstem connections that sustain
+  wakefulness in human consciousness. *Science Translational Medicine*, 16(745), eadj4303, 2024.
+  <https://doi.org/10.1126/scitranslmed.adj4303>
+- Greve, D. N.; Fischl, B. Accurate and robust brain image alignment using boundary-based registration.
+  *NeuroImage*, 48(1), 63–72, 2009. <https://doi.org/10.1016/j.neuroimage.2009.06.060>
 
 ### On the human cortex and its cells
 
@@ -718,6 +791,38 @@ Seen only in search summaries, without reading the full text:
   of the globus pallidus in primate. *Journal of Comparative Neurology*, 417(1), 17–31, 2000.
   <https://pubmed.ncbi.nlm.nih.gov/10660885/>
 
+### On the nuclei of the brainstem and of the subthalamus
+
+Read in part (the passages from which the numbers come):
+
+- Rudow, G.; O'Brien, R.; Savonenko, A. V. et al. Morphometry of the human substantia nigra in ageing and Parkinson's
+  disease. *Acta Neuropathologica*, 115(4), 461–470, 2008. <https://doi.org/10.1007/s00401-008-0352-8>
+- Di Lorenzo Alho, A. T.; Suemoto, C. K.; Polichiso, L. et al. Three-dimensional and stereological characterization of the
+  human substantia nigra during aging. *Brain Structure and Function*, 221(7), 3393–3403, 2016.
+  <https://doi.org/10.1007/s00429-015-1108-6>
+- Sharma, Y.; Xu, T.; Graf, W. M. et al. Comparative anatomy of the locus coeruleus in humans and nonhuman primates.
+  *Journal of Comparative Neurology*, 518(7), 963–971, 2010. <https://doi.org/10.1002/cne.22249>
+- Bokulić, E.; Medenica, T.; Knezović, V. et al. The stereological analysis and spatial distribution of neurons in the
+  human subthalamic nucleus. *Frontiers in Neuroanatomy*, 15, 749390, 2021. <https://doi.org/10.3389/fnana.2021.749390>
+- Zwirner, J.; Möbius, D.; Bechmann, I. et al. Subthalamic nucleus volumes are highly consistent but decrease
+  age-dependently: a combined magnetic resonance imaging and stereology approach in humans. *Human Brain Mapping*,
+  38(2), 909–922, 2017. <https://doi.org/10.1002/hbm.23427>
+- Stacho, M.; Häusler, A. N.; Brandstetter, A. et al. Phylogenetic reduction of the magnocellular red nucleus in primates
+  and inter-subject variability in humans. *Frontiers in Neuroanatomy*, 18, 1331305, 2024.
+  <https://doi.org/10.3389/fnana.2024.1331305>
+
+Seen in abstracts:
+
+- German, D. C.; Walker, B. S.; Manaye, K. et al. The human locus coeruleus: computer reconstruction of cellular
+  distribution. *Journal of Neuroscience*, 8(5), 1776–1788, 1988. <https://doi.org/10.1523/JNEUROSCI.08-05-01776.1988>
+- Baker, K. G.; Halliday, G. M.; Hornung, J. P. et al. Distribution, morphology and number of monoamine-synthesizing and
+  substance P-containing neurons in the human dorsal raphe nucleus. *Neuroscience*, 42(3), 757–775, 1991.
+  <https://doi.org/10.1016/0306-4522(91)90043-N>
+- Manaye, K. F.; Zweig, R.; Wu, D. et al. Quantification of cholinergic and select non-cholinergic mesopontine neuronal
+  populations in the human brain. *Neuroscience*, 89(3), 759–770, 1999. <https://doi.org/10.1016/S0306-4522(98)00380-7>
+- Sos, K. E.; Mayer, M. I.; Cserép, C. et al. Cellular architecture and transmitter phenotypes of neurons of the mouse
+  median raphe region. *Brain Structure and Function*, 222(1), 287–299, 2017. <https://doi.org/10.1007/s00429-016-1217-x>
+
 ### On the synapse
 
 Read (in full or in part) while the project was made:
@@ -742,9 +847,35 @@ Read (in full or in part) while the project was made:
 - Hunt, S.; Leibner, Y.; Mertens, E. J. et al. Strong and reliable synaptic communication between pyramidal
   neurons in adult human cerebral cortex. *Cerebral Cortex*, 33(6), 2857–2878, 2023 (abstract, methods, the legend of Figure 1 and the values quoted from the results).
   <https://doi.org/10.1093/cercor/bhac246>
+- Liu, Y.-T.; Tao, C.-L.; Zhang, X. et al. Mesophasic organization of GABA(A) receptors in hippocampal inhibitory
+  synapses. *Nature Neuroscience*, 23(12), 1589–1596, 2020. <https://doi.org/10.1038/s41593-020-00729-w>
+- Tao, C.-L.; Liu, Y.-T.; Sun, R. et al. Differentiation and characterization of excitatory and inhibitory synapses by
+  cryo-electron tomography and correlative microscopy. *Journal of Neuroscience*, 38(6), 1493–1510, 2018.
+  <https://doi.org/10.1523/JNEUROSCI.1548-17.2017>
+- Jin, X.-T.; Galvan, A.; Wichmann, T.; Smith, Y. Localization and function of GABA transporters GAT-1 and GAT-3 in the
+  basal ganglia. *Frontiers in Systems Neuroscience*, 5, 63, 2011. <https://doi.org/10.3389/fnsys.2011.00063>
+- Henny, P.; Brown, M. T. C.; Northrop, A. et al. Structural correlates of heterogeneous in vivo activity of midbrain
+  dopaminergic neurons. *Nature Neuroscience*, 15(4), 613–619, 2012. <https://doi.org/10.1038/nn.3048>
+- Brazhnik, E.; Shah, F.; Tepper, J. M. GABAergic afferents activate both GABA(A) and GABA(B) receptors in mouse substantia
+  nigra dopaminergic neurons in vivo. *Journal of Neuroscience*, 28(41), 10386–10398, 2008.
+  <https://doi.org/10.1523/JNEUROSCI.2387-08.2008>
+- Budisantoso, T.; Matsui, K.; Kamasawa, N. et al. Mechanisms underlying signal filtering at a multisynapse contact.
+  *Journal of Neuroscience*, 32(7), 2357–2376, 2012. <https://doi.org/10.1523/JNEUROSCI.5243-11.2012>
+- Wilson, J. R. Synaptic organization of individual neurons in the macaque lateral geniculate nucleus. *Journal of
+  Neuroscience*, 9(8), 2931–2953, 1989. <https://doi.org/10.1523/JNEUROSCI.09-08-02931.1989>
+- Bickford, M. E. Synaptic organization of the dorsal lateral geniculate nucleus. *European Journal of Neuroscience*,
+  49(7), 938–947, 2019. <https://doi.org/10.1111/ejn.13917>
 
 Seen only in search summaries, without reading the full text:
 
+- Shink, E.; Smith, Y. Differential synaptic innervation of neurons in the internal and external segments of the globus
+  pallidus by the GABA- and glutamate-containing terminals in the squirrel monkey. *Journal of Comparative Neurology*,
+  358(1), 119–141, 1995. <https://doi.org/10.1002/cne.903580108>
+- Sims, R. E.; Woodhall, G. L.; Wilson, C. L.; Stanford, I. M. Functional characterization of GABAergic pallidopallidal and
+  striatopallidal synapses in the rat globus pallidus in vitro. *European Journal of Neuroscience*, 28(12), 2401–2408, 2008.
+  <https://doi.org/10.1111/j.1460-9568.2008.06546.x>
+- Kaneda, K.; Kita, H. Synaptically released GABA activates both pre- and postsynaptic GABA(B) receptors in the rat globus
+  pallidus. *Journal of Neurophysiology*, 94(2), 1104–1114, 2005. <https://doi.org/10.1152/jn.00255.2005>
 - Sabatini, B. L.; Regehr, W. G. Timing of neurotransmission at fast synapses in the mammalian brain.
   *Nature*, 384, 170–172, 1996. <https://doi.org/10.1038/384170a0>
 - Nielsen, T. A.; DiGregorio, D. A.; Silver, R. A. Modulation of glutamate mobility reveals the mechanism
@@ -822,6 +953,14 @@ The *Brain for Blender* meshes are by Anderson M. Winkler, released under the **
 Attribution-ShareAlike 3.0** licence (CC BY-SA 3.0). `data/brain.mesh.gz`, `data/white.mesh.gz` and
 `data/brain.json` are derived works and follow the same licence: anyone who redistributes these files, modified or not,
 must give credit, keep the notice in `data/LICENSE-meshes.txt` and use the same licence. This
-licence allows commercial use. The credit also appears in the footer, at the bottom right of the
+licence allows commercial use.
+
+`data/nuclei.mesh.gz` (and the entry `nuclei` of `data/brain.json`) comes from two atlases: **CIT168**, by Pauli, Nili and
+Tyszka (2018), under the **Creative Commons Attribution 4.0** licence (CC BY 4.0), and the **Harvard Ascending Arousal
+Network Atlas v2.0**, by Edlow and others (2023), in the public domain (**CC0**). The shapes were fitted to this brain,
+smoothed, and clipped by its meshes. The file is therefore distributed under the **Creative Commons
+Attribution-ShareAlike 4.0** licence (CC BY-SA 4.0), with the credits of the atlases and of the meshes.
+
+The credit also appears in the footer, at the bottom right of the
 application, and the origin of each piece of data is in "Data sources", above, and in the "Data and
 sources" window of the application.
