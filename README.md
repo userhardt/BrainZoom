@@ -213,8 +213,8 @@ modo de simulação do aplicativo (`?debug&sim=tour`, `?debug&sim=level&to=6`): 
 cada quadro roda a 60 passos por segundo sem desenhar, então o teste leva segundos e não depende
 da placa de vídeo.
 
-O GitHub Actions roda os testes a cada envio e pull request (`.github/workflows/testes.yml`) e
-também confere se a janela "Dados e fontes" está em dia com os dois README, em português e em inglês (veja
+O GitHub Actions roda os testes a cada envio e pull request (`.github/workflows/testes.yml`),
+divididos em três partes simultâneas, e também confere se a janela "Dados e fontes" está em dia com os dois README, em português e em inglês (veja
 `tools/build-sources.ps1` abaixo). Para rodar os testes localmente, com o Node.js instalado (o servidor dos testes, `tests/servidor.mjs`, é em Node):
 
 ```

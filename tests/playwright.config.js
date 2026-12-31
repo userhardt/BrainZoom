@@ -9,6 +9,7 @@ export default defineConfig({
   testDir: '.',
   timeout: 240_000,
   workers: 1,                          // um navegador por vez: cada teste carrega 8 MB de malhas
+  fullyParallel: true,                 // deixa o --shard do GitHub Actions dividir os testes deste único arquivo
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     browserName: 'chromium',

@@ -1,6 +1,7 @@
 # Testa o aplicativo num Chromium sem janela a cada envio e pull request: carregamento, viagem
 # guiada, sinapse, busca, link da vista, celular, gestos de toque, seleção, acessibilidade e inglês
 # (pasta tests/), e confere se a janela "Dados e fontes" está em dia com os README (português e inglês).
+# Os testes são divididos em três partes, cada uma numa máquina: numa só, chegavam ao limite de 20 minutos.
 name: Testes
 
 on:
@@ -15,6 +16,10 @@ jobs:
   navegador:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false                 # uma parte que falha não interrompe as outras
+      matrix:
+        parte: [1, 2, 3]
     defaults:
       run:
         working-directory: tests
@@ -37,13 +42,13 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Rodar os testes
-        run: npx playwright test
+        run: npx playwright test --shard=${{ matrix.parte }}/3
 
       - name: Guardar o relatório (só se falhar)
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: relatorio-playwright
+          name: relatorio-playwright-${{ matrix.parte }}
           path: |
             tests/playwright-report/
             tests/test-results/

@@ -226,8 +226,8 @@ application's simulation mode (`?debug&sim=tour`, `?debug&sim=level&to=6`): the 
 frame runs at 60 steps per second without drawing, so the test takes seconds and does not depend on
 the graphics card.
 
-GitHub Actions runs the tests on every push and pull request (`.github/workflows/testes.yml`) and
-also checks that the "Data and sources" window is up to date with both READMEs, Portuguese and
+GitHub Actions runs the tests on every push and pull request (`.github/workflows/testes.yml`),
+split into three simultaneous parts, and also checks that the "Data and sources" window is up to date with both READMEs, Portuguese and
 English (see `tools/build-sources.ps1` below). To run the tests locally, with Node.js installed (the
 test server, `tests/servidor.mjs`, is written in Node):
 
