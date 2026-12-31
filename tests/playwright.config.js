@@ -1,4 +1,4 @@
-// Testes de navegador do BrainZoom. Sobem um servidor estático na pasta do projeto e abrem o
+// Testes de navegador do Brain Zoom. Sobem um servidor estático na pasta do projeto e abrem o
 // aplicativo num Chromium sem janela, com WebGL por software (SwiftShader), como no GitHub Actions.
 // Rodar: cd tests && npm install && npx playwright install chromium && npx playwright test
 import { defineConfig } from '@playwright/test';

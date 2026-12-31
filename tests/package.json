@@ -2,7 +2,7 @@
   "name": "brainzoom-testes",
   "private": true,
   "type": "module",
-  "description": "Testes de navegador do BrainZoom (Playwright). Não fazem parte do aplicativo.",
+  "description": "Testes de navegador do Brain Zoom (Playwright). Não fazem parte do aplicativo.",
   "scripts": {
     "test": "playwright test"
   },

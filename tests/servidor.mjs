@@ -21,4 +21,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404); res.end();
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`BrainZoom (testes) em http://127.0.0.1:${PORT}/`));
+}).listen(PORT, '127.0.0.1', () => console.log(`Brain Zoom (testes) em http://127.0.0.1:${PORT}/`));

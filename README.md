@@ -1,4 +1,4 @@
-# BrainZoom — explorador 3D do cérebro humano
+# Brain Zoom — explorador 3D do cérebro humano
 
 [English version](README.en.md)
 

@@ -3,19 +3,59 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BrainZoom</title>
-  <meta name="description" content="Explorador 3D com zoom contínuo do cérebro humano: da superfície real obtida por ressonância magnética, passando por um corte histológico com coloração de Nissl, pelas camadas e colunas do córtex e pelos neurônios, até a sinapse em detalhe molecular.">
+  <title>Brain Zoom</title>
+  <meta name="description" content="Explorador 3D com zoom contínuo do cérebro humano, por Daniel Hardt Lima (userhardt): da superfície real obtida por ressonância magnética, passando por um corte histológico com coloração de Nissl, pelas camadas e colunas do córtex e pelos neurônios, até a sinapse em detalhe molecular.">
+  <meta name="author" content="Daniel Hardt Lima (userhardt)">
+  <meta name="keywords" content="Daniel Hardt Lima, userhardt, Brain Zoom, cérebro humano, cérebro 3D, neuroanatomia, córtex cerebral, neurônio, sinapse, neurociência, human brain, 3D brain, neuron, synapse, neuroscience, WebGL, three.js">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="alternate" hreflang="pt-BR" href="https://userhardt.github.io/BrainZoom/">
+  <link rel="alternate" hreflang="en" href="https://userhardt.github.io/BrainZoom/?lang=en">
+  <link rel="alternate" hreflang="x-default" href="https://userhardt.github.io/BrainZoom/">
+  <script>
+    // O endereço oficial de cada língua e, em inglês, o resumo. As duas saem deste mesmo arquivo; por isso o
+    // rel="canonical" é posto aqui, conforme o endereço, e não pode haver outro fixo no HTML.
+    (function () {
+      var en = /[?&]lang=en(&|$)/.test(location.search), l = document.createElement('link');
+      l.rel = 'canonical'; l.href = 'https://userhardt.github.io/BrainZoom/' + (en ? '?lang=en' : ''); document.head.appendChild(l);
+      if (en) document.querySelector('meta[name="description"]').content = "3D explorer with continuous zoom of the human brain, by Daniel Hardt Lima (userhardt): from the real surface obtained by magnetic resonance imaging, through a histological section with a Nissl stain, the layers and columns of the cortex and the neurons, to the synapse in molecular detail.";
+    })();
+  </script>
   <meta name="theme-color" content="#05070c">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
-  <meta property="og:title" content="BrainZoom — do cérebro inteiro à sinapse">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="Brain Zoom — do cérebro inteiro à sinapse">
   <meta property="og:description" content="Zoom contínuo por 7 ordens de grandeza: do cérebro humano real (~15 cm) até a sinapse (~20 nm).">
   <meta property="og:url" content="https://userhardt.github.io/BrainZoom/">
   <meta property="og:image" content="https://userhardt.github.io/BrainZoom/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Cérebro humano em 3D ao lado do título BrainZoom: do cérebro inteiro à sinapse">
+  <meta property="og:image:alt" content="Cérebro humano em 3D ao lado do título Brain Zoom: do cérebro inteiro à sinapse">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@userhardt">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Brain Zoom",
+    "url": "https://userhardt.github.io/BrainZoom/",
+    "image": "https://userhardt.github.io/BrainZoom/og-image.png",
+    "description": "Explorador 3D com zoom contínuo do cérebro humano, por Daniel Hardt Lima (userhardt): da superfície real obtida por ressonância magnética, passando por um corte histológico com coloração de Nissl, pelas camadas e colunas do córtex e pelos neurônios, até a sinapse em detalhe molecular.",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "JavaScript, WebGL",
+    "isAccessibleForFree": true,
+    "inLanguage": ["pt-BR", "en"],
+    "keywords": "Daniel Hardt Lima, userhardt, cérebro humano, cérebro 3D, neuroanatomia, córtex cerebral, neurônio, sinapse, neurociência, human brain, 3D brain, neuron, synapse, neuroscience, WebGL, three.js",
+    "sameAs": "https://github.com/userhardt/BrainZoom",
+    "author": {
+      "@type": "Person",
+      "name": "Daniel Hardt Lima",
+      "alternateName": "userhardt",
+      "url": "https://github.com/userhardt"
+    }
+  }
+  </script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">
@@ -61,12 +101,12 @@
   </script>
 </head>
 <body>
-  <canvas id="view" role="img" aria-label="Vista 3D do BrainZoom. O que está em foco é descrito no painel de informações; os níveis de zoom e a busca levam a cada estrutura."></canvas>
+  <canvas id="view" role="img" aria-label="Vista 3D do Brain Zoom. O que está em foco é descrito no painel de informações; os níveis de zoom e a busca levam a cada estrutura."></canvas>
   <div id="labels"></div>
   <div id="tooltip" hidden></div>
 
   <header id="top">
-    <div class="brand"><span class="logo"></span>BrainZoom<small>do cérebro inteiro à sinapse</small></div>
+    <div class="brand"><span class="logo"></span>Brain Zoom<small>do cérebro inteiro à sinapse</small></div>
     <input id="search" list="structList" placeholder="Buscar estrutura (ex.: hipocampo, giro pré-central)…" autocomplete="off">
     <datalist id="structList"></datalist>
     <!-- em telas pequenas estes dois viram o menu "⋯" -->
@@ -121,7 +161,7 @@
   <div id="sources" hidden role="dialog" aria-modal="true" aria-labelledby="sourcesTitle">
     <div class="sbox">
       <button class="sclose" title="Fechar (Esc)" aria-label="Fechar">×</button>
-      <h2 id="sourcesTitle">Dados e fontes · BrainZoom</h2>
+      <h2 id="sourcesTitle">Dados e fontes · Brain Zoom</h2>
       <!-- sources:begin (gerado de README.md por tools/build-sources.ps1; edite o README) -->
       <h3>Origem dos dados</h3>
       <table><thead><tr><th>Dado</th><th>Origem</th><th>Como entrou no projeto</th><th>Onde é usado</th></tr></thead><tbody>

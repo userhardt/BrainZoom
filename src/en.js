@@ -1,7 +1,7 @@
 // The texts of the page in English, by the Portuguese text in the code (see i18n.js).
 export const EN = {
-  'BrainZoom':
-    'BrainZoom',
+  'Brain Zoom':
+    'Brain Zoom',
   'do cérebro inteiro à sinapse':
     'from the whole brain to the synapse',
   'Dados e fontes':
@@ -38,8 +38,8 @@ export const EN = {
     'axial',
   'Substância branca: aqui só há axônios e glia, sem sinapses. Volte e mergulhe no córtex ou em um núcleo.':
     'White matter: only axons and glia here, no synapses. Go back and dive into the cortex or into a nucleus.',
-  'Dados e fontes · BrainZoom':
-    'Data and sources · BrainZoom',
+  'Dados e fontes · Brain Zoom':
+    'Data and sources · Brain Zoom',
   'Malhas:':
     'Meshes:',
   'Brain for Blender':
@@ -76,8 +76,8 @@ export const EN = {
     'Collapse or expand the information',
   'Fechar (Esc)':
     'Close (Esc)',
-  'Vista 3D do BrainZoom. O que está em foco é descrito no painel de informações; os níveis de zoom e a busca levam a cada estrutura.':
-    'BrainZoom 3D view. What is in focus is described in the information panel; the zoom levels and the search take you to each structure.',
+  'Vista 3D do Brain Zoom. O que está em foco é descrito no painel de informações; os níveis de zoom e a busca levam a cada estrutura.':
+    'Brain Zoom 3D view. What is in focus is described in the information panel; the zoom levels and the search take you to each structure.',
   'Níveis de escala':
     'Scale levels',
   'Informações da estrutura em foco':
