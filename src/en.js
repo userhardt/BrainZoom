@@ -58,8 +58,8 @@ export const EN = {
     'Developed by',
   'Daniel Hardt Lima':
     'Daniel Hardt Lima',
-  '• Coautoria: Claude Opus 5.5':
-    '• Co-author: Claude Opus 5.5',
+  '• Coautoria: Claude Opus 5.6':
+    '• Co-author: Claude Opus 5.6',
   'Carregando o cérebro…':
     'Loading the brain…',
   'Origem dos dados e bibliografia':
