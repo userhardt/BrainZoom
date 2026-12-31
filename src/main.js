@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { BrainScene } from './brain.js';
 import { MicroScene, PROFILES, CELL_TYPES } from './micro.js';
-import { SynapseScene, STEPS } from './synapse.js';
+import { SynapseScene } from './synapse.js';
 import { Section, grayThickness } from './section.js';
+import { CORTEX_KEYS } from './tissue.js';
 import { tr, decimal, LANG } from './i18n.js';
 
 // One camera for every scale. The view is defined in brain space (millimetres, float64 in JS);
@@ -65,14 +66,16 @@ const cam = { P: new V3(), q: new THREE.Quaternion(), d: 1 };
 let anchor = null;          // brain-space point kept under the cursor while zooming
 let flying = null;
 let tourToken = 0;
+let wanted = null;          // structure that a dive in progress goes to (the cut and the tissue block are its own)
 let frozen = null;          // { O, n, m, q, key, region, mesh }: frame of the tissue block (µm)
 let selectedCell = null;
 let panelKey = '';
 let secReq = null, predictAt = 0, secInfo = null, secInfoAt = 0;
 let lastWSyn = 0;
 let pendingDepth = null, debugL = null;   // debug URL: depth below the surface, final zoom level
-let pendingPitch = null;                  // view link: pitch to restore once the descent to debugL is done
-let pendingBlock = null;                  // view link: tissue block to place at the next freeze { O, n, m, key, mesh }
+let pendingOrbit = null;                  // view link: { yaw, pitch } to restore once the descent to debugL is done
+let pendingBlock = null;                  // view link: tissue block to place at the next freeze { O, n, m, key, stretch, mesh }
+let pendingMesh = null;                   // old view link: structure whose tissue the next freeze looks for
 const sectionPlane = new THREE.Plane();
 
 const viewH = (l = view.L) => Math.pow(10, l) * 1e3;   // field of view height in mm
@@ -192,13 +195,13 @@ function fmtLen(m) {
 }
 
 const LEVELS = [
-  { name: 'Cérebro inteiro', scale: '15 cm', L: -0.55, max: 0, min: -1.2 },
+  { name: 'Cérebro inteiro', scale: '6–35 cm', L: -0.55, max: 0, min: -1.2 },
   { name: 'Região — giros e sulcos', scale: '2–6 cm', L: -1.42, max: -1.2, min: -1.75 },
-  { name: 'Corte — faixa do córtex', scale: '4–20 mm', L: -2.0, max: -1.75, min: -2.45 },
-  { name: 'Camadas e colunas', scale: '0.4–3 mm', L: -2.8, max: -2.45, min: -3.4 },
-  { name: 'Neurônio', scale: '30–400 µm', L: -3.85, max: -3.4, min: -4.4 },
-  { name: 'Dendrito e espinhos', scale: '2–30 µm', L: -4.85, max: -4.4, min: -5.45 },
-  { name: 'Sinapse', scale: '20 nm–2 µm', L: -6.0, max: -5.45, min: -9 },
+  { name: 'Corte — faixa do córtex', scale: '4–18 mm', L: -2.0, max: -1.75, min: -2.45 },
+  { name: 'Camadas e colunas', scale: '0.4–4 mm', L: -2.8, max: -2.45, min: -3.4 },
+  { name: 'Neurônio', scale: '40–400 µm', L: -3.85, max: -3.4, min: -4.4 },
+  { name: 'Dendrito e espinhos', scale: '4–40 µm', L: -4.85, max: -4.4, min: -5.45 },
+  { name: 'Sinapse', scale: '45 nm–4 µm', L: -6.0, max: -5.45, min: -9 },
 ];
 for (const lv of LEVELS) { lv.name = tr(lv.name); lv.scale = decimal(lv.scale); }
 function levelIndex(l) { return LEVELS.findIndex(v => l <= v.max && l > v.min); }
@@ -283,60 +286,81 @@ function showPanel(html, key) {
   announce('panel', [txt('h2'), txt('.sub'), txt('.card h3')].filter(Boolean).join(' — '));
 }
 
+let searchAlso = null;   // { m, list }: the structure found by the search and the others whose names start the same way
 function brainPanel() {
   const m = brain.selected;
   if (!m) {
     showPanel(tr`<h2>Cérebro humano</h2>
       <p class="sub">Superfícies reconstruídas de ressonância magnética de um cérebro real (FreeSurfer).</p>
-      <p>~86 bilhões de neurônios (69 bilhões no cerebelo e só 16 bilhões no córtex cerebral) e ~85 bilhões de outras células, sobretudo glia; ~1,5 kg, ~1.200 cm³. O córtex cerebral é uma lâmina dobrada de 1,7 a 4,5 mm de espessura (2,5 mm em média) com ~2.000 cm² de área.</p>
+      <p>~86 bilhões de neurônios (69 bilhões no cerebelo e só 16 bilhões no córtex cerebral) e ~85 bilhões de outras células, sobretudo glia; ~1,2 a 1,5 kg. Este encéfalo tem ~1.300 cm³. O córtex cerebral é uma lâmina dobrada de 1,7 a 4,5 mm de espessura (2,5 mm em média) com ~2.000 cm² de área.</p>
       <ul class="tips"><li><b>Roda do mouse</b>: zoom em direção ao cursor. Ao chegar perto do córtex, a vista se inclina e um corte atravessa o tecido; continue para ver as camadas, as colunas e os neurônios.</li>
       <li><b>Arrastar</b>: girar · <b>Botão direito / Shift</b>: mover</li>
       <li><b>Clique</b> numa estrutura para ver detalhes · <b>Duplo clique</b>: aproximar.</li></ul>
       <p class="muted">${esc(brain.source || '')}</p>`, 'brain');
     return;
   }
-  const i = m.userData.info;
+  const i = m.userData.info, also = searchAlso?.m === m ? searchAlso.list : [];
   showPanel(`<h2>${esc(i.title)}</h2>
     <p class="sub">${esc(i.hemiName)} · ${esc(i.lobeName)}${i.ba ? ' · ' + tr('Áreas de Brodmann') + ' ' + esc(i.ba) : ''}</p>
+    ${also.length ? `<p class="also">${tr('A busca também achou:')} ${also.map(e => `<button class="btn">${esc(e.label)}</button>`).join(' ')}</p>` : ''}
     <p>${esc(i.desc)}</p>
-    <p class="muted">${tr`Tecido microscópico: ${esc(PROFILES[i.micro].name)}`}</p>
-    <button class="btn" id="diveBtn">${tr('Mergulhar nesta região ↓')}</button>`, 'brain:' + m.name);
-  $('diveBtn').onclick = () => diveInto(m);
+    ${i.micro ? `<p class="muted">${tr`Tecido microscópico: ${esc(PROFILES[i.micro].name)}`}${otherTissues(m)}</p>
+    <button class="btn" id="diveBtn">${tr('Mergulhar nesta região ↓')}</button>`
+    : `<p class="muted">${tr('Contém líquido cefalorraquidiano, e não tecido nervoso; a parede é revestida pelo epêndima. Por isso o mergulho até as células não existe aqui: escolha uma estrutura vizinha.')}</p>`}`, 'brain:' + m.name);
+  if (i.micro) $('diveBtn').onclick = () => diveInto(m);
+  panel.querySelectorAll('.also .btn').forEach((b, k) => { b.onclick = () => { cancelAuto(); flyToStructure(also[k].m); }; });
 }
 
-function layersHtml(key) {
-  const P = PROFILES[key];
-  return `<ul class="layers">${P.layers.map(l => `<li><b>${esc(l.name)}</b> <span class="muted">${l.t} µm</span><br>${esc(l.desc)}</li>`).join('')}</ul>`;
+// the other kinds of cortex that a region of the atlas holds (more than 1/12 of its surface)
+function otherTissues(m) {
+  const t = m.userData.tissue;
+  if (!t) return '';
+  const n = CORTEX_KEYS.map(() => 0);
+  for (const k of t) n[k]++;
+  const more = CORTEX_KEYS.filter((k, i) => k !== m.userData.info.micro && n[i] > t.length / 12).map(k => esc(PROFILES[k].name));
+  return more.length ? '<br>' + tr`Em outra parte dela: ${more.join('; ')}` : '';
 }
+
+// stretch: see MicroScene.build
+function layersHtml(key, stretch = 1) {
+  const P = PROFILES[key], um = (l) => Math.round(l.t * (l.white ? 1 : stretch) / 10) * 10;
+  return `<ul class="layers">${P.layers.map(l => `<li><b>${esc(l.name)}</b> <span class="muted">${stretch === 1 ? l.t : um(l)} µm</span><br>${esc(l.desc)}</li>`).join('')}</ul>`;
+}
+
+const LAYERED = ['hippocampus', 'cerebellum'];   // subcortical tissues with layers, counted from their own surface
 
 function sectionPanel() {
   const now = performance.now();
   if (now - secInfoAt > 300 || !panelKey.startsWith('section')) { secInfoAt = now; secInfo = section ? section.classify(view.T) : null; }
   const info = secInfo;
-  let region = null, kind = 'out';
+  let region = null, kind = 'out', tissue = null;
   if (info) {
-    if (info.sub >= 0) { region = brain.meshes[info.sub].userData.info; kind = info.subKey === 'ventricle' ? 'csf' : region.isWhite ? 'white' : 'nucleus'; }
+    if (info.sub >= 0) { region = brain.meshes[info.sub].userData.info; tissue = region.micro; kind = info.subKey === 'ventricle' ? 'csf' : region.isWhite ? 'white' : 'nucleus'; }
     else if (info.inPial) {
       if (info.pialMesh >= 0) region = brain.meshes[info.pialMesh].userData.info;
-      kind = region && info.depth < grayThickness(region.micro) ? 'cortex' : 'white';
+      kind = region && info.gray ? 'cortex' : 'white'; tissue = info.tissue;
     }
   }
-  const key = 'section:' + kind + ':' + (region ? region.title + region.hemi : '');
-  if (key === panelKey) return;
+  // the thickness of the cortex changes from point to point: only its number is written again
+  const here = () => { const t = kind === 'cortex' && info.thickness()?.real; return t ? tr`Aqui, entre as superfícies medidas por ressonância: ${decimal(t.toFixed(1))} mm.` : ''; };
+  const key = 'section:' + kind + ':' + (region ? region.title + region.hemi + tissue : '') + (info?.field ?? '');
+  if (key === panelKey) { const e = now === secInfoAt && $('thickHere'); if (e) e.textContent = here(); return; }
   const where = region ? `${esc(region.title)}${region.hemiName ? ' · ' + esc(region.hemiName) : ''}` : '';
   const intro = tr`<p>O plano de corte atravessa este cérebro real no ponto que você está olhando. A coloração de Nissl (violeta de cresila) tinge os corpos celulares: a faixa arroxeada junto à superfície é o córtex; por dentro, a substância branca quase não se cora.</p>`;
   let body;
   if (kind === 'cortex') {
     body = `<p class="sub">${where}</p>${intro}
-      <h3>${esc(PROFILES[region.micro].name)}</h3>
-      <p class="muted">${tr`Espessura neste tipo de córtex: ~${decimal(grayThickness(region.micro).toFixed(1))} mm. Continue o zoom: as camadas se separam, as células se alinham em minicolunas radiais (~40 µm) e, perto de 1 mm de campo, aparecem neurônios completos, como numa coloração de Golgi.`}</p>
-      ${layersHtml(region.micro)}`;
+      <h3>${esc(PROFILES[tissue].name)}</h3>
+      <p>${tr`Espessura média deste tipo de córtex: ~${decimal(grayThickness(tissue).toFixed(1))} mm.`} <b id="thickHere">${here()}</b></p>
+      <p class="muted">${tr`Continue o zoom: as camadas se separam, as células se alinham em minicolunas radiais (~40 µm) e, perto de 1 mm de campo, aparecem neurônios completos, como numa coloração de Golgi.`}</p>
+      ${layersHtml(tissue)}`;
   } else if (kind === 'white') {
     body = `<p class="sub">${region ? tr`Substância branca · sob ${where}` : tr('Substância branca')}</p>${intro}
       <p>${tr('Feixes de axônios mielinizados. A mielina não se cora pelo Nissl; os pontos escuros são núcleos de oligodendrócitos e astrócitos.')}</p>`;
   } else if (kind === 'nucleus') {
     body = `<p class="sub">${where}</p>${intro}
-      <h3>${esc(PROFILES[region.micro].name)}</h3><p>${esc(PROFILES[region.micro].note)}</p>`;
+      <h3>${esc(PROFILES[region.micro].name)}</h3>${info.field ? `<p>${tr`Nesta posição: ${HIPPO_NAMES[info.field]}`}. ${tr('Os subcampos são esquemáticos: a ressonância não os separa, e aqui eles são postos pela posição em volta do eixo do hipocampo. As camadas abaixo são as do CA1.')}</p>` : ''}<p>${esc(PROFILES[region.micro].note)}</p>
+      ${LAYERED.includes(region.micro) ? layersHtml(region.micro) : ''}`;
   } else if (kind === 'csf') {
     body = `<p class="sub">${where}</p><p>${tr('Cavidade cheia de líquido cefalorraquidiano: não há tecido para corar. Arraste para mover a vista até o tecido.')}</p>`;
   } else {
@@ -345,6 +369,28 @@ function sectionPanel() {
   showPanel(`<h2>${tr('Corte histológico — Nissl')}</h2>${body}`, key);
 }
 
+const HIPPO_NAMES = { CA1: 'CA1', CA2: 'CA2', CA3: 'CA3', SUB: tr('subículo'), DG: tr('giro denteado e fímbria') };
+
+// What is known of the way each type of neuron in focus fires
+const PHYS_START = tr('O potencial de ação nasce no segmento inicial do axônio, onde os canais de Na⁺ são densos (Kole et al. 2008).');
+const PHYS = {
+  cortex: tr('Ele também volta pelos dendritos, perdendo amplitude. Nos piramidais humanos das camadas II e III, os dendritos geram potenciais de ação de Ca²⁺ de ~44 mV e ~4 ms (Gidon et al. 2020). A capacitância da membrana deles é discutida: ~0,5 µF/cm², metade do valor usual, o que aceleraria a chegada dos PPSEs ao soma (Eyal et al. 2016), ou ~0,9 µF/cm², sem diferença para os roedores, como medido na camada V (Beaulieu-Laroche et al. 2018).'),
+  layer5: tr('Nos piramidais da camada V humana, os dendritos chegam a mais de 1,5 mm do soma, e o tufo distal fica eletricamente mais isolado que no rato: resistência de entrada de ~35 MΩ contra ~16 MΩ e menos corrente HCN (Beaulieu-Laroche et al. 2018).'),
+  stellate_ec: tr('A membrana oscila sozinha em ritmo teta, e muitas destas células são células de grade: disparam em posições do espaço que formam uma malha de triângulos (medido em roedores).'),
+  ca1: tr('Ele também volta pelo dendrito apical, perdendo amplitude. Quando as entradas de CA3 e do córtex entorrinal chegam juntas, o dendrito gera um potencial longo de Ca²⁺ que pode fixar um novo campo de lugar numa única passagem (medido em roedores).'),
+  purkinje: tr('A célula dispara sozinha, dezenas de vezes por segundo (espículas simples), e o potencial de ação quase não volta pelos dendritos. A fibra trepadeira provoca a espícula complexa, com um potencial de Ca²⁺ na árvore dendrítica inteira.'),
+  msn: tr('Em repouso, a membrana fica muito negativa (perto de −80 mV), presa por canais de K⁺. Ele só dispara quando muitas entradas do córtex e do tálamo chegam ao mesmo tempo.'),
+  relay: tr('Tem dois modos: despolarizado, dispara um potencial por vez e transmite o sinal; hiperpolarizado, canais de Ca²⁺ do tipo T o fazem disparar em salvas, como no sono.'),
+  pyr_bla: tr('Dispara pouco em repouso, contido por interneurônios. As sinapses com espinhos deste neurônio se reforçam no aprendizado do medo.'),
+  pallidal: tr('Dispara sem parar, em alta frequência, mesmo sem entradas. As entradas GABAérgicas do estriado o silenciam por instantes, e é essa pausa que libera o alvo dele.'),
+};
+function physHtml(type) {
+  const own = ['pyr5', 'betz'].includes(type) ? `${PHYS.cortex}</p><p>${PHYS.layer5}` : PHYS[type] ?? '';
+  return `<h3>${tr('Fisiologia do neurônio')}</h3><p>${PHYS_START} ${own}</p>`;
+}
+const somaText = (c) => (c.type.startsWith('pyr') && c.type !== 'pyr_bla' || ['betz', 'ca1'].includes(c.type)
+  ? tr`Soma: ~${Math.round(c.r * 2)} µm de largura e ~${Math.round(c.r * 2.55)} µm de altura` : tr`Soma: ~${Math.round(c.r * 2)} µm de diâmetro`);
+
 function microPanel() {
   const P = PROFILES[micro.profileKey];
   if (!P) return;
@@ -352,35 +398,58 @@ function microPanel() {
   P.layers.forEach(l => l.cells.forEach(([t]) => types.add(t)));
   if (P.focal) types.add(P.focal.type);
   const legend = [...types].map(t => `<li><span class="sw" style="background:rgb(${CELL_TYPES[t].color.map(v => v * 255 | 0)})"></span>${esc(CELL_TYPES[t].pt)}</li>`).join('');
-  const cell = selectedCell ? `<div class="card"><h3>${esc(CELL_TYPES[selectedCell.type].pt)}</h3><p>${esc(CELL_TYPES[selectedCell.type].desc)}</p><p class="muted">${tr`Soma: ~${Math.round(selectedCell.r * 2)} µm de diâmetro`}</p></div>` : '';
+  const cell = selectedCell ? `<div class="card"><h3>${esc(CELL_TYPES[selectedCell.type].pt)}</h3><p>${esc(CELL_TYPES[selectedCell.type].desc)}</p><p class="muted">${somaText(selectedCell)}</p></div>` : '';
+  const thick = micro.stretch !== undefined && CORTEX_KEYS.includes(micro.profileKey) ? grayThickness(micro.profileKey) * micro.stretch : 0;
   showPanel(`<h2>${esc(P.name)}</h2>
     <p class="sub">${frozen?.region ? tr`Tecido de: ${esc(frozen.region.title)}` : ''}</p>
     ${cell}
     <p>${esc(P.note)}</p>
-    ${['association', 'motor', 'sensory', 'v1'].includes(micro.profileKey) ? `<h3>${tr('Circuito da coluna')}</h3><p>${tr('O tálamo entrega a informação sobretudo à camada IV; a IV a passa às camadas II e III, que falam com outras áreas do córtex e excitam a camada V; os piramidais da V saem do córtex para o tronco encefálico, a medula e os núcleos da base, e a VI devolve projeções ao tálamo. A entrada do tálamo é minoria das sinapses e é amplificada pelo circuito recorrente local. Interneurônios PV (cesto e candelabro) inibem o soma e o segmento inicial do axônio; os SST (Martinotti) inibem os dendritos distais na camada I.')}</p>` : ''}
-    ${P.focal ? `<h3>${tr('Fisiologia do neurônio')}</h3><p>${tr('O potencial de ação nasce no segmento inicial do axônio, onde os canais de Na⁺ são densos (Kole et al. 2008), e também volta pelos dendritos perdendo amplitude. Nos piramidais humanos das camadas II e III, a membrana tem ~0,5 µF/cm², metade do valor usual, o que acelera a chegada dos PPSEs ao soma (Eyal et al. 2016), e os dendritos geram potenciais de ação de Ca²⁺ de ~44 mV e ~4 ms (Gidon et al. 2020).')}</p>${['pyr5', 'betz'].includes(P.focal.type) ? `<p>${tr('Nos piramidais da camada V humana, os dendritos chegam a mais de 1,5 mm do soma, e o tufo distal fica eletricamente mais isolado que no rato: resistência de entrada de ~35 MΩ contra ~16 MΩ e menos corrente HCN (Beaulieu-Laroche et al. 2018).')}</p>` : ''}` : ''}
+    ${thick ? `<p>${tr`O bloco tem a espessura do córtex neste ponto do corte: ~${decimal(thick.toFixed(1))} mm.`}</p>` : ''}
+    ${['association', 'sensory', 'v1'].includes(micro.profileKey) ? `<h3>${tr('Circuito da coluna')}</h3><p>${tr('O tálamo entrega a informação sobretudo à camada IV; a IV a passa às camadas II e III, que falam com outras áreas do córtex e excitam a camada V; os piramidais da V saem do córtex para o tronco encefálico, a medula e os núcleos da base, e a VI devolve projeções ao tálamo. A entrada do tálamo é minoria das sinapses e é amplificada pelo circuito recorrente local. Interneurônios PV (cesto e candelabro) inibem o soma e o segmento inicial do axônio; os SST (Martinotti) inibem os dendritos distais na camada I.')}</p>` : ''}
+    ${P.focal ? physHtml(P.focal.type) : ''}
     ${tr`<p class="muted">Como numa coloração de Golgi, uma pequena amostra de neurônios aparece completa sobre fundo preto, o que deixa o circuito à vista (a cor indica o tipo celular). Pulsos claros = potenciais de ação. Afaste o zoom para voltar ao corte corado por Nissl.</p>
-    <h3>Camadas</h3>`}${layersHtml(micro.profileKey)}
+    <h3>Camadas</h3>`}${layersHtml(micro.profileKey, micro.stretch)}
     ${tr`<h3>Tipos celulares</h3>`}<ul class="legend">${legend}<li><span class="sw" style="background:#8c1418"></span>${tr('Vasos sanguíneos')}</li></ul>`, 'micro:' + micro.profileKey + ':' + (selectedCell ? selectedCell.pos.x : ''));
 }
+
+// The scene is one typical synapse of the cortex. Where the synapses are of another kind, the panel says so.
+const SYN_NOTE = {
+  striatum: tr('No estriado, os espinhos recebem entradas do córtex e do tálamo como esta, e muitos têm também um terminal de dopamina no pescoço, que não está desenhado.'),
+  thalamus: tr('Atenção: esta cena é a de uma sinapse típica do córtex. No tálamo há poucos espinhos como este: as entradas sensoriais formam sinapses grandes, em glomérulos, sobre os dendritos e ao lado de terminais inibitórios.'),
+  pallidum: tr('Atenção: esta cena é a de uma sinapse excitatória típica do córtex. No globo pálido, os dendritos quase não têm espinhos e a maior parte das sinapses é inibitória (GABA), vinda do estriado; as excitatórias, do núcleo subtalâmico, ficam direto sobre o dendrito.'),
+  nucleus: tr('Atenção: esta cena é a de uma sinapse excitatória típica do córtex. Nestes núcleos, muitas sinapses ficam direto sobre o dendrito, sem espinho, e boa parte delas é inibitória.'),
+};
+SYN_NOTE.brainstem = SYN_NOTE.nucleus;
+const legendItem = (color, text) => `<li><span class="sw" style="background:${color}"></span>${text}</li>`;
 
 let lastStep = -2;
 function synPanel(force) {
   const k = syn.step();
   if (!force && k === lastStep && panelKey === 'syn') return;
   lastStep = k;
-  const steps = STEPS.map((s, i) => `<li class="${i === k ? 'on' : ''}"><b>${esc(s.title)}</b><br>${esc(s.text)}</li>`).join('');
+  const cbl = syn.tissue === 'cerebellum', note = SYN_NOTE[frozen?.key];
+  const steps = syn.steps.map((s, i) => `<li class="${i === k ? 'on' : ''}"><b>${esc(s.title)}</b><br>${esc(s.text)}</li>`).join('');
   showPanel(tr`<h2>Sinapse química excitatória</h2>
-    <p class="sub">Botão de um axônio → espinho dendrítico do neurônio em foco</p>
-    <p>Um piramidal das camadas II e III do córtex humano recebe ~15 a 30 mil sinapses excitatórias; só o neocórtex tem ~150 trilhões de sinapses. A transmissão abaixo dura ~1 ms na realidade (animação desacelerada).</p>
-    <p>Entre dois piramidais humanos das camadas II e III, uma conexão tem ~4 contatos, quase nunca falha (0% das vezes, contra 25% no camundongo) e gera no soma um PPSE de ~1 mV, três vezes maior que no camundongo; os receptores NMDA aumentam e prolongam esse PPSE (Hunt et al. 2023).</p>
+    <p class="sub">${cbl ? tr('Botão de uma fibra paralela → espinho da célula de Purkinje em foco') : tr('Botão de um axônio → espinho dendrítico do neurônio em foco')}</p>
+    ${note ? `<p class="card">${note}</p>` : ''}
+    <p>${tr('Na realidade, do potencial de ação à abertura dos receptores passa ~0,15 ms: a animação é muito desacelerada.')}</p>
+    ${cbl ? `<p>${tr('No ser humano, uma célula de Purkinje recebe, por estimativa, de 500 mil a 1 milhão de sinapses de fibras paralelas; muitas ficam silenciosas. A sinapse da fibra trepadeira, muito mais forte, não está representada aqui.')}</p>`
+    : `<p>${tr('Um piramidal das camadas II e III do córtex humano recebe ~15 a 30 mil sinapses excitatórias; só o neocórtex tem ~150 trilhões de sinapses.')}</p>
+    <p>${tr('Entre dois piramidais humanos das camadas II e III, uma conexão tem ~4 contatos, quase nunca falha (0% das vezes, contra 25% no camundongo) e gera no soma um PPSE de ~1 mV, três vezes maior que no camundongo; os receptores NMDA aumentam e prolongam esse PPSE (Hunt et al. 2023). Num contato isolado, como este, a liberação varia: às vezes nenhuma vesícula se funde.')}</p>`}
     <div class="row"><button class="btn" id="fireBtn">⚡ Disparar potencial de ação</button>
     <label class="chk"><input type="checkbox" id="autoFire" ${syn.auto ? 'checked' : ''}> automático</label></div>
+    <p class="muted" id="synN"></p>
     ${synTimeHtml()}
     <ol class="steps">${steps}</ol>
-    <ul class="legend"><li><span class="sw" style="background:#ffa020"></span>Glutamato (nas vesículas e na fenda)</li><li><span class="sw" style="background:#8cff5a"></span>Ca²⁺ e canais de Ca²⁺</li><li><span class="sw" style="background:#5ab4ff"></span>Na⁺ e canais de Na⁺ do axônio</li><li><span class="sw" style="background:#eef2ff"></span>Mg²⁺ (bloqueio do NMDA)</li><li><span class="sw" style="background:#e8664c"></span>Receptores AMPA</li><li><span class="sw" style="background:#8c62e0"></span>Receptores NMDA</li><li><span class="sw" style="background:#46b0e8"></span>Receptores metabotrópicos (mGluR)</li><li><span class="sw" style="background:#e04848"></span>SNAREs: sintaxina · <span style="color:#58c060">SNAP-25</span> · <span style="color:#4a86e8">sinaptobrevina</span></li><li><span class="sw" style="background:#f0a030"></span>Sinaptotagmina (sensor de Ca²⁺)</li><li><span class="sw" style="background:#f08a30"></span>CaMKII</li><li><span class="sw" style="background:#c07028"></span>Densidade pós-sináptica (PSD-95, Homer, Shank)</li><li><span class="sw" style="background:#2aa8a0"></span>Neuroligina–<span style="color:#9a6ad8">neurexina</span></li><li><span class="sw" style="background:#3cc08c"></span>Transportadores EAAT (astrócito)</li><li><span class="sw" style="background:#e6d27a"></span>Clatrina</li><li><span class="sw" style="background:#86d0a6"></span>Microtúbulos · <span style="color:#d05050">actina</span></li></ul>`, 'syn');
+    <ul class="legend"><li><span class="sw" style="background:#ffa020"></span>Glutamato (nas vesículas e na fenda)</li><li><span class="sw" style="background:#8cff5a"></span>Ca²⁺ e canais de Ca²⁺</li><li><span class="sw" style="background:#5ab4ff"></span>Na⁺ e canais de Na⁺ do axônio</li>${cbl ? '' : legendItem('#eef2ff', tr('Mg²⁺ (bloqueio do NMDA)'))}<li><span class="sw" style="background:#e8664c"></span>Receptores AMPA</li>${cbl ? '' : legendItem('#8c62e0', tr('Receptores NMDA')) + legendItem('#7af0c0', tr('Glicina ou D-serina (coagonista do NMDA)'))}<li><span class="sw" style="background:#46b0e8"></span>Receptores metabotrópicos (mGluR)</li><li><span class="sw" style="background:#e04848"></span>SNAREs: sintaxina · <span style="color:#58c060">SNAP-25</span> · <span style="color:#4a86e8">sinaptobrevina</span></li><li><span class="sw" style="background:#f0a030"></span>Sinaptotagmina (sensor de Ca²⁺)</li>${cbl ? '' : legendItem('#f08a30', 'CaMKII')}<li><span class="sw" style="background:#c07028"></span>Densidade pós-sináptica (PSD-95, Homer, Shank)</li><li><span class="sw" style="background:#2aa8a0"></span>Neuroligina–<span style="color:#9a6ad8">neurexina</span></li><li><span class="sw" style="background:#3cc08c"></span>${cbl ? tr('Transportadores EAAT (glia de Bergmann)') : tr('Transportadores EAAT (astrócito)')}</li><li><span class="sw" style="background:#e6d27a"></span>Clatrina</li><li><span class="sw" style="background:#86d0a6"></span>Microtúbulos · <span style="color:#d05050">actina</span></li></ul>`, 'syn');
   $('fireBtn').onclick = () => syn.fire();
   $('autoFire').onchange = (e) => { syn.auto = e.target.checked; };
+}
+// how many vesicles fused this time (it changes from one action potential to the next)
+function synCount() {
+  const e = $('synN'), n = syn.nFuse;
+  const t = syn.tau < 1.3 ? '' : n === 0 ? tr('Desta vez nenhuma vesícula se fundiu: uma falha de transmissão.') : n === 1 ? tr('Desta vez uma vesícula se fundiu.') : tr`Desta vez ${n} vesículas se fundiram.`;
+  if (e && e.textContent !== t) e.textContent = t;
 }
 
 function stage(wSyn) {
@@ -394,14 +463,14 @@ function refreshPanel(wSyn) {
   if (s === 'brain') { if (!panelKey.startsWith('brain')) brainPanel(); }
   else if (s === 'section') sectionPanel();
   else if (s === 'micro') { if (!panelKey.startsWith('micro')) microPanel(); }
-  else { synPanel(panelKey !== 'syn'); drawSynTime(); }
+  else { synPanel(panelKey !== 'syn'); synCount(); drawSynTime(); }
 }
 
 // Real durations of one transmission, on a log axis (ms), with the moment shown by the animation.
 // The animated cycle (s) is mapped onto real time by anchors at the steps: action potential at 0,
 // fusion ~60 µs after Ca²⁺ entry, receptors ~150 µs (Sabatini and Regehr 1996), somatic EPSP peak
-// ~3 ms and decay ~31 ms (Hunt et al. 2023), vesicle recycling in seconds.
-const SYN_TIME = [[0, 0.01], [0.8, 0.05], [1.3, 0.11], [1.9, 0.12], [2.3, 0.15], [4.2, 3], [5.2, 30], [9.2, 10000]];
+// ~5 ms and decay ~31 ms (Hunt et al. 2023), vesicle recycling in seconds.
+const SYN_TIME = [[0, 0.01], [0.8, 0.05], [1.3, 0.11], [1.9, 0.12], [2.3, 0.15], [4.2, 5.3], [5.2, 30], [9.2, 10000]];
 function tauToMs(tau) {
   for (let i = 0; i < SYN_TIME.length - 1; i++) {
     const [a, ma] = SYN_TIME[i], [b, mb] = SYN_TIME[i + 1];
@@ -409,14 +478,15 @@ function tauToMs(tau) {
   }
   return 10000;
 }
-const epspAt = (ms) => {   // somatic unitary EPSP (mV): onset 0.15 ms, rise τ 0.85 ms, decay τ 31 ms, peak 1.1 mV
+const EPSP_RISE = 1.78;    // ms: gives the measured 10–90% rise time of 2.6 ms, with the peak 5.2 ms after the onset
+const epspAt = (ms) => {   // somatic unitary EPSP (mV): onset 0.15 ms, decay τ 31 ms, peak 1.1 mV
   const t = ms - 0.15;
   if (t <= 0) return 0;
-  const f = (x) => (1 - Math.exp(-x / 0.85)) * Math.exp(-x / 31);
-  return 1.1 * f(t) / f(0.85 * Math.log(1 + 31 / 0.85));
+  const f = (x) => (1 - Math.exp(-x / EPSP_RISE)) * Math.exp(-x / 31);
+  return 1.1 * f(t) / f(EPSP_RISE * Math.log(1 + 31 / EPSP_RISE));
 };
 const synTimeHtml = () => `<h3>${tr('Tempo real')}</h3><canvas id="synTime" class="timeline" width="640" height="250" role="img" aria-label="${tr('Linha do tempo real da transmissão sináptica')}"></canvas>
-    <p class="muted">${tr('Escala logarítmica, de 10 µs a 10 s. O ciclo animado dura 9 s, mas a transmissão leva ~0,15 ms; o PPSE no soma sobe em ~3 ms e decai em dezenas de ms; recuperar a vesícula leva segundos. Curva: PPSE unitário mediano entre piramidais humanos (1,1 mV, subida ~2,6 ms, decaimento ~31 ms; Hunt et al. 2023). A linha clara marca o momento da animação.')}</p>`;
+    <p class="muted">${tr('Escala logarítmica, de 10 µs a 10 s. O ciclo animado dura 9 s, mas a transmissão leva ~0,15 ms; o PPSE no soma chega ao pico em ~5 ms e decai em dezenas de ms; recuperar a vesícula pela via da clatrina leva segundos. Curva: PPSE unitário entre piramidais humanos do córtex (1,1 mV, subida de 10 a 90% em ~2,6 ms, decaimento ~31 ms; Hunt et al. 2023). A linha clara marca o momento da animação.')}</p>`;
 function drawSynTime() {
   const c = $('synTime');
   if (!c) return;
@@ -433,7 +503,7 @@ function drawSynTime() {
   });
   // events
   g.fillStyle = '#ffcf7a'; g.font = '18px system-ui, sans-serif';
-  [[0.11, tr('fusão')], [3, tr('pico do PPSE')], [10000, tr('vesícula de volta')]].forEach(([ms, l], i) => {
+  [[0.11, tr('fusão')], [5.3, tr('pico do PPSE')], [10000, tr('vesícula de volta')]].forEach(([ms, l], i) => {
     g.textAlign = i === 2 ? 'right' : 'center'; g.fillText(l, Math.min(W - 4, x(ms)), bot + 46);
   });
   // EPSP
@@ -452,13 +522,15 @@ function drawSynTime() {
 const raycaster = new THREE.Raycaster();
 
 // Below LOCAL_IN the orbit is around the point of the cortex in the centre of the view, with the
-// surface normal as "up". The camera does not move when the frame changes.
-function enterLocal() {
+// surface normal as "up". The camera does not move when the frame changes. A dive brings its own
+// entry ({ point, n }, see BrainScene.entryOf): what lies in front of the structure does not count.
+function enterLocal(entry = null) {
   const P = cameraPos(), o = offsetDir();
   raycaster.set(P, o.clone().negate());
-  const h = brain.pick(raycaster);
+  const h = entry ? null : brain.pick(raycaster);
   let n = Y.clone(), T = null;
-  if (h) {
+  if (entry) { n = entry.n.clone(); T = entry.point.clone(); }
+  else if (h) {
     n = brain.surfaceNormal(h.object, h.point) || o.clone();
     if (n.dot(o) < 0) n.negate();
     n.normalize();
@@ -552,28 +624,40 @@ function freeze() {
   // use the cut on screen (the worker's newest slice), once it passes through the point in focus
   if (!A || !A.own || Math.abs(view.T.clone().sub(A.point).dot(A.m)) > viewH() * 0.02) return;
   if (pendingBlock) { freezeAt(pendingBlock); pendingBlock = null; return; }
-  const m = A.m.clone();
-  const info = section.classify(view.T);
-  let key = null, O = view.T.clone(), n = A.e2.clone(), region = null, mesh = null, centred = true;
+  const m = A.m.clone(), goal = wanted ?? pendingMesh;
+  const info = section.classify(view.T, goal ? brain.meshes.indexOf(goal) : -1);
+  pendingMesh = null;
+  let key = null, stretch = 1, O = view.T.clone(), n = A.e2.clone(), region = null, mesh = null, centred = true;
+  // cortex: the block hangs from the pia, with the kind of cortex and the thickness of this place
+  const cortex = () => {
+    mesh = brain.meshes[info.pialMesh]; region = mesh.userData.info;
+    key = info.tissue; stretch = stretchAt(info);
+    O = info.pialPoint; n = info.pialNormal.clone(); centred = false;
+  };
   if (info) {
     if (info.sub >= 0) {
       mesh = brain.meshes[info.sub]; region = mesh.userData.info;
-      key = info.subKey === 'ventricle' ? null : region.micro;
+      key = region.micro;
+      const s = info.surface();   // hippocampus and cerebellum: the block hangs from their surface
+      if (s) { O = s.point; n = s.normal; centred = false; }
     } else if (info.inPial) {
-      if (info.pialMesh >= 0) { mesh = brain.meshes[info.pialMesh]; region = mesh.userData.info; }
-      if (region && info.depth < grayThickness(region.micro) + 0.2) { key = region.micro; O = info.pialPoint; n = info.pialNormal.clone(); centred = false; }
-      else key = 'whitematter';
-    } else if (info.pialMesh >= 0 && info.depth < 3) {
-      // the view is in the CSF of a sulcus or just above the pia: use the nearest cortical bank
-      mesh = brain.meshes[info.pialMesh]; region = mesh.userData.info;
-      if (region?.micro) { key = region.micro; O = info.pialPoint; n = info.pialNormal.clone(); centred = false; }
-    }
+      if (info.gray || info.depth < grayThickness(info.tissue) + 0.2) cortex();
+      else {
+        key = 'whitematter';
+        if (info.pialMesh >= 0) { mesh = brain.meshes[info.pialMesh]; region = mesh.userData.info; }
+      }
+    } else if (info.pialMesh >= 0 && info.depth < 3) cortex();   // in the CSF of a sulcus or just above the pia: the nearest bank
   }
   n.addScaledVector(m, -n.dot(m)).normalize();
   const x = new V3().crossVectors(n, m);
   const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n, m));
   if (key && centred) O.addScaledVector(n, PROFILES[key].layers.reduce((s, l) => s + l.t, 0) * 0.5e-3);
-  placeBlock({ O, n, m, x, q, key, region, mesh });
+  placeBlock({ O, n, m, x, q, key, stretch, region, mesh });
+}
+// thickness of the cortex at a place of the cut, relative to the mean of its kind (see MicroScene.build)
+function stretchAt(info) {
+  const t = info.thickness?.()?.cut;
+  return t ? t / grayThickness(info.tissue) : 1;
 }
 // a view link brings the block of the original view: same place, same orientation, same tissue
 // (the cut then follows it, because the cut of a frozen view is parallel to the block)
@@ -584,12 +668,12 @@ function freezeAt(B) {
   const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n, m));
   const mesh = brain.meshes.find(mm => mm.name === B.mesh) || null;
   const key = B.key && PROFILES[B.key] ? B.key : null;
-  placeBlock({ O: B.O.clone(), n, m, x, q, key, region: mesh?.userData.info ?? null, mesh });
+  placeBlock({ O: B.O.clone(), n, m, x, q, key, stretch: B.stretch, region: mesh?.userData.info ?? null, mesh });
 }
-function placeBlock({ O, n, m, x, q, key, region, mesh }) {
+function placeBlock({ O, n, m, x, q, key, stretch = 1, region, mesh }) {
   frozen = { O, n, m, q, key, region, mesh };
   clearMicroLabels();
-  if (key) { micro.build(key); clearMicroLabels(); }
+  if (key) { micro.build(key, stretch); clearMicroLabels(); syn.setTissue(key === 'cerebellum' ? 'cerebellum' : 'cortex'); }
   setDive(-1);
   section.setUV(O, x);
   selectedCell = null; panelKey = '';
@@ -629,10 +713,13 @@ function minL() {
 // ------------------------------------------------------------------ flights
 const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
+// the view is already there (to 2% of its height, and ~2°)
+const isAt = (L, target, dir) => Math.abs(view.L - L) < 0.02 && (!target || view.T.distanceTo(target) < viewH() * 0.02) && (!dir || offsetDir().angleTo(dir) < 0.035);
 function fly({ L: L1 = view.L, target = null, dir = null, duration = 2.5 } = {}) {
   return new Promise((resolve) => {
     anchor = null;
-    pendingBlock = pendingPitch = debugL = null;   // a flight replaces a view link still on its way down
+    dropPending();   // a flight replaces a view link still on its way down
+    if (isAt(L1, target, dir)) { resolve(); return; }
     if (REDUCE.matches) duration *= 0.4;
     flying = { t: 0, duration, L0: view.L, L1, resolve, T0: view.T.clone(), target: target ? target.clone() : null, o0: offsetDir(), dir: dir ? dir.clone().normalize() : null };
   });
@@ -652,26 +739,28 @@ function stepFlight(dt) {
   if (f.dir) { const o = f.o0.clone().lerp(f.dir, e); if (o.lengthSq() > 1e-6) setOffsetDir(o); }
   if (f.t >= 1) { flying = null; f.resolve(); }
 }
-// the tissue block is placed from the cut on screen, which comes from a worker: wait for it
+// the tissue block is placed from the cut on screen, which comes from a worker: wait for it (longer
+// while the worker is still slicing: on a slow or busy device, giving up would leave the dive halfway)
 function waitFrozen(ms = 4000) {
   return new Promise((res) => {
     const t0 = performance.now();
-    const chk = () => (frozen || performance.now() - t0 > ms ? res() : setTimeout(chk, 16));
+    const chk = () => (frozen || performance.now() - t0 > (section?.busy ? 60000 : ms) ? res() : setTimeout(chk, 16));
     chk();
   });
 }
+function dropPending() { pendingBlock = pendingMesh = pendingOrbit = debugL = null; }
 function cancelAuto() {
   tourToken++;
+  wanted = null;
   if (flying) { const r = flying.resolve; flying = null; r(); }
-  pendingBlock = pendingPitch = debugL = null;   // a view link still on its way down: the user took over
+  dropPending();   // a view link still on its way down: the user took over
   syncTourBtn();
 }
 
 async function flyToStructure(mesh, { L: Lt = null, dur = 3 } = {}) {
-  const tok = tourToken;
-  if (view.L < -1.3) { await fly({ L: -1.2, duration: 1.8 }); if (tok !== tourToken) return; }
-  const i = mesh.userData.info;
-  const f = brain.focusOf(mesh);
+  const tok = tourToken, i = mesh.userData.info, f = brain.focusOf(mesh);
+  const target = i.kind === 'cortex' ? f.surface : f.center, Lend = Lt ?? clamp(Math.log10(f.radius * 1.9e-3), -1.42, -1.0);
+  if (view.L < -1.3 && !isAt(Lend, target, f.dir)) { await fly({ L: -1.2, duration: 1.8 }); if (tok !== tourToken) return; }
   if (i.kind === 'cortex') {
     if (f.medial) { brain.vis[i.hemi === 'L' ? 'rh' : 'lh'] = false; }
     brain.vis[i.hemi === 'L' ? 'lh' : 'rh'] = true;
@@ -684,66 +773,76 @@ async function flyToStructure(mesh, { L: Lt = null, dur = 3 } = {}) {
   brain.applyMaterials();
   brain.setSelected(mesh);
   panelKey = '';
-  const target = i.kind === 'cortex' ? f.surface : f.center;
-  const Lend = Lt ?? clamp(Math.log10(f.radius * 1.9e-3), -1.42, -1.0);
   await fly({ target, dir: f.dir, L: Lend, duration: dur });
 }
 
-function defaultRegion() {
-  return brain.selected || frozen?.mesh || brain.meshes.find(m => m.name === 'ctx.lh.precentral');
+// structure for the level buttons; from the layers down, a ventricle has nothing to show
+function defaultRegion(i = 1) {
+  const m = brain.selected || frozen?.mesh;
+  return m && (i < 3 || m.userData.info.micro) ? m : brain.meshes.find(x => x.name === 'ctx.lh.precentral');
 }
 
-// point in the middle of the cortical ribbon under the surface point at the centre of the view
+// point in the middle of the cortical ribbon (or of the tissue block, in other structures) under the
+// surface point at the centre of the view
 function ribbonTarget() {
   if (!view.frame || view.L < -1.95) return null;   // already inside the ribbon: stay
   const sel = brain.selected?.userData.info;
-  const key = sel && sel.kind === 'cortex' ? sel.micro : 'association';
-  return view.T.clone().addScaledVector(view.frame.n, -grayThickness(key) * 0.5);
+  const mm = sel && LAYERED.includes(sel.micro) ? PROFILES[sel.micro].layers.reduce((s, l) => s + l.t, 0) * 1e-3
+    : grayThickness(sel && sel.kind === 'cortex' ? sel.micro : 'association');
+  return view.T.clone().addScaledVector(view.frame.n, -mm * 0.5);
 }
 
-function apicalPoint() {
-  // a spine on the focal neuron ~90-120 µm above the soma, along the apical dendrite
-  const f = micro.focal;
-  let best = 0, bd = Infinity;
-  const goal = f.somaPos.clone().add(new V3(0, f.type === 'purkinje' ? 120 : 90, 0));
-  f.spines.forEach((s, i) => { const d = s.cleft.distanceToSquared(goal); if (d < bd) { bd = d; best = i; } });
-  return best;
+// a spine on a thin dendrite ~90-120 µm from the soma of the focal neuron, on the side of its apical dendrite
+function spineToDive() {
+  const f = micro.focal, up = PROFILES[micro.profileKey].flip ? -1 : 1;
+  return micro.nearestSpine(f.somaPos.clone().add(new V3(0, up * (f.type === 'purkinje' ? 120 : 90), 0)));
+}
+
+// Flies to a structure and goes into it by a point of its own surface, wherever other structures lie.
+async function enterStructure(mesh, ok, dur) {
+  wanted = mesh;
+  await flyToStructure(mesh, { dur }); if (!ok()) return;
+  const e = brain.entryOf(mesh);
+  await fly({ L: LOCAL_IN + 0.01, target: e.point, dir: e.dir, duration: 1.4 }); if (!ok()) return;
+  enterLocal(e);
 }
 
 async function diveInto(mesh) {
   const tok = ++tourToken;
   brain.setSelected(mesh);
-  await levelFlights(3, () => tok === tourToken);
+  await levelFlights(3, () => tok === tourToken, mesh);
 }
 
-async function levelFlights(i, ok) {
+// dest: structure to dive into from wherever the view is; without it, a view already inside the tissue goes on there
+async function levelFlights(i, ok, dest = null) {
+  if (i < 2) wanted = null;
   if (i === 0) { await fly({ L: LEVELS[0].L, target: new V3(), dir: dirYawPitch(-2.3, 0.35), duration: 2.8 }); return; }
   if (i === 1) { await flyToStructure(defaultRegion()); return; }
-  if (!frozen) {
-    if (!view.frame || view.L > -1.5) {
-      await flyToStructure(defaultRegion(), { dur: 2.4 }); if (!ok()) return;
-      await fly({ L: -1.6, duration: 1.2 }); if (!ok()) return;
-    }
+  if (dest || !frozen) {
+    if (dest || !view.frame || view.L > -1.5) { await enterStructure(dest ?? defaultRegion(i), ok, 2.4); if (!ok()) return; }
     const rt = ribbonTarget();
     if (i === 2) { await fly({ L: LEVELS[2].L, target: rt, duration: 2.6 }); return; }
     await fly({ L: -2.45, target: rt, duration: 2.8 }); if (!ok()) return;
     await waitFrozen(); if (!ok()) return;
+    wanted = null;
   }
   if (i === 2) { setDive(-1); await fly({ L: LEVELS[2].L, duration: 2.2 }); return; }
   if (!frozen) return;
   if (i === 3 || !micro.focal || !frozen.key) {
     setDive(-1);
-    const c = frozen.key && frozen.region?.kind === 'cortex' ? new V3(0, -grayThickness(frozen.key) * 500, 0) : micro.center;
+    const c = frozen.key && frozen.region?.kind === 'cortex' ? new V3(0, -grayThickness(frozen.key) * micro.stretch * 500, 0) : micro.center;
     await fly({ L: Math.max(LEVELS[i].L, minL()), target: frozen.key ? m2b(c) : null, duration: 2.4 });
     return;
   }
   if (i === 4) { setDive(-1); await fly({ target: m2b(micro.focal.somaPos), L: LEVELS[4].L, duration: 2.6 }); return; }
-  const si = micro.diveIndex >= 0 ? micro.diveIndex : apicalPoint();
+  const si = micro.diveIndex >= 0 ? micro.diveIndex : spineToDive();
   setDive(si);
   if (levelIndex(view.L) < 4) { await fly({ target: m2b(micro.focal.somaPos), L: LEVELS[4].L, duration: 2.2 }); if (!ok()) return; }
-  await fly({ target: m2b(micro.focal.spines[si].cleft), L: LEVELS[5].L, duration: 3 });
+  const cleft = m2b(micro.focal.spines[si].cleft);
+  // from the spine on to the synapse there is no stop: the view goes straight down
+  if (i === 5 || view.L > LEVELS[5].L || view.T.distanceTo(cleft) > viewH() * 0.1) await fly({ target: cleft, L: LEVELS[5].L, duration: 3 });
   if (!ok() || i === 5) return;
-  await fly({ L: LEVELS[6].L, duration: 3 });
+  await fly({ target: cleft, L: LEVELS[6].L, duration: 3 });
 }
 
 function goLevel(i) {
@@ -776,11 +875,11 @@ async function tourSteps(tok) {
   brain.vis = { lh: true, rh: true, sub: true }; brain.cortexOpacity = 1; brain.setSelected(null); syncControls(); brain.applyMaterials();
   await fly({ target: new V3(), L: -0.55, dir: dirYawPitch(-2.0, 0.3), duration: 2.5 }); if (!ok()) return;
   await fly({ dir: dirYawPitch(-0.6, 0.2), duration: 4 }); if (!ok()) return;
-  await flyToStructure(brain.meshes.find(m => m.name === 'ctx.lh.precentral'), { dur: 3.5 }); if (!ok()) return;
-  await fly({ L: -1.6, duration: 1.5 }); if (!ok()) return;
+  await enterStructure(brain.meshes.find(m => m.name === 'ctx.lh.precentral'), ok, 3.5); if (!ok()) return;
   await fly({ L: -2.1, target: ribbonTarget(), duration: 4 }); if (!ok()) return;
   await fly({ L: -2.45, duration: 2 }); if (!ok()) return;
   await waitFrozen(); if (!ok()) return;
+  wanted = null;
   await fly({ L: -2.85, duration: 2.5 }); if (!ok()) return;
   await levelFlights(4, ok); if (!ok()) return;
   await levelFlights(5, ok); if (!ok()) return;
@@ -961,18 +1060,23 @@ $('tourBtn').onclick = () => { if (tourActive === tourToken) cancelAuto(); else 
 // controls. Opening the link, or pasting it in the same tab, rebuilds the view. Below the surface
 // it goes down the way a zoom would (the cut and the tissue block are placed on the way), and the
 // tissue is procedural with fixed seeds, so the same cells and the same spine come back.
+// v: version of the tissue blocks. The links made before it (no v) hold blocks of other thicknesses and
+// kinds: their view is kept, and the block is placed again for what this place of the brain is.
+const LINK_V = '3';
 const fx = (v, d) => +v.toFixed(d);
 function viewLink() {
   const parts = [
     'T=' + view.T.toArray().map(v => fx(v, 4)).join(','),
     'L=' + fx(view.L, 3),
     'o=' + fx(view.yaw, 4) + ',' + fx(view.pitch, 4),
+    'v=' + LINK_V,
   ];
   if (view.frame) parts.push('n=' + view.frame.n.toArray().map(v => fx(v, 5)).join(','));
   // below the cut: the tissue block (origin in mm, its normal and the normal of the cut)
   if (frozen) {
     parts.push('b=' + [...frozen.O.toArray().map(v => fx(v, 5)), ...frozen.n.toArray().map(v => fx(v, 6)), ...frozen.m.toArray().map(v => fx(v, 6))].join(','));
     parts.push('k=' + (frozen.key ?? '-'));
+    if (frozen.key && micro.stretch !== 1) parts.push('e=' + fx(micro.stretch, 2));   // thickness of the block (1: the mean of its tissue)
     if (frozen.mesh) parts.push('bm=' + encodeURIComponent(frozen.mesh.name));
   }
   if (brain.selected) parts.push('sel=' + encodeURIComponent(brain.selected.name));
@@ -997,11 +1101,11 @@ function applyViewLink(hash) {
   if (!T || !o || !p.has('L') || !Number.isFinite(L)) return false;
   cancelAuto();
   if (frozen) unfreeze();
-  debugL = pendingPitch = pendingDepth = pendingBlock = null;
-  anchor = null;
-  const b = nums('b', 9);
+  dropPending();
+  pendingDepth = anchor = null;
+  const b = nums('b', 9), old = p.get('v') !== LINK_V;
   if (b && L < FREEZE_IN) {
-    pendingBlock = { O: new V3(b[0], b[1], b[2]), n: new V3(b[3], b[4], b[5]), m: new V3(b[6], b[7], b[8]), key: p.get('k'), mesh: p.get('bm') };
+    pendingBlock = { O: new V3(b[0], b[1], b[2]), n: new V3(b[3], b[4], b[5]), m: new V3(b[6], b[7], b[8]), key: p.get('k'), stretch: Number(p.get('e')) || 1, mesh: p.get('bm') };
     if (pendingBlock.n.lengthSq() < 0.5 || pendingBlock.m.lengthSq() < 0.5) pendingBlock = null;
   }
   // brain controls
@@ -1032,7 +1136,14 @@ function applyViewLink(hash) {
     // start above the cut and go down from there, like the debug URL (?L=…)
     const L0 = Math.max(Lt, -1.6);
     view.L = Lgoal = prevL = L0;
-    if (Lt < L0) { debugL = Lt; pendingPitch = view.pitch; }
+    if (Lt < L0) { debugL = Lt; pendingOrbit = { yaw: view.yaw, pitch: view.pitch }; }
+    if (old && pendingBlock) {
+      // go down facing the cut that the link had, so that the new block is placed on it
+      const m = pendingBlock.m.clone().applyQuaternion(view.frame.q.clone().invert());
+      if (Math.hypot(m.x, m.z) > 0.3) view.yaw = Math.atan2(m.x, m.z);
+      pendingMesh = brain.meshes.find(x => x.name === pendingBlock.mesh) ?? null;
+      pendingBlock = null;
+    }
   } else {
     view.frame = null;
     view.L = Lgoal = prevL = Lt;
@@ -1076,16 +1187,27 @@ function drawLabels(microA, wSyn) {
   const lists = [[micro, (micro.labelsSpec || []).concat(diveLabels), frozen && frozen.key ? microA : 0], [syn, syn.labelsSpec, wSyn]];
   const v = new V3();
   const W = window.innerWidth, H = window.innerHeight;
+  // the free part of the screen: between the list of levels and the panel (on phones, all of it)
+  const x0 = COMPACT.matches ? 4 : levelsEl.offsetLeft + levelsEl.offsetWidth + 8, x1 = COMPACT.matches ? W - 4 : panelBox.offsetLeft - 14;
+  const taken = [];
   for (const [s, specs, wt] of lists) {
     for (const sp of specs) {
-      const on = wt > 0.05 && view.L >= sp.minL && view.L <= sp.maxL;
+      const on = !sp.off && wt > 0.05 && view.L >= sp.minL && view.L <= sp.maxL;
       if (!on) { if (sp._el) sp._el.style.opacity = 0; continue; }
-      if (!sp._el) { sp._el = document.createElement('div'); sp._el.className = sp.cls || 'lbl'; sp._el.textContent = sp.text; labelsEl.appendChild(sp._el); }
+      if (!sp._el) { sp._el = document.createElement('div'); sp._el.className = sp.cls || 'lbl'; sp._el.textContent = sp.text; labelsEl.appendChild(sp._el); sp._w = sp._el.offsetWidth; sp._h = sp._el.offsetHeight; }
       v.copy(sp.pos).project(s.camera);
       if (v.z > 1 || v.z < -1) { sp._el.style.opacity = 0; continue; }
       const edge = Math.min(1, (sp.maxL - view.L) / 0.25, (view.L - sp.minL) / 0.25);
       sp._el.style.opacity = Math.max(0, Math.min(wt, edge)).toFixed(2);
-      sp._el.style.transform = `translate(${((v.x + 1) / 2) * W}px, ${((1 - v.y) / 2) * H}px)`;
+      // where the label starts, from its anchor (the translate of its class in style.css); kept in the free
+      // part of the screen, and below a label that is already there
+      const cls = sp.cls ?? '', ax = cls.includes('right') ? 0 : cls.includes('layer') ? 1 : 0.5, ay = cls.includes('focal') ? 1 : 0.5;
+      const px = ((v.x + 1) / 2) * W, py = ((1 - v.y) / 2) * H;
+      let x = px - ax * sp._w, y = py - ay * sp._h;
+      if (px > 0 && px < W) x = Math.max(x0, Math.min(x1 - sp._w, x));
+      for (const b of taken) if (x < b.x + b.w && b.x < x + sp._w && y < b.y + b.h && b.y < y + sp._h) y = b.y + b.h + 3;
+      if (edge > 0.05) taken.push({ x, y, w: sp._w, h: sp._h });
+      sp._el.style.transform = `translate(${x + ax * sp._w}px, ${y + ay * sp._h}px)`;
     }
   }
 }
@@ -1168,8 +1290,8 @@ function tick(dt, time, now, render, zdt = dt) {
     if (view.L > L1) { view.L = Lgoal = L1; }
     if (frozen || debugL >= -2.45) debugL = null;
   }
-  // the jump down the tilt band flattened the pitch: put back the one of the view link
-  if (debugL === null && pendingPitch !== null) { view.pitch = pendingPitch; pendingPitch = null; }
+  // the jump down the tilt band flattened the pitch: put back the orbit of the view link
+  if (debugL === null && pendingOrbit) { Object.assign(view, pendingOrbit); pendingOrbit = null; }
 
   // zooming in turns the view to face the cut (like a map that tilts toward the horizon)
   const dL = view.L - prevL;
@@ -1179,8 +1301,8 @@ function tick(dt, time, now, render, zdt = dt) {
   if (!frozen && secReq?.own && section.applied?.own && view.L < -1.6 && now - predictAt > 300) {
     predictAt = now;
     const info = section.classify(view.T);
-    if (info) prewarm(info.sub >= 0 ? (info.subKey === 'ventricle' ? null : brain.meshes[info.sub].userData.info.micro)
-      : info.pialMesh >= 0 ? brain.meshes[info.pialMesh].userData.info.micro : null);
+    if (info?.sub >= 0) prewarm(brain.meshes[info.sub].userData.info.micro);
+    else if (info?.tissue) prewarm(info.tissue, stretchAt(info));
   }
   if (!frozen && view.L < FREEZE_IN && secReq?.own) freeze();
   else if (frozen && view.L > FREEZE_OUT) unfreeze();
@@ -1188,8 +1310,7 @@ function tick(dt, time, now, render, zdt = dt) {
   // zooming in past the cut gently steers the view onto the tissue block (it only covers ~1.4 mm
   // of the cut), so a deep zoom always ends among cells instead of in empty CSF
   if (frozen && frozen.key && dL < 0 && view.L < -2.4 && !(flying && flying.target)) {
-    const P = PROFILES[frozen.key], p = b2m(view.T), W = P.W ?? 1400;
-    const thick = P.layers.reduce((s, l) => s + l.t, 0);   // block spans y ∈ [-thick, 0]
+    const p = b2m(view.T), W = micro.W ?? 1400, thick = micro.T;   // block spans y ∈ [-thick, 0]
     const c = p.clone();
     c.x = Math.min(W * 0.38, Math.max(-W * 0.38, c.x));
     c.y = Math.min(-40, Math.max(-thick + 40, c.y));
@@ -1222,7 +1343,7 @@ function tick(dt, time, now, render, zdt = dt) {
   const pxScale = renderer.domElement.height / (2 * TAN);
   if (diving) {
     const sp = micro.focal.spines[micro.diveIndex];
-    pose(syn, m2b(sp.cleft), frozen.q.clone().multiply(sp.quat), 1e-6 * sp.scale, 2e4);
+    pose(syn, m2b(sp.cleft), frozen.q.clone().multiply(sp.quat), 1e-6, 2e4);
   }
   if (wSyn > 0.001 || syn.tau >= 0) {
     // debug (?synt=2.5): start one cycle when the synapse appears and freeze it at that moment
@@ -1275,7 +1396,9 @@ let debugSynStarted = false;
 let debugFrames = 0;
 
 // Debug only: run the real update logic at 60 steps/s without drawing, to check the zoom path
-// (?debug&sim=zoom&n=60), a level flight (?debug&sim=level&to=6) or the guided tour (?debug&sim=tour).
+// (?debug&sim=zoom&n=60), a level flight (?debug&sim=level&to=6), the guided tour (?debug&sim=tour) or
+// a dive into every structure (?debug&sim=dives, in coarser steps; &part=0/3 takes one in three; the
+// tissue reached is in __dives).
 async function simulate(q) {
   let t = 0;
   const log = [];
@@ -1308,6 +1431,16 @@ async function simulate(q) {
     goLevel(+q.get('to')); await steps(60 * +(q.get('secs') ?? 14));
   } else if (mode === 'tour') {
     tour(); await steps(60 * +(q.get('secs') ?? 50));
+  } else if (mode === 'dives') {
+    window.__dives = [];
+    const [part, parts] = (q.get('part') ?? '0/1').split('/').map(Number);
+    for (const m of brain.meshes.filter(x => x.userData.info.micro).filter((x, i) => i % parts === part)) {
+      let done = false;
+      const t0 = performance.now();
+      diveInto(m).then(() => { done = true; });
+      while (!done && performance.now() - t0 < 80000) { t += 1 / 20; tick(1 / 20, t, t * 1000, false); await new Promise((r) => setTimeout(r, 0)); }
+      window.__dives.push({ asked: m.name, reached: frozen?.mesh?.name ?? null, tissue: frozen?.key ?? null, L: +view.L.toFixed(2) });
+    }
   } else if (mode === 'idle') {
     await steps(60 * +(q.get('secs') ?? 10));   // just time passing: e.g. a view link (#T=…) settling
   }
@@ -1367,10 +1500,17 @@ async function simulate(q) {
     if (!q) return;
     const words = q.split(' ');
     const all = (s) => words.every(w => s.includes(w));
-    const hit = entries.find(x => x.key === q) || entries.find(x => x.key.includes(q)) || entries.find(x => all(x.key))
-      || entries.find(x => x.pt && (x.pt === q || x.pt.includes(q) || all(x.pt)))
+    // the whole name first, then the names that start with the text (the shortest one: "ventrículo lateral"
+    // before "ventrículo lateral, corno inferior"), then those that have it further on
+    const find = (k) => entries.find(x => x[k] === q) || entries.filter(x => x[k].startsWith(q)).sort((a, b) => a[k].length - b[k].length)[0]
+      || entries.find(x => (' ' + x[k]).includes(' ' + q)) || entries.find(x => x[k].includes(q)) || entries.find(x => all(x[k]));
+    const hit = find('key') || find('pt')
       || entries.find(x => x.en === q.replace(/ /g, '')) || entries.find(x => x.en.includes(q.replace(/ /g, '')) || all(x.en));
-    if (hit) { cancelAuto(); flyToStructure(hit.m); }
+    if (hit) {
+      const same = entries.filter(x => x !== hit && (x.key.startsWith(q) || x.pt.startsWith(q)));
+      searchAlso = { m: hit.m, list: same.length > 5 ? [] : same };
+      cancelAuto(); flyToStructure(hit.m);
+    }
     e.target.blur();
   });
   syncControls();
@@ -1403,9 +1543,14 @@ async function simulate(q) {
 // Everything that would otherwise happen the first time the cut appears is done ahead, while the
 // user looks at the whole brain: compiling the stain and tissue shaders, and building the tissue
 // blocks (each takes ~50–100 ms of JS). Zooming in then never stalls on them.
-const warmQueue = [];
+const warmQueue = [];   // { id, key, stretch }: blocks to build (see MicroScene.build)
 let warming = false;
-function prewarm(key) { if (key && !micro.cache.has(key) && !warmQueue.includes(key)) warmQueue.push(key); runWarm(); }
+function prewarm(key, stretch = 1) {
+  if (!key) return;
+  const id = micro.blockId(key, stretch);
+  if (!micro.cache.has(id) && !warmQueue.some(q => q.id === id)) { if (warmQueue.length > 2) warmQueue.shift(); warmQueue.push({ id, key, stretch }); }   // the oldest guesses are given up
+  runWarm();
+}
 function runWarm() {
   if (warming) return;
   warming = true;
@@ -1415,8 +1560,8 @@ function runWarm() {
     if (micro.profileKey || flying) { setTimeout(() => idle(step), 400); return; }
     const k = warmQueue.shift();
     if (!k) { warming = false; return; }
-    if (!micro.cache.has(k)) {
-      micro.build(k);
+    if (!micro.cache.has(k.id)) {
+      micro.build(k.key, k.stretch);
       if (!warmed.micro) { warmed.micro = true; compileScene(micro.scene, micro.camera); }
       micro.scene.remove(micro.group); micro.profileKey = null;
     }

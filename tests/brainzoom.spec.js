@@ -88,6 +88,124 @@ test('busca acha a estrutura sem acentos nem hífen', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('busca prefere o nome que começa com o texto e mostra os outros achados', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/');
+  await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
+  // [texto, malha, outros achados no painel]
+  for (const [q, name, also] of [['ventriculo lateral', /^sub\.\w+-Lateral-Ventricle$/, 0], ['cingulo anterior', /anteriorcingulate$/, 1], ['giro frontal medio', /middlefrontal$/, 1]]) {
+    await page.fill('#search', q);
+    await page.press('#search', 'Enter');
+    await expect.poll(() => page.evaluate(() => window.__brainZoom.brain.selected?.name ?? ''), { timeout: 30_000 }).toMatch(name);
+    if (also) await expect(page.locator('#panelBody .also .btn').first()).toBeVisible({ timeout: 30_000 });
+  }
+  expect(errors).toEqual([]);
+});
+
+test('corte: espessura real do córtex, sem faixas fora do cérebro e sem contornos abertos', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 480, height: 360 });       // o que se confere é a fatia, não o desenho
+  await page.goto('/?debug');
+  await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
+  const r = await page.evaluate(async () => {
+    const { section, brain } = window.__brainZoom, axis = document.getElementById('clipAxis'), pos = document.getElementById('clipPos'), out = [];
+    pos.disabled = false;
+    let last = null;
+    for (const [ax, t] of [['axi', -0.3], ['axi', 0.2], ['cor', -0.3], ['cor', 0.05], ['cor', 0.4], ['sag', 0.12], ['sag', 0.4]]) {
+      axis.value = ax; pos.value = t;
+      axis.dispatchEvent(new Event('change')); pos.dispatchEvent(new Event('input'));
+      for (let k = 0; k < 1500 && (section.busy || !section.js || section.js === last); k++) await new Promise((res) => setTimeout(res, 20));
+      const J = section.js, S = J.segs, by = new Map();
+      last = J;
+      for (let i = 0; i < S.length; i += 5) {                    // contornos de cada malha subcortical
+        const m = S[i + 4];
+        if (section.kindOf(m) === 1) (by.get(m) ?? by.set(m, []).get(m)).push(S[i], S[i + 1], S[i + 2], S[i + 3]);
+      }
+      let wrong = 0;                                             // células pintadas como de uma malha, mas fora do contorno dela
+      for (let k = 0; k < J.N * J.N; k++) {
+        const c = J.cellStart[k * 4 + 3];
+        if (c < 0) continue;
+        const x = -J.R + (k % J.N + 0.5) * J.cs, y = -J.R + (Math.floor(k / J.N) + 0.5) * J.cs, L = by.get(c % 1000) ?? [];
+        let inside = false;
+        for (let i = 0; i < L.length; i += 4) if ((L[i + 1] > y) !== (L[i + 3] > y) && x < L[i] + (y - L[i + 1]) / (L[i + 3] - L[i + 1]) * (L[i + 2] - L[i])) inside = !inside;
+        if (!inside) wrong++;
+      }
+      // pontas soltas dos contornos do córtex: só na parede medial, que as malhas não têm. Em qualquer
+      // outro lugar seriam rachaduras das malhas, que deixam a cor vazar. (mm: x direita, y frente, z cima)
+      const A = section.applied, cracks = [];
+      J.ends.forEach((e, s) => {
+        for (const end of [1, 2]) if (e & end) {
+          const o = s * 5 + (end === 1 ? 0 : 2), p = A.point.clone().addScaledVector(A.e1, S[o]).addScaledVector(A.e2, S[o + 1]);
+          const [x, y, z] = brain.ras.worldToLocal(p).toArray();
+          if (Math.abs(x) > 30 || y < -45 || y > 20 || z < -42 || z > 18) cracks.push([x, y, z].map(Math.round).join(' '));
+        }
+      });
+      out.push({ cut: ax + t, white: J.white, wrong, cracks });
+    }
+    return out;
+  });
+  expect(r.length).toBe(7);
+  expect(r.filter((c) => !c.white || c.wrong || c.cracks.length)).toEqual([]);
+  // a espessura no alto de cada giro, perto da medida em 3D entre as duas superfícies (mm)
+  const real = { 'lh.superiorparietal': 3.3, 'lh.isthmuscingulate': 3.6, 'lh.pericalcarine': 1.4, 'lh.precentral': 3.8, 'lh.postcentral': 2.4, 'rh.parahippocampal': 4.1 };
+  const mm = await page.evaluate(async (names) => {
+    const { section, brain } = window.__brainZoom, out = {};
+    for (const name of names) {
+      const mesh = brain.meshes.find((m) => m.name === 'ctx.' + name), e = brain.entryOf(mesh), n = e.n.clone().normalize();
+      const m = n.clone().set(0, 1, 0).cross(n).normalize(), last = section.js;        // corte em ângulo reto com a superfície
+      section.update({ point: e.point.clone().addScaledVector(n, -1.2), m, e2: n, R: 15, visible: brain.meshes.map(() => true) });
+      for (let k = 0; k < 1500 && (section.busy || section.js === last); k++) await new Promise((res) => setTimeout(res, 20));
+      out[name] = section.classify(e.point.clone().addScaledVector(n, -0.5), brain.meshes.indexOf(mesh)).thickness()?.real ?? 0;
+    }
+    return out;
+  }, Object.keys(real));
+  for (const k in real) expect(Math.abs(mm[k] - real[k]), `${k}: ${mm[k]} mm`).toBeLessThan(0.6);
+  expect(errors).toEqual([]);
+});
+
+test('tipo de córtex: área 4 só na parede do sulco central, 3b só no pós-central, entorrinal e V1 inteiros', async ({ page }) => {
+  await page.goto('/?debug');
+  await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
+  const r = await page.evaluate(async () => {
+    const { CORTEX_KEYS } = await import('/src/tissue.js'), out = {};
+    for (const m of window.__brainZoom.brain.meshes) {
+      const t = m.userData.tissue;
+      if (!t) continue;
+      const n = {};
+      for (const k of t) n[CORTEX_KEYS[k]] = (n[CORTEX_KEYS[k]] ?? 0) + 1 / t.length;
+      out[m.name] = n;
+    }
+    return out;
+  });
+  expect(Object.keys(r).length).toBe(68);
+  for (const h of ['ctx.lh.', 'ctx.rh.']) {
+    const kinds = (k) => Object.keys(r[h + k]).sort();
+    expect(kinds('precentral')).toEqual(['motor', 'premotor']);
+    expect(r[h + 'precentral'].motor).toBeGreaterThan(0.2);
+    expect(r[h + 'precentral'].motor).toBeLessThan(0.7);
+    expect(kinds('postcentral')).toEqual(['association', 'sensory']);
+    expect(kinds('paracentral')).toEqual(['motor', 'sensory']);
+    expect(kinds('entorhinal')).toEqual(['entorhinal']);
+    expect(kinds('pericalcarine')).toEqual(['v1']);
+    expect(kinds('insula')).toEqual(['association', 'limbic']);
+  }
+  // células de Betz (o tecido "motor") só no pré-central e no lóbulo paracentral
+  expect(Object.keys(r).filter((k) => r[k].motor).map((k) => k.slice(7)).sort()).toEqual(['paracentral', 'paracentral', 'precentral', 'precentral']);
+});
+
+test('link antigo, sem versão nem espessura, chega ao tecido do mesmo lugar', async ({ page }) => {
+  const errors = watchErrors(page);
+  await runSim(page, 'sim=level&to=4&secs=30');
+  const hash = await page.evaluate(() => new URL(window.__brainZoom.viewLink()).hash);
+  expect(hash).toMatch(/[#&]v=\d/);
+  const old = '#' + hash.slice(1).split('&').filter((p) => !/^(v|e)=/.test(p)).join('&');
+  const r = await runSim(page, 'sim=idle&secs=20' + old);
+  expect(r.loadError).toBeNull();
+  expect(r.tissue, r.log).toBe('motor');
+  expect(r.L, r.log).toBeLessThan(-2.79);
+  expect(errors).toEqual([]);
+});
+
 test('link da vista reabre a mesma sinapse', async ({ page }) => {
   const errors = watchErrors(page);
   await runSim(page, 'sim=level&to=6&secs=30');
@@ -208,6 +326,71 @@ test('dois dedos aproximam e arrastam a vista', async ({ page }) => {
   expect(r.rotated).toBe(false);
 });
 
+// "Mergulhar nesta região" tem de chegar ao tecido da estrutura pedida, em todas as que têm tecido
+for (const part of [0, 1, 2]) {
+  test(`mergulhar numa estrutura chega ao tecido dela (parte ${part + 1} de 3)`, async ({ page }) => {
+    const errors = watchErrors(page);
+    const r = await runSim(page, `sim=dives&part=${part}/3`);
+    expect(r.loadError).toBeNull();
+    const dives = await page.evaluate(() => window.__dives);
+    expect(dives.length).toBe(part === 0 ? 32 : 31);              // 100 malhas menos os 6 ventrículos
+    expect(dives.filter((d) => d.reached !== d.asked || !d.tissue || d.L > -2.79)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('ventrículo não tem tecido nem botão de mergulho', async ({ page }) => {
+  await page.goto('/?debug');
+  await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
+  const pick = (title) => page.evaluate((t) => {
+    const e = document.getElementById('search');
+    e.value = [...document.querySelectorAll('datalist option')].map((o) => o.value).find((v) => v.startsWith(t));
+    e.dispatchEvent(new Event('change'));
+  }, title);
+  await pick('Ventrículo lateral');
+  await expect(page.locator('#panelBody')).toContainText('líquido cefalorraquidiano');
+  await expect(page.locator('#diveBtn')).toHaveCount(0);
+  await expect(page.locator('#panelBody')).not.toContainText('mielinizados');
+  await pick('Hipocampo');
+  await expect(page.locator('#diveBtn')).toHaveCount(1);
+});
+
+test('blocos de tecido: espinho do mergulho na escala da sinapse e camadas do hipocampo', async ({ page }) => {
+  await page.goto('/?debug');
+  await page.waitForFunction(() => window.appReady, null, { timeout: 120_000 });
+  const r = await page.evaluate(async () => {
+    const { micro } = window.__brainZoom, { PROFILES } = await import('/src/micro.js');
+    const spines = [];
+    for (const key of Object.keys(PROFILES).filter((k) => PROFILES[k].focal)) {
+      micro.build(key);
+      const f = micro.focal;
+      if (!f?.spines.length) continue;
+      const up = PROFILES[key].flip ? -1 : 1, goal = f.somaPos.clone();
+      goal.y += up * (f.type === 'purkinje' ? 120 : 90);
+      const s = f.spines[micro.nearestSpine(goal)], b = f.dend[s.bi];
+      const radius = b.radii[s.si] + (b.radii[s.si + 1] - b.radii[s.si]) * s.t;
+      spines.push({ key, ratio: radius / (0.505 * s.scale), scale: s.scale });   // 0,505 µm: dendrito da cena da sinapse
+    }
+    // as moléculas não mudam de tamanho: o espinho em que a vista mergulha fica com a escala 1
+    micro.build('association');
+    const i = micro.nearestSpine(micro.focal.somaPos);
+    micro.setDiveSpine(i);
+    // no cerebelo, a sinapse não tem receptores NMDA
+    const { syn } = window.__brainZoom, steps = {};
+    for (const t of ['cerebellum', 'cortex']) { syn.setTissue(t); steps[t] = syn.steps.map((s) => s.title).join('; '); }
+    return { spines, dive: micro.focal.spines[i].scale, steps, betz: PROFILES.motor.layers.filter((l) => l.cells.some(([c]) => c === 'betz')).map((l) => l.id), hippocampus: PROFILES.hippocampus.layers.map((l) => [l.id, l.t]) };
+  });
+  expect(r.dive).toBe(1);
+  expect(r.steps.cortex).toContain('NMDA');
+  expect(r.steps.cerebellum).not.toContain('NMDA');
+  expect(r.steps.cerebellum).toContain('mGluR1');
+  expect(r.betz).toEqual(['Vb']);
+  expect(r.spines.length).toBeGreaterThanOrEqual(15);
+  expect(r.spines.filter((s) => Math.abs(s.ratio - 1) > 0.15 || Math.abs(s.scale - 1) > 0.15)).toEqual([]);
+  // CA1 humano, da superfície do ventrículo para dentro (Montero-Crespo et al. 2020)
+  expect(r.hippocampus).toEqual([['ALV', 340], ['SO', 60], ['SP', 1130], ['SR', 550], ['SLM', 620]]);
+});
+
 test('com "reduzir movimento" a sinapse não dispara sozinha', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -245,7 +428,7 @@ async function portugueseOnScreen(page) {
     for (const o of document.querySelectorAll('datalist option')) out.push(o.value);
     return [out, Object.keys(EN).filter((k) => EN[k] !== k)];
   });
-  return texts.filter((t) => keys.includes(t) || PT.test(t.replace(/https?:\S+|iniciar\.\w+|Daniel Hardt Lima|De Groot|De Zeeuw|Testa-Silva/g, '')));   // names are not Portuguese
+  return texts.filter((t) => keys.includes(t) || PT.test(t.replace(/https?:\S+|iniciar\.\w+|Daniel Hardt Lima|De Groot|De Zeeuw|de Reus|de Flores|Testa-Silva/g, '')));   // names are not Portuguese
 }
 
 test('em inglês não sobra texto em português, em nenhum nível', async ({ page }) => {
@@ -270,7 +453,7 @@ test('em inglês: todos os dados, a janela de fontes, a busca nos dois idiomas; 
     for (const v of Object.values(r.LOBES)) texts.push(v.name);
     for (const v of Object.values(m.CELL_TYPES)) texts.push(v.pt, v.desc);
     for (const P of Object.values(m.PROFILES)) { texts.push(P.name, P.note); for (const l of P.layers) texts.push(l.name, l.desc); }
-    for (const st of s.STEPS) texts.push(st.title, st.text);
+    for (const st of [...s.STEPS, ...s.STEPS_CEREBELLUM]) texts.push(st.title, st.text);
     return texts.filter((t) => /[ãõçê]|ção\b/.test(t));
   });
   expect(left).toEqual([]);

@@ -100,20 +100,162 @@ export const EN = {
     'Limbic lobe (cingulate)',
   'Ínsula':
     'Insula',
+  '13 a 16 (numeração do macaco)':
+    '13 to 16 (monkey numbering)',
+  'Interocepção (batimento cardíaco, fome, dor), paladar, nojo e consciência emocional. Oculta no fundo do sulco lateral. A parte da frente quase não tem camada IV; a de trás tem as seis camadas.':
+    'Interoception (heartbeat, hunger, pain), taste, disgust and emotional awareness. Hidden deep in the lateral sulcus. The front part has almost no layer IV; the back part has all six layers.',
   'Estruturas subcorticais':
     'Subcortical structures',
+  'Piramidal pequeno da camada IV':
+    'Small pyramidal cell of layer IV',
+  'Excitatório. No córtex temporal humano, quase todos os neurônios com espinhos têm forma de pirâmide, também na camada IV, ao lado das células estreladas.':
+    'Excitatory. In the human temporal cortex, nearly all spiny neurons are pyramid-shaped, in layer IV too, alongside the stellate cells.',
+  'Os maiores neurônios do córtex: no ser humano, o corpo celular tem de 60 a 110 µm de comprimento. Ficam na camada V do córtex motor primário, onde são cerca de 1 em cada 10 piramidais da subcamada Vb. Seus axônios descem pelo trato corticoespinhal até a medula, mas são uma pequena parte das fibras dele.':
+    'The largest neurons in the cortex: in humans, the cell body is 60 to 110 µm long. They lie in layer V of the primary motor cortex, where they are about 1 in 10 of the pyramidal cells of sublayer Vb. Their axons run down the corticospinal tract to the spinal cord, but are a small part of its fibres.',
+  'Célula estrelada do entorrinal (camada II)':
+    'Entorhinal stellate cell (layer II)',
+  'Neurônio excitatório agrupado em ilhas na camada II. Seu axônio forma a via perforante, que leva a informação do córtex ao giro denteado e a CA3.':
+    'Excitatory neuron grouped in islands in layer II. Its axon forms the perforant path, which carries information from the cortex to the dentate gyrus and CA3.',
+  'Interneurônio VIP+ (bipolar)':
+    'VIP+ interneuron (bipolar)',
+  'Interneurônio inibitório pequeno, com dendritos e axônio verticais, comum nas camadas II e III. Inibe sobretudo outros interneurônios, como os de somatostatina, e assim libera os piramidais da inibição.':
+    'Small inhibitory interneuron with vertical dendrites and axon, common in layers II and III. It mostly inhibits other interneurons, such as the somatostatin ones, and so frees the pyramidal cells from inhibition.',
+  'Única saída do córtex cerebelar (inibitória). Árvore dendrítica plana em leque, que no ser humano costuma partir de 2 ou 3 troncos e soma 6 a 7 cm de dendritos, com ~7 espinhos por µm. Classicamente recebe uma única fibra trepadeira (no ser humano, pode receber mais de uma) e um número enorme de fibras paralelas: ~175 mil sinapses no rato; no ser humano, estimam-se 500 mil a 1 milhão de entradas.':
+    'Sole output of the cerebellar cortex (inhibitory). A flat, fan-shaped dendritic tree, which in humans usually starts from 2 or 3 trunks and adds up to 6 to 7 cm of dendrites, with ~7 spines per µm. Classically it receives a single climbing fibre (in humans it can receive more than one) and a huge number of parallel fibres: ~175,000 synapses in the rat; in humans, an estimated 500,000 to 1 million inputs.',
+  'Neurônio principal da amígdala basolateral':
+    'Principal neuron of the basolateral amygdala',
+  'Excitatório (glutamato), parecido com um piramidal: soma triangular e dendritos cheios de espinhos, mas sem uma orientação comum. Projeta ao núcleo central da amígdala, ao estriado ventral e ao córtex pré-frontal.':
+    'Excitatory (glutamate), similar to a pyramidal cell: triangular soma and dendrites full of spines, but with no common orientation. Projects to the central nucleus of the amygdala, the ventral striatum and the prefrontal cortex.',
+  'Neurônio do globo pálido':
+    'Neuron of the globus pallidus',
+  'Grande neurônio inibitório (GABA) de disparo contínuo, com poucos dendritos, longos, grossos e quase sem espinhos, cobertos por terminais que vêm sobretudo do estriado (GABA) e do núcleo subtalâmico (glutamato).':
+    'Large inhibitory (GABA) neuron that fires continuously, with few dendrites, long, thick and almost without spines, covered by terminals that come mostly from the striatum (GABA) and the subthalamic nucleus (glutamate).',
+  'Célula glial em forma de estrela: regula íons e neurotransmissores, nutre os neurônios, forma a barreira hematoencefálica e participa da sinapse tripartite. O astrócito protoplasmático humano tem ~140 µm de diâmetro, 2,6 vezes o do camundongo.':
+    'Star-shaped glial cell: regulates ions and neurotransmitters, nourishes the neurons, forms the blood–brain barrier and takes part in the tripartite synapse. The human protoplasmic astrocyte is ~140 µm across, 2.6 times that of the mouse.',
+  'Isocórtex de 6 camadas — áreas associativas':
+    'Six-layered isocortex — association areas',
+  'Espessura média ~2,5 mm. No córtex temporal humano há ~15 mil neurônios e o dobro de células da glia por mm³; cerca de 1/3 dos neurônios são interneurônios sem espinhos. As sinapses são 0,6 a 0,9 bilhão por mm³, ~93% delas excitatórias.':
+    'Mean thickness ~2.5 mm. In the human temporal cortex there are ~15,000 neurons and twice as many glial cells per mm³; about 1/3 of the neurons are non-spiny interneurons. Synapses number 0.6 to 0.9 billion per mm³, ~93% of them excitatory.',
+  'Piramidais pequenos e células estreladas espinhosas: principal alvo das aferências talâmicas.':
+    'Small pyramidal cells and spiny stellate cells: the main target of thalamic afferents.',
+  'O córtex mais espesso: 3,5 a 4,5 mm, e mais de 4,5 mm em partes do giro pré-central, medidos em cortes histológicos (a ressonância dá valores menores). Camada IV quase ausente, embora haja quem descreva uma camada IV discreta (García-Cabezas e Barbas 2014); camada V com células de Betz.':
+    'The thickest cortex: 3.5 to 4.5 mm, and over 4.5 mm in parts of the precentral gyrus, measured in histological sections (MRI gives lower values). Layer IV almost absent, although some describe a faint layer IV (García-Cabezas and Barbas 2014); layer V with Betz cells.',
+  'Va · Piramidal interna':
+    'Va · Internal pyramidal',
+  'Piramidais médios que projetam ao estriado e ao outro hemisfério.':
+    'Medium pyramidal cells that project to the striatum and to the other hemisphere.',
+  'Vb · Piramidal interna (Betz)':
+    'Vb · Internal pyramidal (Betz)',
+  'Grandes piramidais e, entre eles (cerca de 1 em cada 10), as gigantes células de Betz: origem de fibras do trato corticoespinhal.':
+    'Large pyramidal cells and, among them (about 1 in 10), the giant Betz cells: a source of fibres of the corticospinal tract.',
+  'Córtex pré-motor — isocórtex agranular (área 6)':
+    'Premotor cortex — agranular isocortex (area 6)',
+  'Parecido com o córtex motor primário, à frente dele: espesso e com camada IV mínima, mas sem as células de Betz. Inclui o córtex pré-motor lateral e, na face medial, a área motora suplementar. O limite entre as áreas 4 e 6 não aparece na ressonância: aqui ele é posto pela distância ao sulco central.':
+    'Similar to the primary motor cortex, in front of it: thick and with a minimal layer IV, but without the Betz cells. Includes the lateral premotor cortex and, on the medial face, the supplementary motor area. The border between areas 4 and 6 does not show on MRI: here it is set by the distance from the central sulcus.',
+  'Fina, com limite pouco nítido com a camada III.':
+    'Thin, with an indistinct border with layer III.',
+  'Espessa, com piramidais grandes na parte funda.':
+    'Thick, with large pyramidal cells in its deep part.',
+  'IV · (mínima)':
+    'IV · (minimal)',
+  'Quase ausente, como no córtex motor primário.':
+    'Almost absent, as in the primary motor cortex.',
+  'Grandes piramidais, mas não gigantes: projetam ao córtex motor primário, ao tronco encefálico e à medula.':
+    'Large pyramidal cells, but not giant ones: they project to the primary motor cortex, the brainstem and the spinal cord.',
+  'Fibras para o córtex motor, o tronco encefálico e a medula.':
+    'Fibres to the motor cortex, the brainstem and the spinal cord.',
+  'Córtex límbico — agranular ou disgranular':
+    'Limbic cortex — agranular or dysgranular',
+  'Córtex do cíngulo anterior, da parte anterior da ínsula, do polo temporal e das áreas vizinhas: a camada IV falta ou é só um esboço, a camada I é larga e as camadas profundas dominam. Na camada V do cíngulo anterior e da ínsula anterior há também os neurônios de von Economo, grandes e fusiformes (não desenhados aqui).':
+    'Cortex of the anterior cingulate, the front part of the insula, the temporal pole and neighbouring areas: layer IV is missing or only hinted at, layer I is wide and the deep layers dominate. Layer V of the anterior cingulate and anterior insula also has the von Economo neurons, large and spindle-shaped (not drawn here).',
+  'Larga: tufos apicais e axônios de outras áreas.':
+    'Wide: apical tufts and axons from other areas.',
+  'Irregular, com células em grupos.':
+    'Irregular, with cells in clusters.',
+  'Menos desenvolvida que no isocórtex associativo.':
+    'Less developed than in association isocortex.',
+  'IV · (ausente ou esboçada)':
+    'IV · (absent or faint)',
+  'Falta nas áreas agranulares; nas disgranulares é fina e interrompida.':
+    'Missing in the agranular areas; thin and broken in the dysgranular ones.',
+  'A camada mais marcada: projeta à amígdala, ao hipotálamo e ao tronco encefálico.':
+    'The most marked layer: projects to the amygdala, the hypothalamus and the brainstem.',
+  'Pouco separada da camada V.':
+    'Hardly separated from layer V.',
+  'Fibras do cíngulo e de outras vias límbicas.':
+    'Fibres of the cingulum and other limbic pathways.',
+  'Córtex entorrinal — entre o isocórtex e o hipocampo':
+    'Entorhinal cortex — between isocortex and hippocampus',
+  'Não segue o plano das seis camadas do isocórtex: a camada II é feita de ilhas de células estreladas e, no lugar da camada IV, há uma faixa quase sem neurônios, a lamina dissecans. As camadas II e III enviam a via perforante ao hipocampo; as profundas recebem a resposta dele.':
+    'It does not follow the six-layer plan of the isocortex: layer II is made of islands of stellate cells and, in place of layer IV, there is a band almost without neurons, the lamina dissecans. Layers II and III send the perforant path to the hippocampus; the deep ones receive its reply.',
+  'Larga; recebe fibras olfatórias e de áreas associativas.':
+    'Wide; receives olfactory fibres and fibres from association areas.',
+  'II · Ilhas de células estreladas':
+    'II · Islands of stellate cells',
+  'Grupos de neurônios grandes, separados por espaços claros. Estão entre os primeiros a sofrer na doença de Alzheimer.':
+    'Clusters of large neurons, separated by clear spaces. They are among the first to suffer in Alzheimer\'s disease.',
+  'III · Piramidal':
+    'III · Pyramidal',
+  'Larga e uniforme; projeta a CA1 e ao subículo.':
+    'Wide and uniform; projects to CA1 and the subiculum.',
+  'Lamina dissecans':
+    'Lamina dissecans',
+  'Faixa clara, de fibras e dendritos, quase sem corpos de neurônios.':
+    'Pale band of fibres and dendrites, almost without neuron bodies.',
+  'V · Piramidal profunda':
+    'V · Deep pyramidal',
+  'Recebe a saída do hipocampo (CA1 e subículo) e a devolve ao córtex.':
+    'Receives the output of the hippocampus (CA1 and subiculum) and returns it to the cortex.',
+  'Neurônios de formas variadas.':
+    'Neurons of varied shapes.',
+  'Fibras do feixe angular, por onde passa a via perforante.':
+    'Fibres of the angular bundle, through which the perforant path runs.',
+  'Córtex fino (~2 mm) e "granular": camada IV muito desenvolvida para receber o tálamo. É o tecido da área 3b, na parede posterior do sulco central, e da área auditiva 41.':
+    'Thin cortex (~2 mm) and "granular": layer IV highly developed to receive the thalamus. This is the tissue of area 3b, in the posterior wall of the central sulcus, and of auditory area 41.',
+  'Neurônios de relé excitatórios e interneurônios locais formam glomérulos sinápticos com as aferências sensoriais. A proporção de interneurônios (aqui, 1 em cada 6) muda de um núcleo para outro.':
+    'Excitatory relay neurons and local interneurons form synaptic glomeruli with the sensory afferents. The share of interneurons (here, 1 in 6) changes from one nucleus to another.',
+  'Amígdala — complexo basolateral':
+    'Amygdala — basolateral complex',
+  'Sem camadas, mas parecida com o córtex nas células: a maioria são neurônios excitatórios espinhosos, semelhantes a piramidais, com uma minoria de interneurônios GABAérgicos. Os núcleos central e medial, que não estão representados aqui, lembram mais o estriado.':
+    'No layers, but similar to the cortex in its cells: most are spiny excitatory neurons, similar to pyramidal cells, with a minority of GABAergic interneurons. The central and medial nuclei, which are not shown here, are more like the striatum.',
+  'Neurônios principais sem orientação comum e interneurônios.':
+    'Principal neurons with no common orientation, and interneurons.',
+  'Globo pálido — grandes neurônios entre feixes de mielina':
+    'Globus pallidus — large neurons between bundles of myelin',
+  'Poucos neurônios, grandes e quase sem espinhos, espalhados entre muitos feixes de fibras mielinizadas, que lhe dão a cor pálida. A maior parte das sinapses que recebem é inibitória (GABA) e vem do estriado.':
+    'Few neurons, large and almost without spines, scattered among many bundles of myelinated fibres, which give it its pale colour. Most of the synapses they receive are inhibitory (GABA) and come from the striatum.',
+  'Dendritos longos e grossos, cobertos de terminais, entre feixes de axônios do estriado.':
+    'Long, thick dendrites covered with terminals, between bundles of axons from the striatum.',
+  'Tronco encefálico — núcleos entre tratos de fibras':
+    'Brainstem — nuclei between fibre tracts',
+  'A malha é uma só, mas o tronco mistura muitos núcleos com grandes tratos de substância branca (pedúnculos cerebrais, base da ponte, pirâmides). O que se vê aqui é um tecido médio, de neurônios multipolares entre feixes de axônios; ele não representa um núcleo em particular.':
+    'The mesh is a single one, but the brainstem mixes many nuclei with large white matter tracts (cerebral peduncles, basis pontis, pyramids). What is seen here is an average tissue, of multipolar neurons between bundles of axons; it does not stand for any particular nucleus.',
+  'Neurópilo e feixes':
+    'Neuropil and bundles',
+  'Neurônios de projeção e fibras de passagem.':
+    'Projection neurons and fibres of passage.',
+  'O glutamato se liga aos receptores, que começam a responder ~150 µs depois do início do potencial de ação. Os AMPA abrem e deixam entrar Na⁺, gerando o potencial pós-sináptico excitatório (PPSE), que desce pelo pescoço do espinho. O NMDA só abre com duas moléculas de glutamato, com um coagonista (glicina ou D-serina, em geral já ligado) e com a membrana despolarizada, que expulsa de volta para a fenda o Mg²⁺ que o bloqueia. O Ca²⁺ que entra por ele ativa a CaMKII na densidade pós-sináptica; com atividade repetida, é o início da potenciação de longo prazo (LTP).':
+    'Glutamate binds to the receptors, which start to respond ~150 µs after the start of the action potential. AMPA receptors open and let Na⁺ in, producing the excitatory postsynaptic potential (EPSP), which spreads down the spine neck. The NMDA receptor only opens with two molecules of glutamate, with a co-agonist (glycine or D-serine, usually already bound) and with the membrane depolarised, which expels the Mg²⁺ that blocks it back into the cleft. The Ca²⁺ that enters through it activates CaMKII in the postsynaptic density; with repeated activity, this is the start of long-term potentiation (LTP).',
+  'A membrana das vesículas é recuperada por endocitose: forma-se um broto revestido de clatrina, a dinamina o estrangula, ele perde o revestimento, é recarregado com glutamato e volta a se ancorar na zona ativa. Além dessa via, que leva segundos, há uma ultrarrápida, sem clatrina, que recolhe a membrana em 50 a 100 ms (medida em camundongos por Watanabe et al. 2013).':
+    'The vesicle membrane is retrieved by endocytosis: a clathrin-coated bud forms, dynamin pinches it off, it sheds its coat, is refilled with glutamate and docks again at the active zone. Besides this route, which takes seconds, there is an ultrafast one, without clathrin, that retrieves the membrane in 50 to 100 ms (measured in mice by Watanabe et al. 2013).',
+  '5. Receptores AMPA e mGluR1':
+    '5. AMPA receptors and mGluR1',
+  'O glutamato se liga aos receptores AMPA, que abrem e deixam entrar Na⁺, gerando o potencial pós-sináptico excitatório (PPSE). No adulto, esta sinapse não tem receptores NMDA funcionais. Quando a fibra paralela dispara várias vezes seguidas, o glutamato chega aos mGluR1, em volta da densidade pós-sináptica, que fazem o retículo do espinho soltar Ca²⁺. Se isso coincide com a fibra trepadeira, a sinapse enfraquece: é a depressão de longo prazo (LTD).':
+    'Glutamate binds to the AMPA receptors, which open and let Na⁺ in, producing the excitatory postsynaptic potential (EPSP). In adults, this synapse has no functional NMDA receptors. When the parallel fibre fires several times in a row, glutamate reaches the mGluR1 around the postsynaptic density, which make the reticulum of the spine release Ca²⁺. If this coincides with the climbing fibre, the synapse weakens: this is long-term depression (LTD).',
+  'O glutamato sai da fenda e é recaptado por transportadores EAAT da glia de Bergmann, o astrócito do cerebelo, que envolve de perto estas sinapses.':
+    'Glutamate leaves the cleft and is taken up by the EAAT transporters of the Bergmann glia, the astrocyte of the cerebellum, which closely wraps these synapses.',
   'Giro frontal superior':
     'Superior frontal gyrus',
-  'Inclui a área motora suplementar (planejamento e sequência de movimentos) e porções do córtex pré-frontal dorsolateral ligadas à memória de trabalho e autoconsciência.':
-    'Includes the supplementary motor area (planning and sequencing of movements) and parts of the dorsolateral prefrontal cortex linked to working memory and self-awareness.',
+  'A parte de trás é a área motora suplementar e o córtex pré-motor (área 6: planejamento e sequência de movimentos); a da frente inclui porções do córtex pré-frontal dorsolateral ligadas à memória de trabalho e autoconsciência.':
+    'The back part is the supplementary motor area and the premotor cortex (area 6: planning and sequencing of movements); the front part includes portions of the dorsolateral prefrontal cortex linked to working memory and self-awareness.',
   'Giro frontal médio (rostral)':
     'Middle frontal gyrus (rostral)',
   'Núcleo do córtex pré-frontal dorsolateral: memória de trabalho, controle executivo, planejamento e flexibilidade cognitiva.':
     'Core of the dorsolateral prefrontal cortex: working memory, executive control, planning and cognitive flexibility.',
   'Giro frontal médio (caudal)':
     'Middle frontal gyrus (caudal)',
-  'Contém o campo ocular frontal (área 8), que comanda movimentos sacádicos voluntários dos olhos e atenção espacial.':
-    'Contains the frontal eye field (area 8), which drives voluntary saccadic eye movements and spatial attention.',
+  'Córtex pré-motor dorsal (área 6) e, à frente dele, a área 8. Contém o campo ocular frontal, que no ser humano fica perto do limite entre as duas e comanda movimentos sacádicos voluntários dos olhos e a atenção espacial.':
+    'Dorsal premotor cortex (area 6) and, in front of it, area 8. Contains the frontal eye field, which in humans lies near the border between the two and drives voluntary saccadic eye movements and spatial attention.',
   'Parte opercular (giro frontal inferior)':
     'Pars opercularis (inferior frontal gyrus)',
   'Metade posterior da área de Broca. No hemisfério dominante, essencial para a produção e a sintaxe da linguagem.':
@@ -132,24 +274,24 @@ export const EN = {
     'Evaluates punishments and changes in contingency; key to flexible decision-making.',
   'Córtex orbitofrontal medial':
     'Medial orbitofrontal cortex',
-  'Codifica o valor subjetivo de recompensas; integra emoção e decisão. Lesões alteram o comportamento social.':
-    'Encodes the subjective value of rewards; integrates emotion and decision. Lesions change social behaviour.',
+  'Codifica o valor subjetivo de recompensas; integra emoção e decisão. Lesões alteram o comportamento social. A parte posterior não tem uma camada IV definida. (A área 14 de alguns atlas vem da numeração do macaco.)':
+    'Encodes the subjective value of rewards; integrates emotion and decision. Lesions change social behaviour. The posterior part has no well-defined layer IV. (Area 14 of some atlases comes from the numbering of the monkey.)',
   'Giro pré-central (córtex motor primário, M1)':
     'Precentral gyrus (primary motor cortex, M1)',
-  'Comando motor voluntário, organizado de forma somatotópica (homúnculo motor). Córtex agranular, com as gigantes células de Betz na camada V, cujos axônios formam o trato corticoespinhal.':
-    'Voluntary motor command, organised somatotopically (the motor homunculus). Agranular cortex, with the giant Betz cells in layer V, whose axons form the corticospinal tract.',
+  'Comando motor voluntário, organizado de forma somatotópica (homúnculo motor). O córtex motor primário (área 4) ocupa a parede anterior do sulco central e, perto da linha média, também parte da coroa do giro; é agranular, com as gigantes células de Betz na camada V, cujos axônios participam do trato corticoespinhal. À frente dele, o giro já é córtex pré-motor (área 6).':
+    'Voluntary motor command, organised somatotopically (the motor homunculus). The primary motor cortex (area 4) occupies the anterior wall of the central sulcus and, near the midline, also part of the crown of the gyrus; it is agranular, with the giant Betz cells in layer V, whose axons take part in the corticospinal tract. In front of it, the gyrus is already premotor cortex (area 6).',
   'Lóbulo paracentral':
     'Paracentral lobule',
-  'Continuação medial dos giros pré e pós-central: controle motor e sensitivo dos membros inferiores e controle voluntário da bexiga.':
-    'Medial continuation of the pre- and postcentral gyri: motor and sensory control of the lower limbs and voluntary control of the bladder.',
+  'Continuação medial dos giros pré e pós-central: motora na frente e sensitiva atrás. Controle motor e sensitivo dos membros inferiores e controle voluntário da bexiga.':
+    'Medial continuation of the pre- and postcentral gyri: motor in front and sensory behind. Motor and sensory control of the lower limbs and voluntary control of the bladder.',
   'Polo frontal':
     'Frontal pole',
   'O ponto mais anterior do cérebro: metacognição, raciocínio abstrato e manter múltiplos objetivos simultaneamente.':
     'The most anterior point of the brain: metacognition, abstract reasoning and keeping several goals in mind at once.',
   'Giro pós-central (córtex somatossensorial primário, S1)':
     'Postcentral gyrus (primary somatosensory cortex, S1)',
-  'Recebe tato, dor, temperatura e propriocepção do corpo via tálamo (homúnculo sensitivo). Córtex granular (koniocórtex) com camada IV espessa.':
-    'Receives touch, pain, temperature and proprioception from the body via the thalamus (the sensory homunculus). Granular cortex (koniocortex) with a thick layer IV.',
+  'Recebe tato, dor, temperatura e propriocepção do corpo via tálamo (homúnculo sensitivo). O koniocórtex, de camada IV espessa, é a área 3b, na parede posterior do sulco central; as áreas 1 e 2, na coroa do giro e atrás dela, são isocórtex comum de 6 camadas.':
+    'Receives touch, pain, temperature and proprioception from the body via the thalamus (the sensory homunculus). The koniocortex, with its thick layer IV, is area 3b, in the posterior wall of the central sulcus; areas 1 and 2, on the crown of the gyrus and behind it, are ordinary six-layered isocortex.',
   'Lóbulo parietal superior':
     'Superior parietal lobule',
   'Integração visuomotora e espacial: alcançar e manipular objetos, esquema corporal.':
@@ -188,16 +330,16 @@ export const EN = {
     'Contains the fusiform face area and the visual word form area (reading).',
   'Giro temporal transverso (de Heschl, A1)':
     'Transverse temporal gyrus (Heschl\'s, A1)',
-  'Córtex auditivo primário: mapa tonotópico das frequências sonoras. Koniocórtex granular.':
-    'Primary auditory cortex: a tonotopic map of sound frequencies. Granular koniocortex.',
+  'Córtex auditivo primário: mapa tonotópico das frequências sonoras. O koniocórtex granular é a área 41, no centro do giro; em volta dela fica a área 42.':
+    'Primary auditory cortex: a tonotopic map of sound frequencies. The granular koniocortex is area 41, in the centre of the gyrus; around it lies area 42.',
   'Córtex entorrinal':
     'Entorhinal cortex',
   'Porta de entrada do hipocampo; contém as células de grade (grid cells) que mapeiam o espaço. Uma das primeiras áreas afetadas na doença de Alzheimer.':
     'Gateway to the hippocampus; contains the grid cells that map space. One of the first areas affected in Alzheimer\'s disease.',
   'Giro para-hipocampal':
     'Parahippocampal gyrus',
-  'Reconhecimento de cenas e lugares, memória contextual.':
-    'Recognition of scenes and places, contextual memory.',
+  'Reconhecimento de cenas e lugares, memória contextual. As áreas 35 e 36 são o córtex perirrinal, na parte da frente; atrás fica o córtex para-hipocampal propriamente dito (TH e TF de von Economo).':
+    'Recognition of scenes and places, contextual memory. Areas 35 and 36 are the perirhinal cortex, in the front part; behind it lies the parahippocampal cortex proper (von Economo\'s TH and TF).',
   'Polo temporal':
     'Temporal pole',
   'Conhecimento semântico sobre pessoas e conceitos, processamento socioemocional.':
@@ -228,14 +370,12 @@ export const EN = {
     'Monitoring of conflict and errors, cognitive control, motivation; the affective component of pain.',
   'Cíngulo posterior':
     'Posterior cingulate',
-  'Hub da rede de modo padrão: pensamento autorreferente, recordação e divagação mental.':
-    'Hub of the default mode network: self-referential thought, recollection and mind-wandering.',
+  'Nesta divisão do atlas, a metade da frente é córtex do cíngulo médio (área 24), ligado ao movimento e à atenção. A de trás (áreas 23 e 31) é um nó central da rede de modo padrão: pensamento autorreferente, recordação e divagação mental.':
+    'In this atlas, the front half of the region is midcingulate cortex (area 24), linked to movement and attention. The back half (areas 23 and 31) is a central node of the default mode network: self-referential thought, recollection and mind-wandering.',
   'Istmo do cíngulo':
     'Isthmus of the cingulate',
   'Inclui o córtex retroesplenial: navegação espacial e memória episódica.':
     'Includes the retrosplenial cortex: spatial navigation and episodic memory.',
-  'Interocepção (batimento cardíaco, fome, dor), paladar, nojo e consciência emocional. Oculta no fundo do sulco lateral.':
-    'Interoception (heartbeat, hunger, pain), taste, disgust and emotional awareness. Hidden deep in the lateral sulcus.',
   'Tálamo':
     'Thalamus',
   'Estação de retransmissão de quase toda informação sensorial (exceto olfato) a caminho do córtex, além de regular sono, vigília e atenção.':
@@ -246,12 +386,12 @@ export const EN = {
     'Part of the striatum (basal ganglia): goal-directed learning, movement control and cognition. Made up mostly (~89% in humans) of medium spiny neurons.',
   'Putâmen':
     'Putamen',
-  'Estriado dorsolateral: hábitos motores e aprendizagem por reforço. Recebe dopamina da substância negra; afetado na doença de Parkinson.':
-    'Dorsolateral striatum: motor habits and reinforcement learning. Receives dopamine from the substantia nigra; affected in Parkinson\'s disease.',
+  'Estriado sensório-motor: hábitos motores e aprendizagem por reforço. Recebe dopamina da substância negra; afetado na doença de Parkinson.':
+    'Sensorimotor striatum: motor habits and reinforcement learning. Receives dopamine from the substantia nigra; affected in Parkinson\'s disease.',
   'Globo pálido':
     'Globus pallidus',
-  'Principal saída inibitória (GABAérgica) dos núcleos da base, modulando o tálamo motor.':
-    'Main inhibitory (GABAergic) output of the basal ganglia, modulating the motor thalamus.',
+  'Dois segmentos, reunidos nesta malha. O interno é, com a parte reticulada da substância negra, a saída inibitória (GABAérgica) dos núcleos da base para o tálamo motor; o externo se liga sobretudo ao núcleo subtalâmico e aos outros núcleos da base.':
+    'Two segments, joined in this mesh. The internal one is, with the reticular part of the substantia nigra, the inhibitory (GABAergic) output of the basal ganglia to the motor thalamus; the external one connects above all with the subthalamic nucleus and the other basal ganglia.',
   'Hipocampo':
     'Hippocampus',
   'Formação de novas memórias declarativas e navegação espacial (células de lugar). Arquicórtex de 3 camadas.':
@@ -266,8 +406,8 @@ export const EN = {
     'Ventral striatum: centre of the reward and motivation circuit, target of mesolimbic dopamine.',
   'Diencéfalo ventral':
     'Ventral diencephalon',
-  'Inclui hipotálamo (homeostase, hormônios, fome, temperatura), núcleo subtalâmico, substância negra e núcleo rubro.':
-    'Includes the hypothalamus (homeostasis, hormones, hunger, temperature), the subthalamic nucleus, the substantia nigra and the red nucleus.',
+  'Rótulo do FreeSurfer para um conjunto que a ressonância não separa; o nome engana, porque parte dele é mesencéfalo. Inclui hipotálamo (homeostase, hormônios, fome, temperatura) com os corpos mamilares, núcleo subtalâmico, zona incerta, corpos geniculados, substância negra, núcleo rubro e o pedúnculo cerebral, de substância branca.':
+    'A FreeSurfer label for a set that MRI does not separate; the name is misleading, because part of it is midbrain. Includes the hypothalamus (homeostasis, hormones, hunger, temperature) with the mammillary bodies, the subthalamic nucleus, the zona incerta, the geniculate bodies, the substantia nigra, the red nucleus and the cerebral peduncle, which is white matter.',
   'Córtex cerebelar':
     'Cerebellar cortex',
   'Coordenação motora fina, equilíbrio, aprendizagem motora e temporização. Contém cerca de 80% de todos os neurônios do encéfalo (~69 bilhões, quase todos células granulares).':
@@ -298,8 +438,8 @@ export const EN = {
     'Midbrain, pons and medulla: vital functions (breathing, heart rate), the cranial nerve nuclei and the ascending and descending tracts.',
   'Corpo caloso — joelho':
     'Corpus callosum — genu',
-  'Maior comissura do cérebro (~200 milhões de axônios). O joelho conecta os córtices pré-frontais dos dois hemisférios.':
-    'Largest commissure in the brain (~200 million axons). The genu connects the prefrontal cortices of the two hemispheres.',
+  'Maior comissura do cérebro (~200 milhões de axônios). O joelho conecta os córtices pré-frontais dos dois hemisférios. A malha é uma fatia de ~5 mm na linha média, que o FreeSurfer corta em cinco partes iguais: os limites entre joelho, tronco e esplênio são aproximados.':
+    'Largest commissure in the brain (~200 million axons). The genu connects the prefrontal cortices of the two hemispheres. The mesh is a ~5 mm slab at the midline, which FreeSurfer cuts into five equal parts: the borders between genu, body and splenium are approximate.',
   'Corpo caloso — tronco anterior':
     'Corpus callosum — anterior body',
   'Conecta áreas pré-motoras e motoras suplementares dos dois hemisférios.':
@@ -332,8 +472,6 @@ export const EN = {
     'Large pyramidal cells with a thick apical tuft that reaches layer I. Main output of the cortex to the striatum, brainstem and spinal cord.',
   'Célula de Betz':
     'Betz cell',
-  'Os maiores neurônios do córtex: no ser humano, o corpo celular tem de 60 a 110 µm de comprimento. Ficam na camada V do córtex motor primário, onde são cerca de 1 em cada 10 piramidais da subcamada Vb. Seus axônios descem pelo trato corticoespinhal até a medula.':
-    'The largest neurons in the cortex: in humans, the cell body is 60 to 110 µm long. They lie in layer V of the primary motor cortex, where they are about 1 in 10 of the pyramidal cells of sublayer Vb. Their axons run down the corticospinal tract to the spinal cord.',
   'Neurônio piramidal de camada VI (corticotalâmico)':
     'Layer VI pyramidal neuron (corticothalamic)',
   'Envia retroalimentação ao tálamo, modulando a entrada sensorial que chega ao córtex.':
@@ -360,8 +498,6 @@ export const EN = {
     'Small interneuron with an extremely dense axon; releases GABA by volume transmission (slow inhibition).',
   'Célula de Purkinje':
     'Purkinje cell',
-  'Única saída do córtex cerebelar (inibitória). Árvore dendrítica plana em leque, que no ser humano costuma partir de 2 ou 3 troncos e soma 6 a 7 cm de dendritos, com ~7 espinhos por µm. Recebe uma única fibra trepadeira e um número enorme de fibras paralelas: ~175 mil sinapses no rato; no ser humano, estimam-se 500 mil a 1 milhão de entradas.':
-    'Sole output of the cerebellar cortex (inhibitory). A flat, fan-shaped dendritic tree, which in humans usually starts from 2 or 3 trunks and adds up to 6 to 7 cm of dendrites, with ~7 spines per µm. It receives a single climbing fibre and a huge number of parallel fibres: ~175,000 synapses in the rat; in humans, an estimated 500,000 to 1 million inputs.',
   'Célula granular cerebelar':
     'Cerebellar granule cell',
   'O neurônio mais numeroso do encéfalo: quase todos os ~69 bilhões de neurônios do cerebelo (80% dos ~86 bilhões do encéfalo) são células granulares. Seu axônio sobe à camada molecular e se bifurca em T, formando as fibras paralelas.':
@@ -400,16 +536,10 @@ export const EN = {
     'Inhibitory local-circuit neuron.',
   'Astrócito':
     'Astrocyte',
-  'Célula glial em forma de estrela: regula íons e neurotransmissores, nutre os neurônios, forma a barreira hematoencefálica e participa da sinapse tripartite.':
-    'Star-shaped glial cell: regulates ions and neurotransmitters, nourishes the neurons, forms the blood–brain barrier and takes part in the tripartite synapse.',
   'Oligodendrócito':
     'Oligodendrocyte',
   'Célula glial que produz a bainha de mielina em torno de até ~50 axônios, permitindo a condução saltatória.':
     'Glial cell that makes the myelin sheath around up to ~50 axons, allowing saltatory conduction.',
-  'Neocórtex associativo — isocórtex de 6 camadas':
-    'Association neocortex — six-layered isocortex',
-  'Espessura ~2,5 mm. No córtex temporal humano há ~16 mil neurônios e o dobro de células da glia por mm³; cerca de 1/3 dos neurônios são interneurônios sem espinhos. As sinapses são 0,6 a 0,9 bilhão por mm³, ~93% delas excitatórias.':
-    'Thickness ~2.5 mm. In the human temporal cortex there are ~16,000 neurons and twice as many glial cells per mm³; about 1/3 of the neurons are non-spiny interneurons. Synapses number 0.6 to 0.9 billion per mm³, ~93% of them excitatory.',
   'I · Molecular':
     'I · Molecular',
   'Quase sem neurônios: tufos apicais dos piramidais, axônios horizontais e células neurogliaformes.':
@@ -424,8 +554,6 @@ export const EN = {
     'Pyramidal cells growing larger with depth; cortico-cortical connections.',
   'IV · Granular interna':
     'IV · Internal granular',
-  'Células estreladas espinhosas: principal alvo das aferências talâmicas.':
-    'Spiny stellate cells: the main target of thalamic afferents.',
   'V · Piramidal interna':
     'V · Internal pyramidal',
   'Grandes piramidais de projeção subcortical.':
@@ -440,8 +568,6 @@ export const EN = {
     'Myelinated axons entering and leaving the cortex.',
   'Córtex motor primário — agranular':
     'Primary motor cortex — agranular',
-  'O córtex mais espesso: 3,5 a 4,5 mm, e mais de 4,5 mm em partes do giro pré-central. Camada IV praticamente ausente; camada V com células de Betz.':
-    'The thickest cortex: 3.5 to 4.5 mm, and over 4.5 mm in parts of the precentral gyrus. Layer IV practically absent; layer V with Betz cells.',
   'Tufos apicais e axônios horizontais.':
     'Apical tufts and horizontal axons.',
   'Fina e pouco definida no córtex motor.':
@@ -452,18 +578,12 @@ export const EN = {
     'IV · (vestigial)',
   'Quase ausente — por isso M1 é chamado de córtex agranular.':
     'Almost absent — that is why M1 is called agranular cortex.',
-  'V · Piramidal interna (Betz)':
-    'V · Internal pyramidal (Betz)',
-  'Contém as gigantes células de Betz, origem do trato corticoespinhal.':
-    'Contains the giant Betz cells, origin of the corticospinal tract.',
   'Neurônios corticotalâmicos.':
     'Corticothalamic neurons.',
   'Fibras do trato corticoespinhal descendo para a cápsula interna.':
     'Fibres of the corticospinal tract going down to the internal capsule.',
   'Córtex sensorial primário — koniocórtex granular':
     'Primary sensory cortex — granular koniocortex',
-  'Córtex fino (~2 mm) e "granular": camada IV muito desenvolvida para receber o tálamo.':
-    'Thin cortex (~2 mm) and "granular": layer IV highly developed to receive the thalamus.',
   'Piramidais pequenos.':
     'Small pyramidal cells.',
   'Conexões entre colunas vizinhas.':
@@ -504,8 +624,22 @@ export const EN = {
     'Optic radiation coming from the lateral geniculate.',
   'Hipocampo — região CA1 (arquicórtex)':
     'Hippocampus — CA1 region (archicortex)',
-  'Córtex de 3 camadas principais. Os somas dos piramidais formam uma única faixa compacta (estrato piramidal).':
-    'Cortex with 3 main layers. The somata of the pyramidal cells form a single compact band (stratum pyramidale).',
+  'Aqui a superfície é a do ventrículo lateral: a primeira camada é o álveo, e as outras seguem para dentro até a fissura hipocampal. No CA1 humano o estrato piramidal é a camada mais larga (~1,1 mm), com os corpos celulares espalhados; em roedores ele é uma faixa fina e compacta. Espessuras médias medidas em cérebros humanos (Montero-Crespo et al. 2020).':
+    'Here the surface is that of the lateral ventricle: the first layer is the alveus, and the others follow inward down to the hippocampal fissure. In human CA1 the stratum pyramidale is the widest layer (~1.1 mm), with scattered cell bodies; in rodents it is a thin, compact band. Mean thicknesses measured in human brains (Montero-Crespo et al. 2020).',
+  'Superfície do ventrículo (epêndima)':
+    'Surface of the ventricle (ependyma)',
+  'Fissura hipocampal e giro denteado':
+    'Hippocampal fissure and dentate gyrus',
+  'Interneurônio O-LM (somatostatina+)':
+    'O-LM interneuron (somatostatin+)',
+  'Interneurônio inibitório com o corpo no estrato oriens e o axônio no estrato lacunoso-molecular, onde inibe os tufos dos piramidais do CA1.':
+    'Inhibitory interneuron with its cell body in the stratum oriens and its axon in the stratum lacunosum-moleculare, where it inhibits the tufts of the CA1 pyramidal cells.',
+  'Contém líquido cefalorraquidiano, e não tecido nervoso; a parede é revestida pelo epêndima. Por isso o mergulho até as células não existe aqui: escolha uma estrutura vizinha.':
+    'It contains cerebrospinal fluid, not nervous tissue; its wall is lined by the ependyma. That is why there is no dive down to the cells here: choose a neighbouring structure.',
+  'Em outra parte dela: {0}':
+    'In another part of it: {0}',
+  'Aqui, entre as superfícies medidas por ressonância: {0} mm.':
+    'Here, between the surfaces measured by MRI: {0} mm.',
   'Estrato lacunoso-molecular':
     'Stratum lacunosum-moleculare',
   'Tufos apicais recebem a via perforante do córtex entorrinal.':
@@ -516,16 +650,16 @@ export const EN = {
     'Apical dendrites receive the Schaffer collaterals coming from CA3.',
   'Estrato piramidal':
     'Stratum pyramidale',
-  'Faixa compacta dos somas piramidais.':
-    'Compact band of pyramidal somata.',
+  'Corpos dos piramidais, espalhados por mais de 1 mm; entre eles passam os dendritos de outros piramidais.':
+    'Pyramidal cell bodies, scattered over more than 1 mm; the dendrites of other pyramidal cells run between them.',
   'Estrato oriens':
     'Stratum oriens',
-  'Dendritos basais e interneurônios O-LM.':
-    'Basal dendrites and O-LM interneurons.',
+  'Camada fina no ser humano: dendritos basais e interneurônios O-LM.':
+    'A thin layer in humans: basal dendrites and O-LM interneurons.',
   'Álveo':
     'Alveus',
-  'Axônios de saída para o fórnix.':
-    'Output axons on their way to the fornix.',
+  'Axônios dos piramidais a caminho da fímbria e do fórnix, sob a parede do ventrículo.':
+    'Axons of the pyramidal cells on their way to the fimbria and the fornix, under the wall of the ventricle.',
   'Córtex cerebelar — uma folha (folium)':
     'Cerebellar cortex — one folium',
   'Arquitetura cristalina repetida em todo o cerebelo: a árvore plana das células de Purkinje é cruzada em ângulo reto pelas fibras paralelas.':
@@ -554,8 +688,6 @@ export const EN = {
     'Bundles of corticostriatal fibres run through the tissue (the "striated" look).',
   'Tálamo — núcleo de relé':
     'Thalamus — relay nucleus',
-  'Neurônios de relé excitatórios e interneurônios locais formam glomérulos sinápticos com as aferências sensoriais.':
-    'Excitatory relay neurons and local interneurons form synaptic glomeruli with the sensory afferents.',
   'Núcleo talâmico':
     'Thalamic nucleus',
   'Relé sensorial e motor para o córtex.':
@@ -594,16 +726,12 @@ export const EN = {
     'Glutamate crosses the ~20 nm cleft in less than 1 µs (here in extreme slow motion). Adhesion molecules (neurexin–neuroligin) keep the two membranes aligned.',
   '5. Receptores AMPA e NMDA':
     '5. AMPA and NMDA receptors',
-  'O glutamato se liga aos receptores, que começam a responder ~150 µs depois do início do potencial de ação. Os AMPA abrem e deixam entrar Na⁺, gerando o potencial pós-sináptico excitatório (PPSE), que desce pelo pescoço do espinho. A despolarização expulsa o Mg²⁺ que bloqueia os NMDA, e o Ca²⁺ que entra ativa a CaMKII na densidade pós-sináptica: é o início da potenciação de longo prazo (LTP).':
-    'Glutamate binds to the receptors, which start to respond ~150 µs after the start of the action potential. AMPA receptors open and let Na⁺ in, producing the excitatory postsynaptic potential (EPSP), which spreads down the spine neck. The depolarisation expels the Mg²⁺ that blocks the NMDA receptors, and the Ca²⁺ that enters activates CaMKII in the postsynaptic density: the start of long-term potentiation (LTP).',
   '6. Recaptação':
     '6. Reuptake',
   'O glutamato sai da fenda e é recaptado pelos transportadores EAAT do astrócito que envolve a sinapse (sinapse tripartite): no córtex humano, ~80% das sinapses excitatórias estão envolvidas assim. Receptores metabotrópicos (mGluR) na periferia respondem ao glutamato que escapa.':
     'Glutamate leaves the cleft and is taken up by the EAAT transporters of the astrocyte that wraps the synapse (the tripartite synapse): in the human cortex, ~80% of excitatory synapses are wrapped this way. Metabotropic receptors (mGluR) at the edge respond to the glutamate that escapes.',
   '7. Reciclagem das vesículas':
     '7. Vesicle recycling',
-  'A membrana das vesículas é recuperada por endocitose: forma-se um broto revestido de clatrina, a dinamina o estrangula, ele perde o revestimento, é recarregado com glutamato e volta a se ancorar na zona ativa.':
-    'The vesicle membrane is retrieved by endocytosis: a clathrin-coated bud forms, dynamin pinches it off, it sheds its coat, is refilled with glutamate and docks again at the active zone.',
   'Este navegador ou computador não oferece WebGL, necessário para a visualização 3D. Tente um Chrome, Edge, Firefox ou Safari atualizado e verifique se a aceleração por hardware está ligada.':
     'This browser or computer does not offer WebGL, which the 3D view needs. Try an up-to-date Chrome, Edge, Firefox or Safari and check that hardware acceleration is on.',
   'Botão pré-sináptico (terminal do axônio)':
@@ -672,8 +800,8 @@ export const EN = {
     'Human brain',
   'Superfícies reconstruídas de ressonância magnética de um cérebro real (FreeSurfer).':
     'Surfaces reconstructed from magnetic resonance imaging of a real brain (FreeSurfer).',
-  '~86 bilhões de neurônios (69 bilhões no cerebelo e só 16 bilhões no córtex cerebral) e ~85 bilhões de outras células, sobretudo glia; ~1,5 kg, ~1.200 cm³. O córtex cerebral é uma lâmina dobrada de 1,7 a 4,5 mm de espessura (2,5 mm em média) com ~2.000 cm² de área.':
-    '~86 billion neurons (69 billion in the cerebellum and only 16 billion in the cerebral cortex) and ~85 billion other cells, mostly glia; ~1.5 kg, ~1,200 cm³. The cerebral cortex is a folded sheet 1.7 to 4.5 mm thick (2.5 mm on average) with an area of ~2,000 cm².',
+  '~86 bilhões de neurônios (69 bilhões no cerebelo e só 16 bilhões no córtex cerebral) e ~85 bilhões de outras células, sobretudo glia; ~1,2 a 1,5 kg. Este encéfalo tem ~1.300 cm³. O córtex cerebral é uma lâmina dobrada de 1,7 a 4,5 mm de espessura (2,5 mm em média) com ~2.000 cm² de área.':
+    '~86 billion neurons (69 billion in the cerebellum and only 16 billion in the cerebral cortex) and ~85 billion other cells, mostly glia; ~1.2 to 1.5 kg. This brain has a volume of ~1,300 cm³. The cerebral cortex is a folded sheet 1.7 to 4.5 mm thick (2.5 mm on average) with an area of ~2,000 cm².',
   '<b>Roda do mouse</b>: zoom em direção ao cursor. Ao chegar perto do córtex, a vista se inclina e um corte atravessa o tecido; continue para ver as camadas, as colunas e os neurônios.':
     '<b>Mouse wheel</b>: zoom towards the cursor. Close to the cortex, the view tilts and a cut goes through the tissue; keep going to see the layers, the columns and the neurons.',
   '<b>Arrastar</b>: girar · <b>Botão direito / Shift</b>: mover':
@@ -686,22 +814,34 @@ export const EN = {
     'Level:',
   'Áreas de Brodmann':
     'Brodmann areas',
+  'A busca também achou:':
+    'The search also found:',
   'Tecido microscópico: {0}':
     'Microscopic tissue: {0}',
   'Mergulhar nesta região ↓':
     'Dive into this region ↓',
-  'Pia-máter (superfície)':
-    'Pia mater (surface)',
   'Neurônio em foco: {0}':
     'Neuron in focus: {0}',
   'O plano de corte atravessa este cérebro real no ponto que você está olhando. A coloração de Nissl (violeta de cresila) tinge os corpos celulares: a faixa arroxeada junto à superfície é o córtex; por dentro, a substância branca quase não se cora.':
     'The cutting plane goes through this real brain at the point you are looking at. The Nissl stain (cresyl violet) dyes the cell bodies: the purple band along the surface is the cortex; inside, the white matter barely takes the stain.',
-  'Espessura neste tipo de córtex: ~{0} mm. Continue o zoom: as camadas se separam, as células se alinham em minicolunas radiais (~40 µm) e, perto de 1 mm de campo, aparecem neurônios completos, como numa coloração de Golgi.':
-    'Thickness in this type of cortex: ~{0} mm. Keep zooming: the layers separate, the cells line up in radial minicolumns (~40 µm) and, once the field of view is about 1 mm, complete neurons appear, as in a Golgi stain.',
+  'Espessura média deste tipo de córtex: ~{0} mm.':
+    'Mean thickness of this type of cortex: ~{0} mm.',
+  'Continue o zoom: as camadas se separam, as células se alinham em minicolunas radiais (~40 µm) e, perto de 1 mm de campo, aparecem neurônios completos, como numa coloração de Golgi.':
+    'Keep zooming: the layers separate, the cells line up in radial minicolumns (~40 µm) and, once the field of view is about 1 mm, complete neurons appear, as in a Golgi stain.',
   'Corte histológico — Nissl':
     'Histological section — Nissl',
+  'subículo':
+    'subiculum',
+  'giro denteado e fímbria':
+    'dentate gyrus and fimbria',
+  'O potencial de ação nasce no segmento inicial do axônio, onde os canais de Na⁺ são densos (Kole et al. 2008).':
+    'The action potential starts in the axon initial segment, where Na⁺ channels are dense (Kole et al. 2008).',
+  'Ele também volta pelos dendritos, perdendo amplitude. Nos piramidais humanos das camadas II e III, os dendritos geram potenciais de ação de Ca²⁺ de ~44 mV e ~4 ms (Gidon et al. 2020). A capacitância da membrana deles é discutida: ~0,5 µF/cm², metade do valor usual, o que aceleraria a chegada dos PPSEs ao soma (Eyal et al. 2016), ou ~0,9 µF/cm², sem diferença para os roedores, como medido na camada V (Beaulieu-Laroche et al. 2018).':
+    'It also travels back through the dendrites, losing amplitude. In human layer II and III pyramidal cells, the dendrites fire Ca²⁺ action potentials of ~44 mV lasting ~4 ms (Gidon et al. 2020). The capacitance of their membrane is debated: ~0.5 µF/cm², half the usual value, which would speed the arrival of EPSPs at the soma (Eyal et al. 2016), or ~0.9 µF/cm², no different from rodents, as measured in layer V (Beaulieu-Laroche et al. 2018).',
   'Tecido de: {0}':
     'Tissue from: {0}',
+  'O bloco tem a espessura do córtex neste ponto do corte: ~{0} mm.':
+    'The block is as thick as the cortex at this point of the cut: ~{0} mm.',
   'Como numa coloração de Golgi, uma pequena amostra de neurônios aparece completa sobre fundo preto, o que deixa o circuito à vista (a cor indica o tipo celular). Pulsos claros = potenciais de ação. Afaste o zoom para voltar ao corte corado por Nissl.':
     'As in a Golgi stain, a small sample of neurons appears complete against a black background, which makes the circuit visible (the colour indicates the cell type). Bright pulses = action potentials. Zoom out to go back to the Nissl-stained section.',
   'Camadas':
@@ -710,14 +850,30 @@ export const EN = {
     'Cell types',
   'Vasos sanguíneos':
     'Blood vessels',
+  'No estriado, os espinhos recebem entradas do córtex e do tálamo como esta, e muitos têm também um terminal de dopamina no pescoço, que não está desenhado.':
+    'In the striatum, the spines receive inputs from the cortex and thalamus like this one, and many also have a dopamine terminal on the neck, which is not drawn.',
+  'Atenção: esta cena é a de uma sinapse típica do córtex. No tálamo há poucos espinhos como este: as entradas sensoriais formam sinapses grandes, em glomérulos, sobre os dendritos e ao lado de terminais inibitórios.':
+    'Note: this scene shows a typical synapse of the cortex. The thalamus has few spines like this one: the sensory inputs form large synapses, in glomeruli, on the dendrites and beside inhibitory terminals.',
+  'Atenção: esta cena é a de uma sinapse excitatória típica do córtex. No globo pálido, os dendritos quase não têm espinhos e a maior parte das sinapses é inibitória (GABA), vinda do estriado; as excitatórias, do núcleo subtalâmico, ficam direto sobre o dendrito.':
+    'Note: this scene shows a typical excitatory synapse of the cortex. In the globus pallidus, the dendrites have almost no spines and most of the synapses are inhibitory (GABA), from the striatum; the excitatory ones, from the subthalamic nucleus, sit directly on the dendrite.',
+  'Atenção: esta cena é a de uma sinapse excitatória típica do córtex. Nestes núcleos, muitas sinapses ficam direto sobre o dendrito, sem espinho, e boa parte delas é inibitória.':
+    'Note: this scene shows a typical excitatory synapse of the cortex. In these nuclei, many synapses sit directly on the dendrite, without a spine, and a good part of them are inhibitory.',
+  'Botão de uma fibra paralela → espinho da célula de Purkinje em foco':
+    'Bouton of a parallel fibre → spine of the Purkinje cell in focus',
   'Botão pré-sináptico (axônio de outro neurônio)':
     'Presynaptic bouton (axon of another neuron)',
   'Sinapse química excitatória':
     'Excitatory chemical synapse',
   'Botão de um axônio → espinho dendrítico do neurônio em foco':
     'Bouton of an axon → dendritic spine of the neuron in focus',
-  'Um piramidal das camadas II e III do córtex humano recebe ~15 a 30 mil sinapses excitatórias; só o neocórtex tem ~150 trilhões de sinapses. A transmissão abaixo dura ~1 ms na realidade (animação desacelerada).':
-    'A pyramidal cell in layers II and III of the human cortex receives ~15,000 to 30,000 excitatory synapses; the neocortex alone has ~150 trillion synapses. The transmission below takes ~1 ms in reality (the animation is slowed down).',
+  'Na realidade, do potencial de ação à abertura dos receptores passa ~0,15 ms: a animação é muito desacelerada.':
+    'In reality, ~0.15 ms passes from the action potential to the opening of the receptors: the animation is greatly slowed down.',
+  'No ser humano, uma célula de Purkinje recebe, por estimativa, de 500 mil a 1 milhão de sinapses de fibras paralelas; muitas ficam silenciosas. A sinapse da fibra trepadeira, muito mais forte, não está representada aqui.':
+    'In humans, a Purkinje cell receives an estimated 500,000 to 1 million parallel fibre synapses; many stay silent. The synapse of the climbing fibre, which is much stronger, is not shown here.',
+  'Um piramidal das camadas II e III do córtex humano recebe ~15 a 30 mil sinapses excitatórias; só o neocórtex tem ~150 trilhões de sinapses.':
+    'A pyramidal cell in layers II and III of the human cortex receives ~15,000 to 30,000 excitatory synapses; the neocortex alone has ~150 trillion synapses.',
+  'Entre dois piramidais humanos das camadas II e III, uma conexão tem ~4 contatos, quase nunca falha (0% das vezes, contra 25% no camundongo) e gera no soma um PPSE de ~1 mV, três vezes maior que no camundongo; os receptores NMDA aumentam e prolongam esse PPSE (Hunt et al. 2023). Num contato isolado, como este, a liberação varia: às vezes nenhuma vesícula se funde.':
+    'Between two human layer II and III pyramidal cells, a connection has ~4 contacts, almost never fails (0% of the time, against 25% in the mouse) and produces an EPSP of ~1 mV at the soma, three times that of the mouse; NMDA receptors enlarge and prolong this EPSP (Hunt et al. 2023). At a single contact, like this one, release varies: sometimes no vesicle fuses.',
   '⚡ Disparar potencial de ação':
     '⚡ Fire an action potential',
   'automático':
@@ -734,6 +890,10 @@ export const EN = {
     'AMPA receptors',
   'Receptores NMDA':
     'NMDA receptors',
+  'Glicina ou D-serina (coagonista do NMDA)':
+    'Glycine or D-serine (NMDA co-agonist)',
+  'Transportadores EAAT (glia de Bergmann)':
+    'EAAT transporters (Bergmann glia)',
   'Receptores metabotrópicos (mGluR)':
     'Metabotropic receptors (mGluR)',
   'SNAREs: sintaxina ·':
@@ -754,6 +914,12 @@ export const EN = {
     'Microtubules ·',
   'actina':
     'actin',
+  'Desta vez nenhuma vesícula se fundiu: uma falha de transmissão.':
+    'No vesicle fused this time: a transmission failure.',
+  'Desta vez uma vesícula se fundiu.':
+    'One vesicle fused this time.',
+  'Desta vez {0} vesículas se fundiram.':
+    '{0} vesicles fused this time.',
   'Mostrar as informações':
     'Show the information',
   '■ Parar viagem':
@@ -782,6 +948,10 @@ export const EN = {
     'White matter · under {0}',
   'Feixes de axônios mielinizados. A mielina não se cora pelo Nissl; os pontos escuros são núcleos de oligodendrócitos e astrócitos.':
     'Bundles of myelinated axons. Myelin does not take the Nissl stain; the dark dots are nuclei of oligodendrocytes and astrocytes.',
+  'Nesta posição: {0}':
+    'At this position: {0}',
+  'Os subcampos são esquemáticos: a ressonância não os separa, e aqui eles são postos pela posição em volta do eixo do hipocampo. As camadas abaixo são as do CA1.':
+    'The subfields are schematic: MRI does not separate them, and here they are placed by their position around the axis of the hippocampus. The layers below are those of CA1.',
   'Cavidade cheia de líquido cefalorraquidiano: não há tecido para corar. Arraste para mover a vista até o tecido.':
     'A cavity full of cerebrospinal fluid: there is no tissue to stain. Drag to move the view to the tissue.',
   'O centro da vista está fora do tecido, num sulco ou cisterna com líquido cefalorraquidiano. Arraste com o botão direito (ou Shift) para levar o corte até o córtex.':
@@ -798,20 +968,32 @@ export const EN = {
     "The thalamus delivers information mainly to layer IV; layer IV passes it to layers II and III, which talk to other cortical areas and excite layer V; layer V pyramidal cells leave the cortex for the brainstem, the spinal cord and the basal ganglia, and layer VI projects back to the thalamus. Thalamic input is a minority of the synapses and is amplified by the local recurrent circuit. PV interneurons (basket and chandelier cells) inhibit the soma and the axon initial segment; SST interneurons (Martinotti cells) inhibit the distal dendrites in layer I.",
   "Nos piramidais da camada V humana, os dendritos chegam a mais de 1,5 mm do soma, e o tufo distal fica eletricamente mais isolado que no rato: resistência de entrada de ~35 MΩ contra ~16 MΩ e menos corrente HCN (Beaulieu-Laroche et al. 2018).":
     "In human layer V pyramidal cells the dendrites reach more than 1.5 mm from the soma, and the distal tuft is electrically more isolated than in the rat: an input resistance of ~35 MΩ against ~16 MΩ, and less HCN current (Beaulieu-Laroche et al. 2018).",
-  "O potencial de ação nasce no segmento inicial do axônio, onde os canais de Na⁺ são densos (Kole et al. 2008), e também volta pelos dendritos perdendo amplitude. Nos piramidais humanos das camadas II e III, a membrana tem ~0,5 µF/cm², metade do valor usual, o que acelera a chegada dos PPSEs ao soma (Eyal et al. 2016), e os dendritos geram potenciais de ação de Ca²⁺ de ~44 mV e ~4 ms (Gidon et al. 2020).":
-    "The action potential starts in the axon initial segment, where Na⁺ channels are dense (Kole et al. 2008), and also travels back through the dendrites, losing amplitude. In human layer II and III pyramidal cells the membrane has ~0.5 µF/cm², half the usual value, which speeds the arrival of EPSPs at the soma (Eyal et al. 2016), and the dendrites fire Ca²⁺ action potentials of ~44 mV lasting ~4 ms (Gidon et al. 2020).",
+  'A membrana oscila sozinha em ritmo teta, e muitas destas células são células de grade: disparam em posições do espaço que formam uma malha de triângulos (medido em roedores).':
+    'The membrane oscillates by itself at theta rhythm, and many of these cells are grid cells: they fire at positions in space that form a mesh of triangles (measured in rodents).',
+  'Ele também volta pelo dendrito apical, perdendo amplitude. Quando as entradas de CA3 e do córtex entorrinal chegam juntas, o dendrito gera um potencial longo de Ca²⁺ que pode fixar um novo campo de lugar numa única passagem (medido em roedores).':
+    'It also travels back through the apical dendrite, losing amplitude. When the inputs from CA3 and from the entorhinal cortex arrive together, the dendrite produces a long Ca²⁺ potential that can set a new place field in a single pass (measured in rodents).',
+  'A célula dispara sozinha, dezenas de vezes por segundo (espículas simples), e o potencial de ação quase não volta pelos dendritos. A fibra trepadeira provoca a espícula complexa, com um potencial de Ca²⁺ na árvore dendrítica inteira.':
+    'The cell fires by itself, tens of times per second (simple spikes), and the action potential hardly travels back into the dendrites. The climbing fibre triggers the complex spike, with a Ca²⁺ potential in the whole dendritic tree.',
+  'Em repouso, a membrana fica muito negativa (perto de −80 mV), presa por canais de K⁺. Ele só dispara quando muitas entradas do córtex e do tálamo chegam ao mesmo tempo.':
+    'At rest, the membrane is very negative (close to −80 mV), held there by K⁺ channels. The neuron only fires when many inputs from the cortex and thalamus arrive at the same time.',
+  'Tem dois modos: despolarizado, dispara um potencial por vez e transmite o sinal; hiperpolarizado, canais de Ca²⁺ do tipo T o fazem disparar em salvas, como no sono.':
+    'It has two modes: depolarised, it fires one potential at a time and relays the signal; hyperpolarised, T-type Ca²⁺ channels make it fire in bursts, as in sleep.',
+  'Dispara pouco em repouso, contido por interneurônios. As sinapses com espinhos deste neurônio se reforçam no aprendizado do medo.':
+    'It fires little at rest, held back by interneurons. The synapses on the spines of this neuron strengthen as fear is learned.',
+  'Dispara sem parar, em alta frequência, mesmo sem entradas. As entradas GABAérgicas do estriado o silenciam por instantes, e é essa pausa que libera o alvo dele.':
+    'It fires non-stop, at a high rate, even without inputs. The GABAergic inputs from the striatum silence it for moments, and it is this pause that releases its target.',
   "Circuito da coluna":
     "Column circuit",
   "Fisiologia do neurônio":
     "Neuron physiology",
-  "Entre dois piramidais humanos das camadas II e III, uma conexão tem ~4 contatos, quase nunca falha (0% das vezes, contra 25% no camundongo) e gera no soma um PPSE de ~1 mV, três vezes maior que no camundongo; os receptores NMDA aumentam e prolongam esse PPSE (Hunt et al. 2023).":
-    "Between two human layer II and III pyramidal cells, a connection has ~4 contacts, almost never fails (0% of the time, against 25% in the mouse) and produces an EPSP of ~1 mV at the soma, three times that of the mouse; NMDA receptors enlarge and prolong this EPSP (Hunt et al. 2023).",
+  'Soma: ~{0} µm de largura e ~{1} µm de altura':
+    'Soma: ~{0} µm wide and ~{1} µm high',
   "Tempo real":
     "Real time",
   "Linha do tempo real da transmissão sináptica":
     "Real-time course of synaptic transmission",
-  "Escala logarítmica, de 10 µs a 10 s. O ciclo animado dura 9 s, mas a transmissão leva ~0,15 ms; o PPSE no soma sobe em ~3 ms e decai em dezenas de ms; recuperar a vesícula leva segundos. Curva: PPSE unitário mediano entre piramidais humanos (1,1 mV, subida ~2,6 ms, decaimento ~31 ms; Hunt et al. 2023). A linha clara marca o momento da animação.":
-    "Logarithmic scale, from 10 µs to 10 s. The animated cycle lasts 9 s, but transmission takes ~0.15 ms; the EPSP at the soma rises in ~3 ms and decays over tens of ms; recovering the vesicle takes seconds. Curve: median unitary EPSP between human pyramidal cells (1.1 mV, rise ~2.6 ms, decay ~31 ms; Hunt et al. 2023). The light line marks the moment of the animation.",
+  'Escala logarítmica, de 10 µs a 10 s. O ciclo animado dura 9 s, mas a transmissão leva ~0,15 ms; o PPSE no soma chega ao pico em ~5 ms e decai em dezenas de ms; recuperar a vesícula pela via da clatrina leva segundos. Curva: PPSE unitário entre piramidais humanos do córtex (1,1 mV, subida de 10 a 90% em ~2,6 ms, decaimento ~31 ms; Hunt et al. 2023). A linha clara marca o momento da animação.':
+    'Logarithmic scale, from 10 µs to 10 s. The animated cycle lasts 9 s, but transmission takes ~0.15 ms; the EPSP at the soma peaks at ~5 ms and decays over tens of ms; recovering the vesicle through the clathrin route takes seconds. Curve: unitary EPSP between human pyramidal cells of the cortex (1.1 mV, 10 to 90% rise in ~2.6 ms, decay ~31 ms; Hunt et al. 2023). The light line marks the moment of the animation.',
   "fusão":
     "fusion",
   "pico do PPSE":
@@ -824,4 +1006,6 @@ export const EN = {
     "Axon initial segment: the action potential starts here",
   "Bainha de mielina e nós de Ranvier":
     "Myelin sheath and nodes of Ranvier",
+  'Pia-máter (superfície)':
+    'Pia mater (surface)',
 };

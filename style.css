@@ -71,6 +71,9 @@ a { color: var(--accent2); }
 #panel .legend li { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 12.5px; }
 .sw { width: 12px; height: 12px; border-radius: 3px; flex: none; box-shadow: 0 0 6px currentColor; }
 #panel .card { background: rgba(111, 182, 255, 0.08); border: 1px solid rgba(111, 182, 255, 0.3); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+#panel .also .btn { padding: 3px 9px; margin: 2px 0; font-size: 12px; white-space: normal; text-align: left; }
+#panel #synN { min-height: 1.5em; margin: 0; }
+#panel #thickHere { font-weight: 600; }
 #panel .card h3 { margin-top: 0; color: var(--accent2); text-transform: none; letter-spacing: 0; font-size: 14px; }
 #panel .steps { padding-left: 0; list-style: none; }
 #panel .steps li { margin: 6px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; color: var(--muted); transition: all .3s; }
@@ -123,6 +126,11 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 /* over the light, stained section */
 body.light .lbl.layer { background: rgba(20, 10, 40, 0.62); color: #e4d8ff; padding: 1px 7px; border-radius: 5px; text-shadow: none; }
 body.light .lbl.layer.right { color: #cfc6e6; }
+body.light #top .btn { background: rgba(14, 18, 30, 0.72); }
+body.light #top .btn:hover { background: rgba(40, 48, 72, 0.85); }
+body.light #top .btn.accent { background: linear-gradient(135deg, #ffcf7a33, #6fb6ff33), rgba(14, 18, 30, 0.72); }
+body.light .brand { background: rgba(14, 18, 30, 0.72); padding: 5px 12px; border-radius: 10px; margin: -5px 8px -5px -6px; }
+body.light #credits { background: rgba(14, 18, 30, 0.72); padding: 6px 10px; border-radius: 10px; right: 8px; bottom: 8px; color: #b6bfd2; }
 body.light #hud { background: rgba(8, 12, 22, 0.55); padding: 6px 12px; border-radius: 10px; }
 
 #loading { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: grid; place-items: center; transition: opacity .6s; }

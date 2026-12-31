@@ -1,4 +1,4 @@
-{"file":"brain.mesh.gz","format":"delta-zigzag-u16-planes","bytes":3396010,"rawBytes":8379450,"scale":0.01,"units":"mm","source":"Brain for Blender - A. M. Winkler (brainder.org), CC BY-SA 3.0","meshes":[
+{"white":{"file":"white.mesh.gz","bytes":1207365,"rawBytes":2165826},"file":"brain.mesh.gz","format":"delta-zigzag-u16-planes","bytes":3396010,"rawBytes":8379450,"scale":0.01,"units":"mm","source":"Brain for Blender - A. M. Winkler (brainder.org), CC BY-SA 3.0","meshes":[
 {"name":"ctx.lh.bankssts","vcount":3020,"icount":13884,"wide":false,"min":[-68.42,-57.41,-16.08],"max":[-40.84,-29.63,9.07]},
 {"name":"ctx.lh.caudalanteriorcingulate","vcount":1446,"icount":5904,"wide":false,"min":[-10.77,4.43,-12.89],"max":[-0.02,34.01,16.32]},
 {"name":"ctx.lh.caudalmiddlefrontal","vcount":5308,"icount":26628,"wide":false,"min":[-51.96,-3.03,4.87],"max":[-17.79,36.21,46.81]},

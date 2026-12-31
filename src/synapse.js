@@ -18,11 +18,14 @@ export const STEPS = [
   { t: 0.8, title: '2. Entrada de Ca²⁺', text: 'Na zona ativa, canais de Ca²⁺ dependentes de voltagem (Cav2) se abrem. O Ca²⁺ entra e forma nanodomínios de alta concentração a poucos nanômetros das vesículas ancoradas.' },
   { t: 1.3, title: '3. Fusão das vesículas', text: 'O Ca²⁺ se liga à sinaptotagmina, e os complexos SNARE (sintaxina, SNAP-25 e sinaptobrevina) terminam de se fechar como um zíper, puxando a vesícula contra a membrana. Abre-se um poro de fusão em forma de Ω, e cada vesícula libera ~2.000 moléculas de glutamato. À temperatura do corpo, a fusão vem ~60 µs depois da entrada de Ca²⁺.' },
   { t: 1.9, title: '4. Difusão na fenda', text: 'O glutamato atravessa a fenda de ~20 nm em menos de 1 µs (aqui em câmera muito lenta). Moléculas de adesão (neurexina–neuroligina) mantêm as duas membranas alinhadas.' },
-  { t: 2.3, title: '5. Receptores AMPA e NMDA', text: 'O glutamato se liga aos receptores, que começam a responder ~150 µs depois do início do potencial de ação. Os AMPA abrem e deixam entrar Na⁺, gerando o potencial pós-sináptico excitatório (PPSE), que desce pelo pescoço do espinho. A despolarização expulsa o Mg²⁺ que bloqueia os NMDA, e o Ca²⁺ que entra ativa a CaMKII na densidade pós-sináptica: é o início da potenciação de longo prazo (LTP).' },
+  { t: 2.3, title: '5. Receptores AMPA e NMDA', text: 'O glutamato se liga aos receptores, que começam a responder ~150 µs depois do início do potencial de ação. Os AMPA abrem e deixam entrar Na⁺, gerando o potencial pós-sináptico excitatório (PPSE), que desce pelo pescoço do espinho. O NMDA só abre com duas moléculas de glutamato, com um coagonista (glicina ou D-serina, em geral já ligado) e com a membrana despolarizada, que expulsa de volta para a fenda o Mg²⁺ que o bloqueia. O Ca²⁺ que entra por ele ativa a CaMKII na densidade pós-sináptica; com atividade repetida, é o início da potenciação de longo prazo (LTP).' },
   { t: 4.2, title: '6. Recaptação', text: 'O glutamato sai da fenda e é recaptado pelos transportadores EAAT do astrócito que envolve a sinapse (sinapse tripartite): no córtex humano, ~80% das sinapses excitatórias estão envolvidas assim. Receptores metabotrópicos (mGluR) na periferia respondem ao glutamato que escapa.' },
-  { t: 5.2, title: '7. Reciclagem das vesículas', text: 'A membrana das vesículas é recuperada por endocitose: forma-se um broto revestido de clatrina, a dinamina o estrangula, ele perde o revestimento, é recarregado com glutamato e volta a se ancorar na zona ativa.' },
+  { t: 5.2, title: '7. Reciclagem das vesículas', text: 'A membrana das vesículas é recuperada por endocitose: forma-se um broto revestido de clatrina, a dinamina o estrangula, ele perde o revestimento, é recarregado com glutamato e volta a se ancorar na zona ativa. Além dessa via, que leva segundos, há uma ultrarrápida, sem clatrina, que recolhe a membrana em 50 a 100 ms (medida em camundongos por Watanabe et al. 2013).' },
 ];
-for (const s of STEPS) { s.title = tr(s.title); s.text = tr(s.text); }
+// The synapse of a parallel fibre on a Purkinje cell: no functional NMDA receptors, AMPA and mGluR1
+export const STEPS_CEREBELLUM = STEPS.map((s) => ({ 2.3: { t: 2.3, title: '5. Receptores AMPA e mGluR1', text: 'O glutamato se liga aos receptores AMPA, que abrem e deixam entrar Na⁺, gerando o potencial pós-sináptico excitatório (PPSE). No adulto, esta sinapse não tem receptores NMDA funcionais. Quando a fibra paralela dispara várias vezes seguidas, o glutamato chega aos mGluR1, em volta da densidade pós-sináptica, que fazem o retículo do espinho soltar Ca²⁺. Se isso coincide com a fibra trepadeira, a sinapse enfraquece: é a depressão de longo prazo (LTD).' },
+  4.2: { t: 4.2, title: '6. Recaptação', text: 'O glutamato sai da fenda e é recaptado por transportadores EAAT da glia de Bergmann, o astrócito do cerebelo, que envolve de perto estas sinapses.' } }[s.t] ?? { ...s }));
+for (const s of [...STEPS, ...STEPS_CEREBELLUM]) { s.title = tr(s.title); s.text = tr(s.text); }
 const CYCLE = 9.2;
 
 // geometry of the compartments
@@ -192,7 +195,11 @@ function receptorGeo(nmda) {
     P.push({ geo: ell(2.15, 1.9, 2.0, 2.3 * sx, 3.4, 1.75 * sz), color: c2 });
     P.push({ geo: ell(nmda ? 2.4 : 2.0, 2.75, nmda ? 2.3 : 1.95, (nmda ? 4.3 : 3.5) * sx, 8.7, 1.55 * sz), color: c3 });
   }
-  if (nmda) P.push({ geo: ell(2.2, 1.6, 2.2, 0, -7.6, 0), color: 0x4a2890 });   // intracellular C-tail
+  if (nmda) {
+    P.push({ geo: ell(2.2, 1.6, 2.2, 0, -7.6, 0), color: 0x4a2890 });   // intracellular C-tail
+    // glycine (or D-serine), the co-agonist, already bound to the two GluN1 subunits; glutamate binds the two GluN2 (NMDA_GLU)
+    for (const [sx, sz] of [[1, -1], [-1, 1]]) P.push({ geo: ell(0.9, 0.9, 0.9, 2.9 * sx, 3.8, 3.2 * sz, 8), color: 0x7af0c0 });
+  }
   return mergeColored(P);
 }
 // voltage-gated Ca2+ channel (Cav2): four domains around the pore, alpha2-delta outside, beta inside
@@ -257,16 +264,19 @@ function adhesionGeo() {
     { geo: cyl(0.45, 6, 0, 7, 0, 5), color: 0x8a5ac8 },
   ]);
 }
-// metabotropic glutamate receptor: 7 transmembrane helices, "Venus flytrap" domains, G protein below
+// metabotropic glutamate receptor, a dimer: in each half 7 transmembrane helices and a "Venus flytrap"
+// domain (two lobes) on a cysteine-rich stalk, the two flytraps side by side; one G protein below
 function mglurGeo() {
   const P = [];
-  for (let k = 0; k < 7; k++) { const a = k * Math.PI * 2 / 7; P.push({ geo: cyl(0.75, 6.5, Math.cos(a) * 2.2, -3, Math.sin(a) * 2.2, 7), color: 0x2a88c8 }); }
-  P.push({ geo: cyl(0.5, 2.4, 0, 1.2, 0, 6), color: 0x2a88c8 });
-  P.push({ geo: ell(2.6, 2.2, 2.4, -1.3, 4.6, 0), color: 0x46b0e8 });
-  P.push({ geo: ell(2.6, 2.2, 2.4, 1.5, 4.9, 0.3), color: 0x6ac6f0 });
-  P.push({ geo: ell(2.4, 1.8, 2.2, 0, -8.6, 0), color: 0xe8a040 });   // G alpha
-  P.push({ geo: ell(1.9, 1.7, 1.9, 2.6, -9.2, 1.1), color: 0x9098a8 }); // G beta
-  P.push({ geo: ell(0.9, 0.9, 0.9, 3.6, -7.8, 1.6), color: 0xb0b8c8 }); // G gamma
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 7; k++) { const a = k * Math.PI * 2 / 7; P.push({ geo: cyl(0.75, 6.5, s * 2.9 + Math.cos(a) * 2.0, -3, Math.sin(a) * 2.0, 7), color: s < 0 ? 0x2a88c8 : 0x2478b4 }); }
+    P.push({ geo: rodBetween(new V3(s * 2.9, 0.2, 0), new V3(s * 2.3, 5, 0), 0.8, 7), color: 0x2a88c8 });
+    P.push({ geo: ell(2.2, 2.3, 2.4, s * 2.1, 6.6, 0.6 * s), color: s < 0 ? 0x46b0e8 : 0x3aa0d8 });
+    P.push({ geo: ell(2.4, 2.3, 2.5, s * 2.5, 10.2, -0.6 * s), color: s < 0 ? 0x6ac6f0 : 0x5cbae6 });
+  }
+  P.push({ geo: ell(2.4, 1.8, 2.2, -2.4, -8.6, 0), color: 0xe8a040 });   // G alpha
+  P.push({ geo: ell(1.9, 1.7, 1.9, 0.6, -9.2, 1.1), color: 0x9098a8 }); // G beta
+  P.push({ geo: ell(0.9, 0.9, 0.9, 1.8, -7.8, 1.6), color: 0xb0b8c8 }); // G gamma
   return mergeColored(P);
 }
 // excitatory amino acid transporter (EAAT) of the astrocyte: trimer
@@ -290,14 +300,26 @@ function camkiiGeo() {
   }
   return mergeColored(P);
 }
-// clathrin cage (icosahedral lattice of triskelia) around an endocytic bud
+// Clathrin cage around an endocytic bud: 28 triskelia, one at each corner, in 12 pentagons and 4
+// hexagons (the smallest cage that clathrin forms, "mini-coat"), with edges of ~18 nm. It is the dual
+// of a truncated tetrahedron with a point over each of its hexagons.
 function clathrinGeo(r) {
-  const edges = new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(r, 1)), a = edges.attributes.position;
-  const P = [], seen = new Set();
-  for (let i = 0; i < a.count; i += 2) {
-    const p = new V3().fromBufferAttribute(a, i), q = new V3().fromBufferAttribute(a, i + 1);
-    P.push({ geo: rodBetween(p, q, 0.8, 5), color: 0xe6d27a });
-    for (const v of [p, q]) { const k = v.toArray().map(x => x.toFixed(2)).join(); if (!seen.has(k)) { seen.add(k); P.push({ geo: ell(1.7, 1.7, 1.7, v.x, v.y, v.z, 6), color: 0xf2e08e }); } }
+  const v = [], tri = [];
+  for (const [a, b, c] of [[1, 1, 1], [-1, -1, 1], [-1, 1, -1], [1, -1, -1]]) v.push(new V3(3 * a, b, c), new V3(a, 3 * b, c), new V3(a, b, 3 * c));
+  for (let k = 0; k < 4; k++) {
+    tri.push([k * 3, k * 3 + 1, k * 3 + 2]);                       // a cut corner of the tetrahedron
+    const axis = v[k * 3].clone().add(v[k * 3 + 1]).add(v[k * 3 + 2]).normalize().negate();   // the hexagon opposite to it
+    const ring = v.slice(0, 12).map((p, i) => i).filter(i => v[i].dot(axis) > 1), u = v[ring[0]].clone().projectOnPlane(axis).normalize(), w = new V3().crossVectors(axis, u);
+    const ang = (i) => Math.atan2(v[i].dot(w), v[i].dot(u));
+    ring.sort((i, j) => ang(i) - ang(j));
+    const top = v.push(axis.clone()) - 1;
+    ring.forEach((i, n) => tri.push([i, ring[(n + 1) % ring.length], top]));
+  }
+  for (const p of v) p.normalize();
+  const node = tri.map(t => v[t[0]].clone().add(v[t[1]]).add(v[t[2]]).setLength(r)), P = [];
+  for (const p of node) P.push({ geo: ell(1.9, 1.9, 1.9, p.x, p.y, p.z, 6), color: 0xf2e08e });
+  for (let i = 0; i < tri.length; i++) for (let j = i + 1; j < tri.length; j++) {
+    if (tri[i].filter(x => tri[j].includes(x)).length === 2) P.push({ geo: rodBetween(node[i], node[j], 0.9, 5), color: 0xe6d27a });
   }
   return mergeColored(P);
 }
@@ -443,9 +465,10 @@ export class SynapseScene {
       { text: tr('Zona ativa: canais de Ca²⁺, SNAREs'), pos: new V3(120, 70, 0), minL: -7.6, maxL: -6.0 },
       { text: tr('Fenda sináptica (~20 nm)'), pos: new V3(-330, 0, 0), minL: -7.6, maxL: -5.8 },
       { text: tr('Membrana: bicamada de fosfolipídios'), pos: new V3(0, 13, -205), minL: -7.6, maxL: -6.7 },
-      { text: tr('Receptores AMPA (vermelho) e NMDA (roxo)'), pos: new V3(-60, -6, 0), minL: -7.6, maxL: -6.3 },
+      { text: tr('Receptores AMPA (vermelho) e NMDA (roxo)'), pos: new V3(-60, -6, 0), minL: -7.6, maxL: -6.3, only: 'cortex' },
+      { text: tr('Receptores AMPA'), pos: new V3(-60, -6, 0), minL: -7.6, maxL: -6.3, only: 'cerebellum' },
       { text: tr('Densidade pós-sináptica (PSD-95, Homer, Shank)'), pos: new V3(-190, -45, 0), minL: -7.3, maxL: -6.1 },
-      { text: tr('CaMKII'), pos: this.camkiiPos[0].clone().add(new V3(0, -14, 0)), minL: -7.4, maxL: -6.3 },
+      { text: tr('CaMKII'), pos: this.camkiiPos[0].clone().add(new V3(0, -14, 0)), minL: -7.4, maxL: -6.3, only: 'cortex' },
       { text: tr('Neurexina–neuroligina (adesão)'), pos: this.adhesionPos[0].clone(), minL: -7.6, maxL: -6.6 },
       { text: tr('Receptor metabotrópico (mGluR)'), pos: this.mglurPos[0].clone(), minL: -7.6, maxL: -6.5 },
       { text: tr('Endocitose (clatrina)'), pos: this.pits[0].p.clone(), minL: -7.3, maxL: -6.0 },
@@ -458,9 +481,21 @@ export class SynapseScene {
       { text: tr('Axônio amielínico: segue até o próximo botão'), pos: new V3(-3200, AXON_Y + 260, 0), minL: -6.6, maxL: -5.3 },
       { text: tr('Astrócito (sinapse tripartite): transportadores EAAT'), pos: new V3(-650, -40, 400), minL: -7.0, maxL: -5.5 },
     ];
+    this.setTissue('cortex');
     this.update(0, 0, 800);
     this.started = true;
   }
+
+  /** 'cortex': the typical excitatory synapse on a spine; 'cerebellum': parallel fibre on a Purkinje cell, without NMDA receptors (nor their Mg²⁺ and CaMKII). */
+  setTissue(kind) {
+    if (this.tissue === kind) return;
+    this.tissue = kind;
+    const nmda = kind !== 'cerebellum';
+    this.nmdaMesh.visible = this.camkii.visible = this.P.mg.mesh.visible = nmda;
+    for (const s of this.allSites) s.off = s.r.kind === 'NMDA' && !nmda;
+    for (const l of this.labelsSpec) l.off = !!l.only && l.only !== kind;
+  }
+  get steps() { return this.tissue === 'cerebellum' ? STEPS_CEREBELLUM : STEPS; }
 
   // The membranes take ~0.8 s to build (marching over a distance field). The app has them built
   // when the page would otherwise wait (buildSurfacesIdle: during the brain download, or at idle
@@ -704,7 +739,7 @@ export class SynapseScene {
       this.shape.pre.project(p, n);
       return { p, n };
     });
-    const cage = clathrinGeo(27);
+    const cage = clathrinGeo(31);
     this.cageMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, transparent: true, opacity: 1 });
     for (const pit of this.pits) {
       pit.cage = new THREE.Mesh(cage, this.cageMat.clone()); pit.cage.visible = false;
@@ -750,13 +785,14 @@ export class SynapseScene {
       list.forEach((r, i) => {
         q.setFromAxisAngle(UP, r.rot);
         mesh.setMatrixAt(i, m4.compose(r.p, q, s1));
-        // ligand-binding sites (one per subunit), in the cleft
-        for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) r.sites.push({ p: new V3(2.6 * sx, 3.8, 2.0 * sz).applyQuaternion(q).add(r.p), bound: -1, until: 0 });
+        // glutamate-binding sites, in the cleft: one per subunit in the AMPA receptor, only on the two
+        // GluN2 subunits in the NMDA receptor (the GluN1 bind glycine, see receptorGeo)
+        for (const [sx, sz] of kind === 'NMDA' ? [[1, 1], [-1, -1]] : [[1, 1], [1, -1], [-1, 1], [-1, -1]]) r.sites.push({ p: new V3(2.6 * sx, 3.8, 2.0 * sz).applyQuaternion(q).add(r.p), bound: -1, until: 0 });
       });
       g.add(mesh);
-      return list;
+      return mesh;
     };
-    mk('AMPA'); mk('NMDA');
+    mk('AMPA'); this.nmdaMesh = mk('NMDA');
     // open pores (glow) and the Mg2+ ions that block the NMDA receptors
     this.pores = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.85, 0.85, 7.4, 10), glowMaterial(), this.receptors.length + this.caCh.length + this.naCh.length);
     this.receptors.forEach((r, i) => { this.pores.setMatrixAt(i, m4.makeTranslation(r.p.x, r.p.y - 2.9, r.p.z)); this.pores.setColorAt(i, new THREE.Color(0, 0, 0)); });
@@ -911,12 +947,18 @@ export class SynapseScene {
     return -1;
   }
 
-  fire() { this.tau = 0; }
+  // How many of the docked vesicles fuse changes from one action potential to the next, and sometimes
+  // none does (a failure). Shares chosen to show it, not measured; the first time, always two.
+  fire() {
+    const x = this.rng.next();
+    this.nFuse = this.nFuse === undefined ? 2 : x < 0.2 ? 0 : x < 0.6 ? 1 : x < 0.88 ? 2 : 3;
+    this.tau = 0;
+  }
 
   step() {
     if (this.tau < 0) return -1;
     let k = 0; for (let i = 0; i < STEPS.length; i++) if (this.tau >= STEPS[i].t) k = i;
-    return k;
+    return this.nFuse === 0 ? Math.min(k, 1) : k;   // a failure: nothing happens after the entry of Ca²⁺
   }
 
   // ---------------------------------------------------------------- animation
@@ -925,7 +967,7 @@ export class SynapseScene {
     if (this.started) this.buildSurfaces();
     if (this.auto && this.tau < 0 && time - this.lastFire > CYCLE + 1.5) this.fire();
     if (this.tau >= 0) { this.tau += dt; this.lastFire = time; }
-    if (this.tau > CYCLE) { this.tau = -1; this.resetCycle(); }
+    if (this.tau > (this.nFuse === 0 ? 2.6 : CYCLE)) { this.tau = -1; this.resetCycle(); }   // after a failure there is nothing more to see
     const tau = this.tau, rng = this.rng, U = this.U;
     const on = (a, b) => tau >= a && tau < b;
     const ramp = (a, b) => Math.min(1, Math.max(0, (tau - a) / (b - a)));
@@ -956,7 +998,7 @@ export class SynapseScene {
       if (caOpen > 0.3 && rng.next() < dt * 22) this.spawn('ca', tmp.set(p.x, 7, p.z), va.set(rng.range(-6, 6), rng.range(30, 50), rng.range(-6, 6)), rng.range(0.6, 1.1));
     });
 
-    // 3. vesicles: Brownian jitter of the reserve pool; docking, fusion and recycling of three
+    // 3. vesicles: Brownian jitter of the reserve pool; docking, fusion and recycling of up to three
     const syGlow = on(1.0, 1.9) ? Math.sin(Math.PI * ramp(1.0, 1.9)) : 0;
     this.vesicles.forEach((v, vi) => {
       if (!v.fuse) {
@@ -993,7 +1035,7 @@ export class SynapseScene {
     this.pits.forEach((pit, k) => {
       const t0 = 5.2 + k * 0.35;
       const grow = ramp(t0, t0 + 1.0), pinch = ramp(t0 + 1.0, t0 + 1.4), uncoat = ramp(t0 + 1.4, t0 + 1.9);
-      const active = tau >= t0 && tau < t0 + 1.9;
+      const active = k < this.nFuse && tau >= t0 && tau < t0 + 1.9;
       pit.cage.visible = active;
       if (active) {
         const c = (pit.center ??= new V3()).copy(pit.p).addScaledVector(pit.n, -(4 + 30 * grow + 10 * pinch));
@@ -1001,7 +1043,7 @@ export class SynapseScene {
         pit.cage.scale.setScalar(0.35 + 0.65 * grow + 0.25 * uncoat);
         pit.cage.material.opacity = 1 - uncoat;
       }
-      pit.dyn.visible = tau >= t0 + 0.75 && tau < t0 + 1.45;
+      pit.dyn.visible = k < this.nFuse && tau >= t0 + 0.75 && tau < t0 + 1.45;
       if (pit.dyn.visible) {
         pit.dyn.position.copy(pit.p).addScaledVector(pit.n, -6);
         pit.dyn.scale.setScalar(1 - 0.55 * pinch);
@@ -1038,17 +1080,18 @@ export class SynapseScene {
         if (p.y > 0 || Math.hypot(p.x, p.z) > AZ_R + 5) continue;
         for (let k = 0; k < this.allSites.length; k++) {
           const st = this.allSites[k];
-          if (st.s.bound >= 0 || st.s.p.distanceToSquared(p) > 9) continue;
+          if (st.off || st.s.bound >= 0 || st.s.p.distanceToSquared(p) > 9) continue;
           st.s.bound = i; st.s.until = time + rng.range(0.25, 0.9); glu.site[i] = k; p.copy(st.s.p); break;
         }
       }
     }
 
-    // 5. receptors open; Na+ in through AMPA, Mg2+ out and Ca2+ in through NMDA
+    // 5. receptors open; Na+ in through AMPA, Mg2+ out to the cleft and Ca2+ in through NMDA (which
+    // needs glutamate on both of its sites)
     let ampaOpen = 0;
     for (const r of this.receptors) {
       const nb = r.sites.reduce((s, x) => s + (x.bound >= 0 ? 1 : 0), 0);
-      const want = r.kind === 'AMPA' ? (nb >= 2 ? 1 : 0) : (nb >= 1 && r.mg === 0 ? 1 : 0);
+      const want = r.kind === 'AMPA' ? (nb >= 2 ? 1 : 0) : (nb >= 2 && r.mg === 0 ? 1 : 0);
       r.open += (want - r.open) * Math.min(1, dt * 12);
       if (r.kind === 'AMPA') ampaOpen += r.open;
     }
@@ -1064,10 +1107,10 @@ export class SynapseScene {
         if (r.kind === 'AMPA') this.spawn('na', p, vb.set(rng.range(-5, 5), -70, rng.range(-5, 5)), rng.range(1.0, 1.6));
         else this.spawn('caPost', p, vb.set(rng.range(-5, 5), -60, rng.range(-5, 5)), rng.range(1.0, 1.6));
       }
-      // Mg2+ is expelled once the spine is depolarised
-      if (r.kind === 'NMDA' && r.mg === 1 && this.epsp > 0.35 && rng.next() < dt * 6) {
+      // Mg2+ is expelled, back to the cleft, once the spine is depolarised
+      if (r.kind === 'NMDA' && this.nmdaMesh.visible && r.mg === 1 && this.epsp > 0.35 && rng.next() < dt * 6) {
         r.mg = 0;
-        const mg = this.P.mg; mg.v[r.mgIdx].set(rng.range(-8, 8), -40, rng.range(-8, 8)); mg.age[r.mgIdx] = 0; mg.life[r.mgIdx] = 1.4;
+        const mg = this.P.mg; mg.v[r.mgIdx].set(rng.range(-8, 8), 34, rng.range(-8, 8)); mg.age[r.mgIdx] = 0; mg.life[r.mgIdx] = 1.4;
       }
     });
     this.pores.instanceColor.needsUpdate = true;
@@ -1101,6 +1144,7 @@ export class SynapseScene {
       const r = this.nmdaList[i];
       if (r.mg === 1) { p.set(r.p.x, r.p.y - 3.2, r.p.z); return true; }
       p.addScaledVector(v, dt); v.multiplyScalar(Math.pow(0.3, dt));
+      if (p.y > 8) { p.y = 8; v.y = 0; rng.unit(tmp); v.x += tmp.x * 12; v.z += tmp.z * 12; }   // out of the pore: along the cleft
       return this.P.mg.age[i] < this.P.mg.life[i];
     }, true);
 
@@ -1127,6 +1171,9 @@ export class SynapseScene {
   updateFusing(v, vi, tau, ramp, rng) {
     const H = v.home, mo = v.meshO.material.uniforms, mi = v.meshI.material.uniforms;
     v.coat = false;
+    // recycling: the vesicle comes back from its endocytic pit and re-docks
+    const k = (v.fuseIdx ??= this.vesicles.filter(x => x.fuse).indexOf(v)), pit = this.pits[k];
+    if (k >= this.nFuse) tau = -1;            // this one stays docked this time
     if (tau < 0 || tau < 1.3) {               // docked, ready
       v.state = 'docked'; v.pos.copy(H); v.scale = 1; v.fill = 1; mo.uCut.value = mi.uCut.value = -1e9; v.pore.visible = false;
     } else if (tau < 1.95) {                  // zipping, fusion pore, collapse
@@ -1153,8 +1200,6 @@ export class SynapseScene {
     } else {                                  // merged into the plasma membrane
       v.state = 'gone'; v.scale = 0; v.pore.visible = false; v.fill = 0;
     }
-    // recycling: the vesicle comes back from its endocytic pit and re-docks
-    const k = this.vesicles.filter(x => x.fuse).indexOf(v), pit = this.pits[k];
     const t0 = 5.2 + k * 0.35;
     if (tau >= t0 && tau < t0 + 1.9) {
       v.state = 'coated'; v.coat = true;

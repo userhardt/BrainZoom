@@ -104,6 +104,14 @@ browser; `./iniciar.sh -h` shows the options (in Portuguese).
 Any other static server also works, for example `python3 -m http.server` or `npx serve`, as long as
 it is started in the project folder.
 
+### Visit counter
+
+The last line of `index.html` loads Cloudflare Web Analytics
+(`static.cloudflareinsights.com/beacon.min.js`), which counts the visits to the published page. It is the
+only file that the application fetches from outside its own folder, and everything works the same without
+the internet. Anyone who publishes a copy should delete that line or replace the code (`token`) with their
+own.
+
 ## Scale levels
 
 There is a single, continuous zoom, with no change of scene. It works like a histological atlas (in
@@ -115,7 +123,7 @@ finally the complete neurons in 3D.
 | Level | Scale | Content | Basis |
 |---|---|---|---|
 | Whole brain / regions | 30 cm to 1 cm | Real pial surface, 68 cortical regions (Desikan-Killiany atlas) and 32 meshes of subcortical structures (thalamus, basal ganglia, hippocampus, amygdala, cerebellum, brainstem, ventricles, corpus callosum). On the cerebellum, folia and the main fissures drawn by a shader over the mesh | MRI of a real brain (FreeSurfer); cerebellar folia procedural |
-| Histological section | 2 cm to 1 mm | A cutting plane that follows the real outline of the gyri and sulci. The Nissl stain is computed on the GPU: cortex with the layers of the local tissue type, pale white matter, subcortical nuclei and ventricles | Real meshes + procedural shader |
+| Histological section | 2 cm to 1 mm | A cutting plane that follows the real outline of the gyri and sulci, with the thickness of this brain's cortex at each point. The Nissl stain is computed on the GPU: cortex with the layers of the local tissue type, pale white matter, hippocampus and cerebellum with their layers (in the cerebellum, also the folia), subcortical nuclei and ventricles | Real meshes + procedural shader |
 | Layers and columns | 3 mm to 0.4 mm | Cell bodies in minicolumns (~40 µm), with visible nucleus and nucleolus, glia and vessels. On top, as in a Golgi stain, a sample of complete neurons gradually appears, one cell at a time | Procedural model based on histology |
 | Neuron | 300 µm to 30 µm | Neuron in focus in 3D: soma, tapering dendrites, axon with its initial segment and myelin sheath | Procedural |
 | Dendrite and spines | 30 µm to 2 µm | Dendritic spines (~1/µm) of varied shapes, drawn from a continuum measured in human spines (short and long necks, small and large heads, some stubby, branched and filopodia), each with the *en passant* bouton of a thin axon; uneven dendrite surface near the spine in focus | Procedural |
@@ -123,16 +131,29 @@ finally the complete neurons in 3D.
 
 The tissue shown depends on where you dive:
 
-- **Precentral / paracentral gyrus** → agranular motor cortex with Betz cells
-- **Postcentral, Heschl's** → sensory koniocortex (thick layer IV)
+- **Precentral gyrus** → primary motor cortex (area 4), agranular and with Betz cells, on the wall of the
+  central sulcus and, near the midline, also on part of the crown of the gyrus; the rest of the gyrus is
+  premotor cortex (area 6), without Betz cells
+- **Caudal middle frontal and the back of the superior frontal gyrus** → premotor cortex
+- **Paracentral lobule** → primary motor cortex in front, sensory behind
+- **Postcentral** → sensory koniocortex (area 3b, thick layer IV) on the wall of the central sulcus;
+  six-layered isocortex on the crown and behind it (areas 1 and 2)
+- **Heschl's** → sensory koniocortex
 - **Pericalcarine** → V1 with the stria of Gennari
+- **Anterior and middle cingulate, isthmus of the cingulate, front part of the insula, back part of the
+  orbitofrontal cortex, temporal pole and parahippocampal gyrus** → limbic cortex, with no layer IV or only a
+  hint of it
+- **Entorhinal** → islands of cells in layer II and the lamina dissecans in place of layer IV
 - **Other cortical areas** → six-layered association isocortex
 - **Cerebellum** → a folium (molecular layer, Purkinje layer, granular layer, parallel fibres)
-- **Hippocampus** → CA1
+- **Hippocampus** → human CA1, from the surface of the ventricle inward: alveus, strata oriens, pyramidale, radiatum and lacunosum-moleculare. In the section, also the subiculum, CA2, CA3 and the dentate gyrus, at schematic positions
 - **Caudate, putamen, accumbens** → striatum with medium spiny neurons
 - **Thalamus** → relay neurons
-- **Other nuclei** → multipolar neurons
-- **Corpus callosum, cerebellar white matter, ventricles** → only myelinated axons and glia. There are no synapses there, so the zoom stops at that level.
+- **Amygdala** → basolateral complex, with spiny neurons similar to pyramidal cells
+- **Globus pallidus** → large neurons, almost without spines, between bundles of myelin
+- **Brainstem and ventral diencephalon** → multipolar neurons, an average tissue that stands for no particular nucleus
+- **Corpus callosum, cerebellar white matter** → only myelinated axons and glia. There are no synapses there, so the zoom stops at that level.
+- **Ventricles** → cerebrospinal fluid, no nervous tissue: there is no dive down to the cells.
 
 ## Controls
 
@@ -149,6 +170,11 @@ The tissue shown depends on where you dive:
 - **Copy link** (top bar): copies a link that reopens the current view at any level, from the whole brain to the synapse, with the selected structure, the colours, the visible hemispheres, the transparency and the cut. Below the surface, the link goes down to the cut and builds the same tissue block; since the procedural models use fixed seeds, the same neurons come back.
 - **Screen readers**: a discreet announcement reads, once the view settles, the zoom level and a summary of the panel (structure, tissue or selected cell), without reading the whole panel at each change. The current level is marked in the level bar.
 - **Phones and small screens** (up to 900 px wide or 560 px high): the level bar shows only the current level and opens the list on a tap; the brain controls are behind **⚙ Controls**; **Data and sources**, **Copy link** and **Português** are in the **⋯** menu; the information panel sits at the bottom and can be collapsed to its title (**▾**/**▴**; on phones it starts collapsed). Tapping outside a menu or **Esc** closes it. If the device cannot keep up with the animation, the application draws with fewer pixels: it times the frames and, below ~38 frames per second, lowers the resolution in steps (from 2 down to 1 pixel per screen pixel).
+- **Dive into every structure:** "Dive into this region" reaches the tissue of the structure itself in
+  the 94 that have tissue; the ventricles do not have the button.
+- **Tissue blocks:** the spine of the dive sits on a dendrite as thick as the one in the synapse scene, in
+  every tissue, the molecules keep their real size (scale 1), the synapse of the cerebellum has no NMDA, the
+  Betz cells are only in layer Vb, and the layers of the hippocampus have the order and the thicknesses of human CA1.
 - **Reduce motion** (system setting): the synapse fires only when asked, the neuron impulses stay still, the flights are shorter and the loading logo does not pulse.
 
 ## Tests
@@ -161,9 +187,16 @@ software WebGL. They check:
   cortex, dives into a dendritic spine and, at the end, the button goes back to "▶ Guided tour".
 - **"Synapse" level button:** reaches the synapse along the same route.
 - **Search:** the Portuguese name "pos central" (for "pós-central"), typed without accent or hyphen,
-  finds and selects the postcentral gyrus.
+  finds and selects the postcentral gyrus. The name that begins with the text typed comes first
+  ("ventrículo lateral" does not open the inferior horn), and the other matches appear in the panel.
+- **Section:** in seven cuts along the three axes, no cell of the grid is painted as belonging to a structure
+  that it is not in, the outlines of the cortex only have loose ends at the medial wall, and the white matter
+  surface is there.
+- **Type of cortex:** area 4 only in the precentral gyrus and the paracentral lobule, always with premotor
+  cortex in the rest of the precentral gyrus; postcentral with 3b and isocortex; entorhinal and V1 whole.
 - **View link:** a link copied at the synapse, opened in a new page, returns to the same tissue
-  block and the same dendritic spine, with the same zoom and point in focus.
+  block and the same dendritic spine, with the same zoom and point in focus. An old link, without version or
+  thickness, reaches the tissue of the same place.
 - **Phone (390 × 760):** no panel covers another or leaves the screen, with the panel collapsed or
   open, and the level list and the **⋯** menu open and close.
 - **Two fingers:** spreading the fingers zooms in, and moving them together drags the view by the
@@ -208,6 +241,12 @@ npx playwright test
 
 The whole brain measures about 139 × 170 × 124 mm.
 
+`data/white.mesh.gz` (1.2 MB) holds the white matter surface of the same brain, which is the inner limit of
+the cortex. FreeSurfer makes the pial surface by pushing the vertices of the white one outward, so both have
+the same vertices and triangles, in the same order: the file only stores the positions. The distance
+between the two is the thickness of the cortex, which the histological section uses point by point. If this
+file is missing, the section uses the mean thickness of each type of cortex.
+
 **Format:** vertex positions are integers in hundredths of a millimetre (0.01 mm precision, far
 finer than the ~1 mm resolution of the MRI). The triangle indices point to those vertices. Inside
 the gzip, for each mesh in turn, come first the positions (all x, then all y, then all z) and then
@@ -237,18 +276,34 @@ To regenerate `data/`, download `pial_DK_obj.tar.bz2` and `subcortical_obj.tar.b
 powershell -File tools\convert-meshes.ps1 -CortexDir <pial_DK_obj folder> -SubDir <subcortical_obj folder>
 ```
 
+Then, with `white_DK_obj.tar.bz2` (from the same address) extracted, run the converter of the white surface,
+which adds its entry to `data/brain.json` and also checks every value before writing:
+
+```powershell
+powershell -File tools\convert-white.ps1 -WhiteDir <white_DK_obj folder>
+```
+
 ## Accuracy
 
 What follows published data, what comes from another species and what is an approximation.
 
 **Real (from the meshes):** the shape and position of the whole cortex and of the subcortical
 structures, the division of the cortex into 68 regions, the gyri and sulci that the histological
-section follows, and the dimensions of the brain.
+section follows, the thickness of the cortex at each point of the section, and the dimensions of the brain.
 
 ### Cortex and cells
 
-- **Cortical thickness.** The profiles add up to 2.5 mm (association), 3.5 mm (motor), 2.0 mm
-  (sensory) and 1.8 mm (V1). In the atlas of von Economo and Koskinas, the precentral gyrus (area
+- **Cortical thickness.** In the section, it is the distance between the pial and white surfaces of this
+  brain, obtained from MRI. At each point it is measured as FreeSurfer does (Fischl and Dale 2000): the mean
+  of the shortest distances from one surface to the other, both ways, up to 5 mm. Means per region (left and
+  right hemisphere): pericalcarine 1.5 and 2.0 mm; postcentral 2.5 and 2.5; precentral 2.9 and 2.9; insula
+  3.5; entorhinal 4.5 and 4.1; almost all the others, 2.5 to 3.3 mm. The section measures only within its own
+  plane: on the crown of a gyrus, the value can be a little above the real one. Where the plane cuts the cortex at a slant, the ribbon looks wider, as on a real slide; the
+  panel gives the corrected thickness. The tissue block takes the thickness at the point of the dive: the
+  layers of the profile are all stretched or shortened in the same proportion.
+- **Mean thickness of each type.** Unstretched, the profiles add up to 2.5 mm (association), 3.5 mm (motor), 2.0 mm
+  (sensory) and 1.8 mm (V1). MRI and histology do not give the same values: the precentral gyrus of this
+  brain is 2.9 mm thick, below the histological range. In the atlas of von Economo and Koskinas, the precentral gyrus (area
   FA) is 3.5 to 4.5 mm thick and the calcarine sulcus 1.8 to 2.3 mm. In BigBrain (the brain of a
   65-year-old man, sectioned and digitised at 20 µm), the precentral gyrus exceeds 4.5 mm and the
   calcarine sulcus lies between 1.67 and 2.86 mm (Wagstyl et al. 2020). The model's motor cortex is
@@ -256,7 +311,8 @@ section follows, and the dimensions of the brain.
 - **Layer thickness.** In the association profile, layers I to VI take up 9, 7, 30, 9, 18 and 27%
   of the thickness. In the layers drawn by hand to train the BigBrain segmentation, the averages,
   converted to the sum of the six layers, are 10, 8, 29, 8, 21 and 25%. That is an average of
-  training examples, not of the whole atlas. The same work describes layer III as thick in the
+  training examples, not of the whole atlas. In the motor cortex, the model's layer IV is only a vestige;
+  García-Cabezas and Barbas (2014) argue that area 4 of adult primates has a layer IV. The same BigBrain work describes layer III as thick in the
   motor cortex and thin in V1, and layer IV as broad and subdivided in V1, as in the profiles. The
   layer thicknesses of the other profiles were not checked layer by layer.
 - **Minicolumns.** The cells of the section line up in columns every 40 µm. In humans, minicolumns
@@ -266,7 +322,7 @@ section follows, and the dimensions of the brain.
   cells (20,139 oligodendrocytes and 5,474 astrocytes), plus the cells of the vessels. Of the
   neurons, 65.5% have spines (nearly all pyramidal) and 29.1% are non-spiny interneurons. The
   association cortex panel uses these numbers. The model does not draw all those cells: the Nissl
-  section has an occupancy per layer chosen by eye, and the Golgi sample has a few dozen neurons per
+  section has an occupancy per layer chosen by eye, with ~1.7 glial cells per neuron, and the Golgi sample has a few dozen neurons per
   layer.
 - **How many synapses.** In layer III of the middle temporal gyrus, counted in 3D by FIB-SEM, there
   are 0.60 ± 0.11 synapses per µm³ (0.49 in autopsies and 0.66 in biopsies); 93% are asymmetric
@@ -299,15 +355,26 @@ section follows, and the dimensions of the brain.
   the human medians.
 - **Purkinje cells.** In humans, the tree usually starts from 2 or 3 trunks (Masoli et al. 2024),
   has 6 to 7 cm of dendrites and ~6.9 spines per µm, against 4.9 in the mouse; an estimated 500,000
-  to 1 million inputs per cell (Busch and Hansel 2025, seen in summaries). The model uses 2 or 3
+  to 1 million inputs per cell (Busch and Hansel 2025, seen in summaries). The two sources disagree: Masoli et
+  al. measured ~2 cm of dendrites and ~2 spines per µm, about three times less. The application uses the
+  values of Busch and Hansel, who also describe human cells with more than one climbing fibre (the classical
+  rule, from rodents, is a single one). The model uses 2 or 3
   trunks and the human density, but the tree drawn is much smaller and the drawing stops at ~12,000
   spines. The ~175,000 parallel fibre synapses in the rat are from Napper and Harvey (1988).
-- **Betz cells.** The cell body is 60 to 110 µm long (Braak and Braak 1976, cited in a 2021 paper),
-  and Betz cells are ~1/10 of the pyramidal cells of layer Vb (Rivara et al. 2003, seen in a
-  summary). The model's pyramidal soma is 64 to 89 µm tall and 50 to 70 µm wide.
+- **Betz cells.** The cell body is 60 to 110 µm long (Braak and Braak 1976, cited by Szocsics et al.
+  2021), and Betz cells are ~1/10 of the pyramidal cells of layer Vb (Rivara et al. 2003, seen in a
+  summary). In the motor block, layer V is divided into Va and Vb, and only Vb has Betz cells, 1 in every 10
+  pyramidal cells. The model's pyramidal soma is 64 to 89 µm tall and 50 to 70 µm wide.
 - **Striatum.** In rodents, ~95% of the neurons are medium spiny neurons. In the human dorsal
   striatum, interneurons were 10.67% of the sequenced neuronal nuclei (Garma et al., 2023 version
   of the work published in 2024; seen in a summary), which gives ~89% medium spiny neurons.
+- **Other cell types.** VIP interneurons, almost a third of the interneurons of the human cortex (Fang et al.
+  2022, seen in a summary), appear in layers II and III. The astrocytes are ~140 µm across, 2.6 times those of
+  the mouse (Oberheim et al. 2009, seen in a summary). The dendrites of the globus pallidus have almost no spines
+  (Sato et al. 2000, seen in a summary), and the principal neurons of the basolateral amygdala resemble
+  pyramidal cells (Rasia-Filho et al. 2021, seen in a summary). The islands of layer II and the lamina
+  dissecans of the entorhinal cortex follow the classical description. The proportions of cells in these
+  blocks are approximate.
 - **Whole-brain numbers.** In four brains of men aged 50 to 71, Azevedo et al. (2009) counted
   86.1 ± 8.1 billion neurons: 69.0 ± 6.7 billion in the cerebellum (80%) and 16.3 ± 2.2 billion in
   the cerebral cortex (19%), which holds 82% of the brain's mass. They also counted 84.6 ± 9.8
@@ -324,14 +391,18 @@ section follows, and the dimensions of the brain.
   layer, with no explicit connections.
 - **Neuron physiology.** In human layer II and III pyramidal cells, the specific membrane
   capacitance is 0.47 ± 0.03 µF/cm² in the models and 0.51 ± 0.11 µF/cm² measured in nucleated
-  patches, against ~1 µF/cm² in rodents (Eyal et al. 2016). The dendrites fire Ca²⁺ action potentials
+  patches, against ~1 µF/cm² in rodents (Eyal et al. 2016). Beaulieu-Laroche et al. (2018) did not find this
+  difference: in layer V, they measured ~0.9 µF/cm² in humans too. The panel cites both results. The dendrites fire Ca²⁺ action potentials
   (dCaAPs) of 43.8 ± 13.8 mV and 4.4 ± 1.4 ms in width, which TTX does not block and Cd²⁺ abolishes;
   the action potential travelling back along the dendrite decays with a length constant of 290 µm
   (Gidon et al. 2020). In human layer V pyramidal cells, the input resistance of the distal dendrites
   is 35.1 MΩ (median), against 15.7 MΩ in the rat, with recordings up to 1,834 µm from the soma
   (Beaulieu-Laroche et al. 2018). The neuron in focus shows the axon initial segment (~40 µm) and, on
   myelinated axons, internodes of 80 µm separated by ~1 µm nodes; these lengths are approximate. The
-  high density of Na⁺ channels in the initial segment is from Kole et al. (2008), seen in a summary.
+  high density of Na⁺ channels in the initial segment is from Kole et al. (2008), seen in a summary. The pulses
+  drawn start there and fade as they travel back through the dendrites, with a length constant chosen per cell
+  type: short in the Purkinje cell, long in layer V pyramidal cells. The texts on the other cell types
+  (Purkinje, CA1, thalamus, striatum, pallidum, amygdala, entorhinal) are general knowledge, mostly from rodents.
 - **Morphologies.** The neurons are generated by rules (branching, tapering, preferred direction),
   with lengths and soma sizes typical of each type. They are not reconstructions of real cells. As
   in a Golgi stain, only a small sample appears complete.
@@ -349,6 +420,7 @@ section follows, and the dimensions of the brain.
 | Bouton volume | ~0.5 µm³ | 0.086 µm³ (mouse CA1); 0.16 µm³ (human layer 4); 0.63 µm³ (human layer 5) | Schikorski and Stevens 1997; Yakoubi et al. 2019 |
 | Synapses wrapped by an astrocyte | yes | ~80% (human layer 4) | Yakoubi et al. 2019 |
 | Spines with a spine apparatus | yes | ~40–50% (human layer 4) | Yakoubi et al. 2019 |
+| Vesicles that fuse per action potential | 0 to 3, at random (none 20% of the time, one 40%, two 28%, three 12%) | not measured in the sources read; the proportions are a choice of the model, to show that release varies and sometimes fails | — |
 | SNARE complex | 10 nm, 3 per docked vesicle | the full complex is 12 nm; the vesicle has ~70 synaptobrevins and ~15 synaptotagmins, of which only some form complexes | Takamori et al. 2006 |
 | Timing of release | steps 2 to 5 | at physiological temperature, fusion follows Ca²⁺ entry by ~60 µs and the response starts ~150 µs after the start of the action potential (rat cerebellum) | Sabatini and Regehr 1996 (summary) |
 | AMPA / NMDA receptors | 34 / 11 | at rat CA1 synapses, 8 to 9 gold particles per synapse for AMPA and 6 to 10 for NMDA; almost all synapses have NMDA receptors, and ~12% have no AMPA receptors | Racca et al. 2000 |
@@ -359,7 +431,20 @@ synapse was not found in the texts read, and the model's dozens are an estimate.
 between the rodent and the human synapse: the active zone and the bouton are larger than in the
 mouse and close to those of human layer 5, the docked vesicles are those of the mouse, and the
 number of vesicles in the bouton is far below the human one, to keep the scene light. The spine and
-bouton in focus are those of a typical excitatory synapse, not of a particular layer.
+bouton in focus are those of a typical excitatory synapse of the cortex, not of a particular layer. The
+molecules always have the same size: the zoom only dives into spines with the measures of the scene.
+
+**Other tissues.** In the cerebellum, the scene changes to the synapse between a parallel fibre and the Purkinje
+cell: no functional NMDA receptors in adults, with AMPA and mGluR1 (Hoxha et al. 2016, seen in a summary),
+Bergmann glia and long-term depression. In the thalamus, the globus pallidus and the other nuclei, the scene
+is still that of the cortex, and the panel tells how the synapse there differs (glomeruli, synapses directly on
+the dendrite, GABAergic inputs).
+
+**Receptors and recycling.** The NMDA receptor has two glutamate sites and two co-agonist sites (glycine or
+D-serine), the latter already occupied, and only opens with both glutamate sites occupied and the membrane
+depolarised, which expels the Mg²⁺ back into the cleft. The animation shows clathrin endocytosis; the ultrafast
+one, without clathrin, in 50 to 100 ms (Watanabe et al. 2013, in mice, seen in a summary), is only mentioned in
+the text.
 
 The ~20 nm cleft crossed "in less than 1 µs" is a calculation, not a measurement: with the diffusion coefficient of
 glutamate estimated in the cleft, ~0.33 µm²/ms (Nielsen et al. 2004, cited by Zheng et al. 2008; ~0.76 µm²/ms
@@ -370,19 +455,23 @@ simplified (groups of spheres and cylinders), not atomic structures.
 
 **Physiology of the connection.** Between layer II and III pyramidal cells of the human middle temporal
 gyrus, at 34 °C, 14% of the tested pairs were connected (25 of 185), and the human connections did not
-fail (0%, against 25% in the mouse) and were ~3 times stronger (Hunt et al. 2023). The median values
-used in the panel and in the real-time chart (an EPSP of 1.12 mV, a rise of 2.6 ms, a decay of 31.3 ms,
-~4 contacts per connection, a release probability of 0.55) come from the results section seen only in
-a summary. The chart links each step of the animation to an approximate real time, with the 60 µs and
-150 µs of Sabatini and Regehr (1996) and the EPSP of Hunt et al. (2023); the duration of recycling
+fail (0%, against 25% in the mouse) and were ~3 times stronger (Hunt et al. 2023). The panel and the
+real-time chart use the values of the paper: an EPSP of 1.12 mV and a rise of 2.6 ms (10 to 90%), which are
+medians; a decay of 31.3 ms and ~4 contacts per connection, which are means (the contacts, of only 5
+connections). The paper also gives 0.55, but that is the utilisation parameter (U) of a model of plasticity,
+not a measured release probability. The curve of the chart has that same rise and peaks ~5 ms after the start
+of the EPSP. The chart links each step of the animation to an approximate real time, with the 60 µs and
+150 µs of Sabatini and Regehr (1996) and the EPSP of Hunt et al. (2023); the duration of clathrin recycling
 ("seconds") was not checked.
 
 ### Other approximations
 
 - *Histological section.* The Nissl stain is computed by a shader from the meshes; these are not
-  images of real slides. The cortical surface has no medial wall (the region without an atlas area
-  is discarded by FreeSurfer), so the inside of the brain is decided by the winding number of the
-  surface, which stays correct even with that hole. The cell columns follow the distance along the
+  images of real slides. The inside of the cortex and of the white matter is decided by the winding number of
+  the two surfaces. They have no medial wall (the region without an atlas area was discarded in the
+  conversion): there, the section joins the loose ends of the outlines with straight lines. Where the plane
+  runs along the cortex, far from both surfaces, the depth of the layers is estimated from the angle between
+  the surface and the cut. The cell columns follow the distance along the
   pia, so they stay perpendicular to the surface all around the gyrus.
 - *Surface up close.* The meshes have a resolution of ~1 mm. Below a few hundredths of a millimetre
   per pixel, a shader adds to the cortical surface a fine relief and a network of small vessels of
@@ -402,14 +491,38 @@ a summary. The chart links each step of the animation to an approximate real tim
     posterolateral fissures, at approximate angles, not measured on this brain;
   - no folia where the cerebellum meets the brainstem (peduncles).
 
-  The folia change only the light and the colour; the outline, the selection and the section are
-  still those of the mesh.
-- *Tissue type of each region* (list in "Scale levels"): chosen by the atlas region, without
-  measuring the cytoarchitecture of this brain. Some regions get a simplified profile: the
-  entorhinal and parahippocampal cortices, which are not typical isocortex, use the six-layered
-  association profile; so do the lingual gyrus and the cuneus, which contain part of V1.
+  On the surface, the folia change only the light and the colour; the outline and the selection are
+  still those of the mesh. In the histological section, the same fissures enter the tissue as thin
+  clefts, and the molecular, Purkinje and granular layers follow each folium down to the white matter.
+  The depth of the sulci is illustrative, and the white matter in the core of the folia is drawn too,
+  since the mesh does not have it.
+- *Hippocampus.* The layer thicknesses are the means measured in CA1 of human brains: alveus 340 µm,
+  oriens 60, pyramidale 1,130, radiatum 550 and lacunosum-moleculare 620 (Montero-Crespo et al. 2020).
+  The mesh is a smooth outline without the subfields, which MRI at 1 mm does not separate. The section
+  places the subfields by their position around the long axis of the hippocampus, in a coronal plane: CA1 on
+  the side of the ventricle and below, CA2 and CA3 above, the subiculum below and inward, the dentate gyrus and
+  the fimbria on the medial side. Each has layers thinner and more or less dense than those of CA1, in
+  proportions chosen by eye. It is a scheme of the body of the hippocampus: the head, the tail and the real
+  folding of the layers are not shown. The tissue block is always CA1.
+- *Spine of the dive.* The synapse is a single scene, with a dendrite ~1 µm in diameter. The zoom picks, on
+  the neuron in focus, a spine on a dendrite of that thickness, so that nothing changes size from one
+  level to the next; it may therefore not be the one nearest to the centre of the screen.
+- *Tissue type of each region* (list in "Scale levels"): MRI does not show the cytoarchitecture, and the atlas
+  regions follow the gyri, not the areas. Within some regions, the type changes by rules of position, in
+  `src/tissue.js`: area 4 reaches 4 mm from the postcentral gyrus in the lateral part of the precentral gyrus and
+  12 mm near the midline; area 3b, 6 mm from the precentral gyrus; area 6, 26 mm in front of the motor area; the
+  insula, the orbitofrontal cortex and the posterior cingulate are divided by planes. The real borders vary by many
+  millimetres from one person to another. The distances were chosen for this project. The "limbic" profile
+  is a single one for agranular and dysgranular areas that differ a lot from each other. The lingual gyrus and
+  the cuneus, which contain part of V1, use the association profile, and in Heschl's gyrus everything is
+  koniocortex. For a classification made on histology, see García-Cabezas et al. (2020) and Scholtens et al.
+  (2015).
+- *Nuclei.* The thalamus lacks the reticular nucleus, the amygdala shows only the basolateral complex, the two
+  segments of the globus pallidus are a single mesh, and the brainstem is an average tissue, without its nuclei
+  and tracts.
 - *Region metadata.* Names, functions and Brodmann areas were written from general knowledge of
-  neuroanatomy; the correspondence with Brodmann areas is approximate.
+  neuroanatomy; the correspondence with Brodmann areas is approximate. Areas 13 to 16, which some atlases put
+  in the insula, come from the numbering of the monkey, not from Brodmann's human map.
 - *Organisation of the circuits.* Parallel fibres perpendicular to the Purkinje trees, chandelier
   cells on the axon initial segment, Martinotti cells projecting to layer I and so on follow the
   classical description, without measurements.
@@ -422,6 +535,8 @@ favicon.svg               browser tab icon
 og-image.png              link preview image (1200 × 630), made by tools/og-card.html
 src/main.js               single view in mm (float64), frames of each scale, automatic tilt and cut, flights, UI; redraws only when something changes
 src/brain.js              macro scene (mm): real meshes, sulcal shading, picking, cuts
+src/folia.js              folia and fissures of the cerebellum: the same on the surface, in the section and in the tissue block
+src/tissue.js             type of cortex at each point of the surface (rules of position within the regions)
 src/section.js            histological section: Nissl stain shader and lookup of the tissue under a point
 src/section-worker.js     slicing of the real meshes and acceleration grid, in a Web Worker (the zoom does not stall)
 src/micro.js              micro scene (µm): tissue profiles, cell types, neuron in focus
@@ -434,8 +549,10 @@ src/i18n.js               language of the page; swaps each text for its translat
 src/en.js                 the texts in English, keyed by the Portuguese sentence
 sources.en.html           "Data and sources" window in English, generated from README.en.md
 data/brain.mesh.gz|json   compressed meshes (3.4 MB) and index
+data/white.mesh.gz        white matter surface (1.2 MB), the inner limit of the cortex
 data/LICENSE-meshes.txt   licence of the meshes (CC BY-SA 3.0)
 tools/convert-meshes.ps1  OBJ → binary → brain.mesh.gz converter
+tools/convert-white.ps1   converter of the white surface → white.mesh.gz, with verification
 tools/compress-brain.ps1  lossless compressor of the binary (differences + gzip), with verification
 tools/build-sources.ps1   copies "Data sources" and "Bibliography" of both READMEs into the "Data and sources" window
 tools/og-card.html        link preview card (photographed in a headless browser)
@@ -449,7 +566,7 @@ LICENSE.txt               MIT licence of the code
 ```
 
 View links ("Copy link" button) go after the `#`: `T` is the point in focus (mm), `L` the zoom, `o`
-the orbit angles, `n` the surface normal, `b`, `k` and `bm` the tissue block, and the rest
+the orbit angles, `n` the surface normal, `b`, `k`, `bm` and `e` the tissue block (`e` is the stretch of its thickness), `v` the version of the link, and the rest
 are the brain controls: `sel` the selected structure, `cor` the colours, `ver` the visible parts, `op`
 the cortex opacity and `corte` the cut. Pasting a link into the same tab also works. The
 language is in the query string (`?lang=en`), not in the link after the `#`.
@@ -469,16 +586,19 @@ changed there.
 
 | Data | Origin | How it entered the project | Where it is used |
 |---|---|---|---|
+| White matter surface (the inner limit of the cortex) | *Brain for Blender*: file `white_DK_obj.tar.bz2`, of the same brain | `tools/convert-white.ps1` stores only the positions of the vertices, losslessly → `data/white.mesh.gz` | Cortical thickness in the section and in the tissue block |
 | 3D meshes: pial surface with 68 cortical regions and 32 subcortical structures (~506 thousand vertices, ~890 thousand triangles) | *Brain for Blender*, Anderson M. Winkler (brainder.org): files `pial_DK_obj.tar.bz2` and `subcortical_obj.tar.bz2`. A single real brain, an average of 12 MRI acquisitions processed in FreeSurfer | `tools/convert-meshes.ps1` and `tools/compress-brain.ps1` convert the OBJ files into a compact binary and compress it losslessly, without editing the geometry → `data/brain.mesh.gz` and `data/brain.json` | Whole brain, regions, cuts, histological section |
 | Division of the cortex into 34 regions per hemisphere | Desikan-Killiany atlas, applied by FreeSurfer (already in the meshes) | Mesh names | Regions, colours, search |
 | Subcortical structures (thalamus, basal ganglia, hippocampus, amygdala, cerebellum, brainstem, ventricles, corpus callosum) | Automatic FreeSurfer segmentation (`aseg`), already in the meshes | Mesh names | Inner structures, search |
 | Names, lobes, Brodmann areas, descriptions and functions | Written for this project from general knowledge of neuroanatomy. The correspondence between the Desikan-Killiany regions and the Brodmann areas is approximate | `src/regions.js` | Information panel, search |
+| Type of cortex within each region (areas 4 and 6, 3b, agranular or granular) | Rules of position written for this project from general knowledge of cytoarchitecture; the borders were not measured on this brain | `src/tissue.js` | Section, tissue block |
 | Histological section with a Nissl stain | Computed on the GPU by a procedural shader from the meshes. Not images of real slides. The visual style is inspired by brainmaps.org, but no data from there was used | `src/section.js`, `src/section-worker.js` | Histological section level |
-| Thickness of the cortex and of the layers | Atlas of von Economo and Koskinas and BigBrain, as reported in Wagstyl et al. 2020; layer proportions checked in the association profile | `src/micro.js` (profiles), `src/section.js` | Section, layers and columns |
+| Mean thickness of each type of cortex and proportion of the layers | Atlas of von Economo and Koskinas and BigBrain, as reported in Wagstyl et al. 2020; layer proportions checked in the association profile | `src/micro.js` (profiles), `src/section.js` | Section, layers and columns |
+| Thickness of the layers of the hippocampus | CA1 of human brains (Montero-Crespo et al. 2020). The position of the other subfields is a scheme of this project | `src/micro.js` (profile), `src/section.js` | Section, layers |
 | Width of the minicolumns | Human range of 35 to 60 µm (Buxhoeveden and Casanova 2002, seen in a summary) | `src/section.js` | Section (cell columns) |
 | Number of neurons, glial cells and synapses in the human brain and cortex | Azevedo et al. 2009, H01 (Shapson-Coe et al. 2024) and FIB-SEM counts (Cano-Astorga et al. 2021) | Texts of `src/micro.js` and `src/main.js` | Brain, cortex and synapse panels |
 | Human spines, Purkinje cells, Betz cells, neurons of the striatum | Ofer et al. 2022 and Eyal et al. 2018 (with the data of Benavides-Piccione et al. 2013); Shepherd and Harris 1998 (boutons, seen in a summary); Busch and Hansel 2025 and Masoli et al. 2024; Rivara et al. 2003; Garma et al. 2024 (the last four seen in summaries) | Parameters and texts of `src/micro.js`; shapes of the spines and boutons in `src/spines.js` | Tissue block, neuron in focus, dendrite and spines |
-| Dimensions and composition of the synapse | Mouse CA1 (Schikorski and Stevens 1997), boutons of layers 4 and 5 of the human cortex (Yakoubi et al. 2019), synaptic vesicles (Takamori et al. 2006), receptors (Racca et al. 2000), timing of release (Sabatini and Regehr 1996), transporters (Lehre and Danbolt 1998); table in "Accuracy" | `src/synapse.js` | Synapse level |
+| Dimensions and composition of the synapse | Mouse CA1 (Schikorski and Stevens 1997), boutons of layers 4 and 5 of the human cortex (Yakoubi et al. 2019), synaptic vesicles (Takamori et al. 2006), receptors (Racca et al. 2000), timing of release (Sabatini and Regehr 1996), transporters (Lehre and Danbolt 1998), synapse of the cerebellum (Hoxha et al. 2016); table in "Accuracy" | `src/synapse.js` | Synapse level |
 | Column circuit, physiology of the neuron and of the synaptic connection | Thomson and Lamy 2007, Eyal et al. 2016, Gidon et al. 2020, Beaulieu-Laroche et al. 2018, Hunt et al. 2023; table and notes in "Accuracy" | Texts of `src/main.js`; initial segment and myelin in `src/micro.js`; real-time chart in `src/main.js` | Layers and columns, neuron, synapse |
 | Shapes of the cells, molecules and circuits | **Procedural models**, generated by rules with fixed seeds; simplified shapes, not reconstructions or atomic structures | `src/micro.js`, `src/morph.js`, `src/spines.js`, `src/synapse.js`, `src/cellshape.js` | Micro and nano levels |
 | Texts in Portuguese and in English | Written for this project | `src/regions.js`, `src/micro.js`, `src/synapse.js`, `src/main.js`, `src/en.js` | The whole interface |
@@ -492,11 +612,14 @@ changed there.
 - Winkler, A. M. *Brain for Blender*. brainder.org. <https://brainder.org/research/brain-for-blender/>
   (CC BY-SA 3.0 licence; notice in `data/LICENSE-meshes.txt`).
 - Fischl, B. FreeSurfer. *NeuroImage*, 62(2), 774–781, 2012.
+  <https://doi.org/10.1016/j.neuroimage.2012.01.021>
 - Desikan, R. S.; Ségonne, F.; Fischl, B. et al. An automated labeling system for subdividing the
   human cerebral cortex on MRI scans into gyral based regions of interest. *NeuroImage*, 31(3),
   968–980, 2006.
+  <https://doi.org/10.1016/j.neuroimage.2006.01.021>
 - Fischl, B.; Salat, D. H.; Busa, E. et al. Whole brain segmentation: automated labeling of
   neuroanatomical structures in the human brain. *Neuron*, 33(3), 341–355, 2002.
+  <https://doi.org/10.1016/S0896-6273(02)00569-X>
 - Brodmann, K. *Vergleichende Lokalisationslehre der Grosshirnrinde*. Leipzig: J. A. Barth, 1909.
 
 ### On the human cortex and its cells
@@ -534,6 +657,9 @@ Read (in full or in part) while the project was made:
 - Sereno, M. I.; Diedrichsen, J.; Tachrount, M.; Testa-Silva, G.; d'Arceuil, H.; De Zeeuw, C. The
   human cerebellum has almost 80% of the surface area of the neocortex. *PNAS*, 117(32),
   19538–19543, 2020 (main text; the appendix was not read). <https://doi.org/10.1073/pnas.2002896117>
+- Montero-Crespo, M.; Dominguez-Alvaro, M.; Rondon-Carrillo, P.; Alonso-Nanclares, L.; DeFelipe, J.;
+  Blazquez-Llorca, L. Three-dimensional synaptic organization of the human hippocampal CA1 field.
+  *eLife*, 9, e57013, 2020 (layer thicknesses). <https://doi.org/10.7554/eLife.57013>
 
 Seen only in search summaries, without reading the full text:
 
@@ -541,29 +667,56 @@ Seen only in search summaries, without reading the full text:
   935–951, 2002. <https://doi.org/10.1093/brain/awf110>
 - Benavides-Piccione, R. et al. Age-based comparison of human dendritic spine structure using
   complete three-dimensional reconstructions. *Cerebral Cortex*, 23, 1798–1810, 2013.
+  <https://doi.org/10.1093/cercor/bhs154>
 - Busch, S. E.; Hansel, C. Non-allometric expansion and enhanced compartmentalization of Purkinje cell
-  dendrites in the human cerebellum. *eLife*, 14, RP105013, 2025. <https://elifesciences.org/articles/105013>
+  dendrites in the human cerebellum. *eLife*, 14, RP105013, 2025. <https://doi.org/10.7554/eLife.105013>
 - Masoli, S. et al. Human Purkinje cells outperform mouse Purkinje cells in dendritic complexity and
-  computational capacity. *Communications Biology*, 2024. <https://pmc.ncbi.nlm.nih.gov/articles/PMC10761885/>
+  computational capacity. *Communications Biology*, 7, 5, 2024. <https://doi.org/10.1038/s42003-023-05689-y>
 - Rivara, C. B.; Sherwood, C. C.; Bouras, C.; Hof, P. R. Stereologic characterization and spatial
   distribution patterns of Betz cells in the human primary motor cortex. *The Anatomical Record*,
   270A(2), 137–151, 2003. <https://doi.org/10.1002/ar.a.10015>
-- Size of Betz cells (60–110 µm, from Braak and Braak 1976), cited in: Perisomatic innervation and
-  neurochemical features of giant pyramidal neurons in both hemispheres of the human primary motor
-  cortex. *Brain Structure and Function*, 2021. <https://pmc.ncbi.nlm.nih.gov/articles/PMC7817582/>
+- Szocsics, P.; Papp, P.; Havas, L.; Watanabe, M.; Maglóczky, Z. Perisomatic innervation and neurochemical
+  features of giant pyramidal neurons in both hemispheres of the human primary motor cortex. *Brain
+  Structure and Function*, 226(1), 281–296, 2021 (size of Betz cells, 60–110 µm, from Braak and
+  Braak 1976). <https://doi.org/10.1007/s00429-020-02182-8>
 - Garma, L. D. et al. Interneuron diversity in the human dorsal striatum. *Nature Communications*, 15,
   6164, 2024; the proportion of interneurons (10.67%) is from the 2023 preliminary version.
-  <https://pmc.ncbi.nlm.nih.gov/articles/PMC11263574/> and <https://pmc.ncbi.nlm.nih.gov/articles/PMC10246286/>
+  <https://doi.org/10.1038/s41467-024-50414-w> and <https://pmc.ncbi.nlm.nih.gov/articles/PMC10246286/>
 - Alonso-Nanclares, L.; Gonzalez-Soriano, J.; Rodriguez, J. R.; DeFelipe, J. Gender differences in
   human cortical synaptic density. *PNAS*, 105(38), 14615–14619, 2008 (value cited by Cano-Astorga et al.).
+  <https://doi.org/10.1073/pnas.0803652105>
 - Pakkenberg, B.; Pelvig, D.; Marner, L. et al. Aging and the human neocortex. *Experimental
-  Gerontology*, 38, 95–99, 2003. <https://pubmed.ncbi.nlm.nih.gov/12543266/>
+  Gerontology*, 38, 95–99, 2003. <https://doi.org/10.1016/S0531-5565(02)00151-1>
 - Tang, Y.; Nyengaard, J. R.; De Groot, D. M.; Gundersen, H. J. Total regional and global number of
   synapses in the human brain neocortex. *Synapse*, 41(3), 258–273, 2001.
-  <https://pubmed.ncbi.nlm.nih.gov/11418939/>
+  <https://doi.org/10.1002/syn.1083>
 - Kole, M. H. P.; Ilschner, S. U.; Kampa, B. M. et al. Action potential generation requires a high sodium
   channel density in the axon initial segment. *Nature Neuroscience*, 11, 178–186, 2008.
   <https://doi.org/10.1038/nn2040>
+- García-Cabezas, M. Á.; Barbas, H. Area 4 has layer IV in adult primates. *European Journal of Neuroscience*,
+  39(11), 1824–1834, 2014. <https://doi.org/10.1111/ejn.12585>
+- García-Cabezas, M. Á.; Hacker, J. L.; Zikopoulos, B. A protocol for cortical type analysis of the human
+  neocortex applied on histological samples, the atlas of von Economo and Koskinas, and magnetic resonance
+  imaging. *Frontiers in Neuroanatomy*, 14, 576015, 2020. <https://doi.org/10.3389/fnana.2020.576015>
+- Scholtens, L. H.; de Reus, M. A.; van den Heuvel, M. P. Linking contemporary high resolution magnetic
+  resonance imaging to the von Economo legacy: a study on the comparison of MRI cortical thickness and
+  histological measurements of cortical structure. *Human Brain Mapping*, 36(8), 3038–3046, 2015.
+  <https://doi.org/10.1002/hbm.22826>
+- Zilles, K. Brodmann: a pioneer of human brain mapping — his impact on concepts of cortical organization.
+  *Brain*, 141(11), 3262–3278, 2018. <https://doi.org/10.1093/brain/awy273>
+- de Flores, R.; Berron, D.; Ding, S.-L. et al. Characterization of hippocampal subfields using ex vivo MRI and
+  histology data: lessons for in vivo segmentation. *Hippocampus*, 30(6), 545–564, 2020.
+  <https://doi.org/10.1002/hipo.23172>
+- Oberheim, N. A.; Takano, T.; Han, X. et al. Uniquely hominid features of adult human astrocytes. *Journal of
+  Neuroscience*, 29(10), 3276–3287, 2009. <https://doi.org/10.1523/JNEUROSCI.4707-08.2009>
+- Fang, R.; Xia, C.; Close, J. L. et al. Conservation and divergence of cortical cell organization in human and
+  mouse revealed by MERFISH. *Science*, 377(6601), 56–62, 2022. <https://doi.org/10.1126/science.abm1741>
+- Rasia-Filho, A. A.; Guerra, K. T. K.; Vásquez, C. E. et al. The subcortical-allocortical-neocortical continuum
+  for the emergence and morphological heterogeneity of pyramidal neurons in the human brain. *Frontiers in
+  Synaptic Neuroscience*, 13, 616607, 2021. <https://doi.org/10.3389/fnsyn.2021.616607>
+- Sato, F.; Lavallée, P.; Lévesque, M.; Parent, A. Single-axon tracing study of neurons of the external segment
+  of the globus pallidus in primate. *Journal of Comparative Neurology*, 417(1), 17–31, 2000.
+  <https://pubmed.ncbi.nlm.nih.gov/10660885/>
 
 ### On the synapse
 
@@ -587,22 +740,29 @@ Read (in full or in part) while the project was made:
   transporters on the scale from nanometers to microns. *Biophysical Journal*, 95(10), 4584–4596, 2008
   (abstract, methods and results up to Figure 3; diffusion coefficients of glutamate). <https://doi.org/10.1529/biophysj.108.129874>
 - Hunt, S.; Leibner, Y.; Mertens, E. J. et al. Strong and reliable synaptic communication between pyramidal
-  neurons in adult human cerebral cortex. *Cerebral Cortex*, 33(6), 2857–2878, 2023 (abstract, methods and the legend of Figure 1; the values of the results in a summary).
+  neurons in adult human cerebral cortex. *Cerebral Cortex*, 33(6), 2857–2878, 2023 (abstract, methods, the legend of Figure 1 and the values quoted from the results).
   <https://doi.org/10.1093/cercor/bhac246>
 
 Seen only in search summaries, without reading the full text:
 
 - Sabatini, B. L.; Regehr, W. G. Timing of neurotransmission at fast synapses in the mammalian brain.
   *Nature*, 384, 170–172, 1996. <https://doi.org/10.1038/384170a0>
-- Harris, K. M.; Stevens, J. K. Dendritic spines of CA1 pyramidal cells in the rat hippocampus: serial
-  electron microscopy with reference to their biophysical characteristics. *Journal of Neuroscience*,
-  9(8), 2982–2997, 1989. <https://doi.org/10.1523/JNEUROSCI.09-08-02982.1989>
+- Nielsen, T. A.; DiGregorio, D. A.; Silver, R. A. Modulation of glutamate mobility reveals the mechanism
+  underlying slow-rising AMPAR EPSCs and the diffusion coefficient in the synaptic cleft. *Neuron*, 42(5),
+  757–771, 2004 (the diffusion coefficient, cited by Zheng et al.). <https://doi.org/10.1016/j.neuron.2004.04.003>
+- Watanabe, S.; Rost, B. R.; Camacho-Pérez, M. et al. Ultrafast endocytosis at mouse hippocampal synapses.
+  *Nature*, 504(7479), 242–247, 2013. <https://doi.org/10.1038/nature12809>
+- Hoxha, E.; Tempia, F.; Lippiello, P.; Miniaci, M. C. Modulation, plasticity and pathophysiology of the parallel
+  fiber-Purkinje cell synapse. *Frontiers in Synaptic Neuroscience*, 8, 35, 2016.
+  <https://doi.org/10.3389/fnsyn.2016.00035>
 - Shepherd, G. M. G.; Harris, K. M. Three-dimensional structure and composition of CA3→CA1 axons in
   rat hippocampal slices: implications for presynaptic connectivity and compartmentalization.
   *Journal of Neuroscience*, 18(20), 8300–8310, 1998.
+  <https://doi.org/10.1523/JNEUROSCI.18-20-08300.1998>
 - Lehre, K. P.; Danbolt, N. C. The number of glutamate transporter subtype molecules at glutamatergic
   synapses: chemical and stereological quantification in young adult rat brain. *Journal of
   Neuroscience*, 18(21), 8751–8757, 1998.
+  <https://doi.org/10.1523/JNEUROSCI.18-21-08751.1998>
 
 ### To check the procedural models
 
@@ -618,21 +778,30 @@ quoted in the panels:
   Springer, 1925.
 - Fischl, B.; Dale, A. M. Measuring the thickness of the human cerebral cortex from magnetic resonance
   images. *PNAS*, 97(20), 11050–11055, 2000.
+  <https://doi.org/10.1073/pnas.200033797>
 - Douglas, R. J.; Martin, K. A. C. Neuronal circuits of the neocortex. *Annual Review of Neuroscience*, 27,
   419–451, 2004.
+  <https://doi.org/10.1146/annurev.neuro.27.070203.144152>
 - Mountcastle, V. B. The columnar organization of the neocortex. *Brain*, 120(4), 701–722, 1997.
+  <https://doi.org/10.1093/brain/120.4.701>
 - Harris, K. M.; Kater, S. B. Dendritic spines: cellular specializations imparting both stability
   and flexibility to synaptic function. *Annual Review of Neuroscience*, 17, 341–371, 1994.
+  <https://doi.org/10.1146/annurev.ne.17.030194.002013>
 - Südhof, T. C. Neurotransmitter release: the last millisecond in the life of a synaptic vesicle.
   *Neuron*, 80(3), 675–690, 2013.
+  <https://doi.org/10.1016/j.neuron.2013.10.022>
 - Eggermann, E.; Bucurenciu, I.; Goswami, S. P.; Jonas, P. Nanodomain coupling between Ca²⁺ channels
   and sensors of exocytosis at fast mammalian synapses. *Nature Reviews Neuroscience*, 13, 7–21, 2012.
+  <https://doi.org/10.1038/nrn3125>
 - Aboitiz, F.; Scheibel, A. B.; Fisher, R. S.; Zaidel, E. Fiber composition of the human corpus
   callosum. *Brain Research*, 598, 143–153, 1992.
+  <https://doi.org/10.1016/0006-8993(92)90178-C>
 - DeFelipe, J.; Alonso-Nanclares, L.; Arellano, J. I. Microstructure of the neocortex: comparative
   aspects. *Journal of Neurocytology*, 31, 299–316, 2002.
+  <https://doi.org/10.1023/A:1024130211265>
 - Napper, R. M.; Harvey, R. J. Number of parallel fiber synapses on an individual Purkinje cell in the
   cerebellum of the rat. *Journal of Comparative Neurology*, 274(2), 168–177, 1988.
+  <https://doi.org/10.1002/cne.902740204>
 
 ### Visual inspiration
 
@@ -650,8 +819,8 @@ does not cover the data described below or Three.js (`vendor/three/LICENSE`, MIT
 ### Licence of the data
 
 The *Brain for Blender* meshes are by Anderson M. Winkler, released under the **Creative Commons
-Attribution-ShareAlike 3.0** licence (CC BY-SA 3.0). `data/brain.mesh.gz` and `data/brain.json` are
-derived works and follow the same licence: anyone who redistributes these files, modified or not,
+Attribution-ShareAlike 3.0** licence (CC BY-SA 3.0). `data/brain.mesh.gz`, `data/white.mesh.gz` and
+`data/brain.json` are derived works and follow the same licence: anyone who redistributes these files, modified or not,
 must give credit, keep the notice in `data/LICENSE-meshes.txt` and use the same licence. This
 licence allows commercial use. The credit also appears in the footer, at the bottom right of the
 application, and the origin of each piece of data is in "Data sources", above, and in the "Data and

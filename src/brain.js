@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { describeMesh, LOBES } from './regions.js';
 import { tr } from './i18n.js';
+import { FOLIA, FISSURES, FOLIA_GLSL, foliaAngle, foliaGradient } from './folia.js';
+import { CORTEX_KEYS, assignTissue } from './tissue.js';
 
 const V3 = THREE.Vector3;
 
@@ -160,6 +162,8 @@ export class BrainScene {
     };
     await new Promise(r => setTimeout(r, 0));
     this.source = manifest.source;
+    // the white matter surface (loaded by the section's worker, see section-worker.js)
+    this.white = manifest.white ? { url: new URL(baseUrl + manifest.white.file, document.baseURI).href, rawBytes: manifest.white.rawBytes, scale: manifest.scale } : null;
 
     // decode (format in tools/compress-brain.ps1): per mesh, positions then indices, each value
     // zigzag(v[i] - v[i-1]) as a low-byte plane followed by a high-byte plane
@@ -207,7 +211,8 @@ export class BrainScene {
     this.root.updateMatrixWorld(true);
     this.box = new THREE.Box3().setFromObject(this.root);
     this.placeFolia();
-    await this.computeSulcalShading((f) => breathe(0.95 + 0.05 * f));
+    await assignTissue(this.meshes, () => breathe(0.95));
+    await this.computeSulcalShading((f) => breathe(0.96 + 0.04 * f));
     this.applyMaterials();
     onProgress?.(1, 'prep');
   }
@@ -365,16 +370,20 @@ export class BrainScene {
   }
 
   // Outward surface normal around a point of a mesh: mean of the vertex normals within `radius` mm.
-  surfaceNormal(mesh, point, radius = 4) {
+  surfaceNormal(mesh, point, radius = 4) { return this.meanNormal(mesh, point, radius)?.n ?? null; }
+  // ...and how much those normals agree (0 to 1: 1 on a flat face, low on a sharp fold)
+  meanNormal(mesh, point, radius) {
     const local = mesh.worldToLocal(point.clone());
     const p = mesh.geometry.attributes.position.array, n = mesh.geometry.attributes.normal.array;
     const acc = new V3(), r2 = radius * radius;
+    let k = 0;
     for (let i = 0; i < p.length; i += 3) {
       const dx = p[i] - local.x, dy = p[i + 1] - local.y, dz = p[i + 2] - local.z;
-      if (dx * dx + dy * dy + dz * dz < r2) { acc.x += n[i]; acc.y += n[i + 1]; acc.z += n[i + 2]; }
+      if (dx * dx + dy * dy + dz * dz < r2) { acc.x += n[i]; acc.y += n[i + 1]; acc.z += n[i + 2]; k++; }
     }
     if (acc.lengthSq() < 1e-9) return null;
-    return acc.transformDirection(mesh.matrixWorld);
+    const agree = acc.length() / k;
+    return { n: acc.transformDirection(mesh.matrixWorld), agree };
   }
 
   pick(raycaster) {
@@ -387,41 +396,75 @@ export class BrainScene {
     return null;
   }
 
-  // nearest visible structure to a world point (used to decide what tissue to show when diving)
-  nearestStructure(p, prefer = null) {
-    if (prefer && prefer.visible) {
-      const r = this.nearestStructure(p);
-      if (!r || r.mesh === prefer) return r;
-      const own = this.distanceTo(prefer, p);
-      return own < r.dist + 2 ? { mesh: prefer, info: prefer.userData.info, dist: own } : r;
-    }
-    let best = null, bd = Infinity;
-    const local = new V3();
-    for (const m of this.meshes) {
-      if (!m.visible) continue;
-      local.copy(p); m.worldToLocal(local);
-      const bs = m.geometry.boundingSphere;
-      const dc = bs.center.distanceTo(local) - bs.radius;
-      if (dc > Math.sqrt(bd)) continue;
-      const a = m.geometry.attributes.position.array;
-      for (let i = 0; i < a.length; i += 3) {
-        const dx = a[i] - local.x, dy = a[i + 1] - local.y, dz = a[i + 2] - local.z;
-        const d = dx * dx + dy * dy + dz * dz;
-        if (d < bd) { bd = d; best = m; }
+  // Where a dive enters a structure: a point of its own surface (not of whatever lies in front of
+  // it), the outward normal there and the direction to look from. Cortex: away from the borders of
+  // the region. Other structures: where the tissue behind the surface is thick enough for a block.
+  // The hippocampus is entered by the face of the ventricle, seen along its long axis (a coronal
+  // section, more or less), and the cerebellum on the crown of a folium, seen along the folium.
+  entryOf(mesh) {
+    if (mesh.userData.entry) return mesh.userData.entry;
+    const f = this.focusOf(mesh), info = mesh.userData.info, geo = mesh.geometry;
+    const a = geo.attributes.position.array, nr = geo.attributes.normal.array;
+    const world = (i) => mesh.localToWorld(new V3(a[i], a[i + 1], a[i + 2]));
+    const normalAt = (i) => new V3(nr[i], nr[i + 1], nr[i + 2]).transformDirection(mesh.matrixWorld);
+    const side = info.hemi === 'L' ? -1 : 1;
+    const hippo = info.micro === 'hippocampus', cbl = info.micro === 'cerebellum';
+    // hippocampus: the lateral wall, seen from the ventricle, where CA1 is (see hippoField in section.js)
+    const face = hippo ? new V3(side, 0.35, 0).normalize() : cbl ? new V3(side * 0.2, 0.85, 0.5).normalize() : f.dir;
+    const reach = (p) => { const d = p.clone().sub(f.center); return d.dot(face) - 0.3 * d.projectOnPlane(face).length(); };
+    let list = [];
+    if (info.kind === 'cortex') {
+      // away from the borders of the region and, where it holds more than one kind of cortex, from
+      // the vertices of the other kinds: a dive into the precentral gyrus goes to area 4
+      const own = mesh.userData.tissue, kind = CORTEX_KEYS.indexOf(info.micro), edge = borderPoints(geo);
+      for (let i = 0; i < own.length; i += 2) if (own[i] !== kind) edge.push(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]);
+      const toBorder = (p) => {
+        const q = mesh.worldToLocal(p.clone());
+        let b = Infinity;
+        for (let i = 0; i < edge.length; i += 3) b = Math.min(b, (edge[i] - q.x) ** 2 + (edge[i + 1] - q.y) ** 2 + (edge[i + 2] - q.z) ** 2);
+        return Math.sqrt(b);
+      };
+      const m0 = this.meanNormal(mesh, f.surface, 4);
+      if (m0 && toBorder(f.surface) > 3 && m0.agree * m0.n.dot(face) > 0.6) return (mesh.userData.entry = { point: f.surface, n: m0.n, dir: f.dir });
+      for (let i = 0; i < a.length; i += 9) { if (own[i / 3] !== kind) continue; const p = world(i); const b = toBorder(p); list.push({ p, s: reach(p) - 2 * Math.max(0, 3 - b) - 20 * Math.max(0, 2 - b) }); }   // a cut along the border could miss the region
+    } else {
+      const axis = hippo ? longAxis(a).transformDirection(mesh.matrixWorld) : null;
+      const need = hippo ? 4 : cbl ? 2 : 2.2, rc = new THREE.Raycaster();   // mm of tissue
+      const stride = 3 * Math.max(1, Math.floor(a.length / 3 / (cbl ? 6000 : 700)));
+      for (let i = 0; i < a.length; i += stride) {
+        const n = normalAt(i);
+        if (n.dot(face) < 0.25) continue;
+        if (cbl) {   // the crown of a folium, well inside the hemisphere
+          const x = Math.abs(a[i] - FOLIA.center.value.x), ph = foliaAngle(a[i], a[i + 1], a[i + 2]).a * FOLIA.perRad.value;
+          if (x < 8 || x > 22 || Math.abs(ph - Math.floor(ph) - 0.5) > 0.12) continue;
+        }
+        const p = world(i);
+        let s = reach(p);
+        if (hippo) s -= 0.7 * Math.max(0, Math.abs(p.clone().sub(f.center).dot(axis)) - 6);   // the body, not the head or the tail
+        rc.set(p.clone().addScaledVector(n, -0.05), n.clone().negate());
+        const hit = rc.intersectObject(mesh, false).find(h => h.distance > 0.2);
+        s -= 6 * Math.max(0, need - (hit ? hit.distance : 0));
+        list.push({ p, s });
       }
+      if (axis) list.axis = axis;
     }
-    return best ? { mesh: best, info: best.userData.info, dist: Math.sqrt(bd) } : null;
-  }
-
-  distanceTo(mesh, p) {
-    const local = p.clone(); mesh.worldToLocal(local);
-    const a = mesh.geometry.attributes.position.array;
-    let bd = Infinity;
-    for (let i = 0; i < a.length; i += 3) {
-      const d = (a[i] - local.x) ** 2 + (a[i + 1] - local.y) ** 2 + (a[i + 2] - local.z) ** 2;
-      if (d < bd) bd = d;
+    let best = null;
+    const { axis } = list;
+    for (const c of list.sort((x, y) => y.s - x.s).slice(0, 40)) {
+      const m = this.meanNormal(mesh, c.p, info.kind === 'cortex' ? 4 : 2.5);
+      if (!m) continue;
+      const s = c.s + 4 * m.agree * m.n.dot(face);
+      if (!best || s > best.s) best = { s, point: c.p, n: m.n };
     }
-    return Math.sqrt(bd);
+    if (!best) best = { point: f.surface, n: this.surfaceNormal(mesh, f.surface) ?? f.dir.clone() };
+    let along = axis;
+    if (cbl) {   // along the folium: across the normal and across the direction in which the grooves follow each other
+      const q = mesh.worldToLocal(best.point.clone());
+      along = new V3(...foliaGradient(q.x, q.y, q.z)).transformDirection(mesh.matrixWorld).cross(best.n);
+      if (along.x * side < 0) along.negate();
+    } else if (hippo && along.z > 0) along.negate();   // from the front
+    const dir = along ? along.clone().projectOnPlane(best.n).normalize().multiplyScalar(0.9).addScaledVector(best.n, 0.44).normalize() : f.dir;
+    return (mesh.userData.entry = { point: best.point, n: best.n, dir });
   }
 
   focusOf(mesh) {
@@ -451,6 +494,31 @@ export class BrainScene {
   }
 }
 
+// Vertices on the open edges of a cortical region: its borders with the neighbours (mesh coordinates).
+function borderPoints(geo) {
+  const idx = geo.index.array, a = geo.attributes.position.array, n = a.length / 3, seen = new Map();
+  for (let t = 0; t < idx.length; t += 3) for (let k = 0; k < 3; k++) {
+    const i = idx[t + k], j = idx[t + (k + 1) % 3], e = i < j ? i * n + j : j * n + i;
+    seen.set(e, (seen.get(e) ?? 0) + 1);
+  }
+  const out = [];
+  for (const [e, c] of seen) if (c === 1) { const i = Math.floor(e / n) * 3; out.push(a[i], a[i + 1], a[i + 2]); }
+  return out;
+}
+
+// Direction of the greatest extent of a set of points (first principal axis, by power iteration).
+function longAxis(a) {
+  const c = new V3(), n = a.length / 3;
+  for (let i = 0; i < a.length; i += 3) { c.x += a[i] / n; c.y += a[i + 1] / n; c.z += a[i + 2] / n; }
+  const v = new V3(0, 1, 0), d = new V3(), s = new V3();
+  for (let k = 0; k < 12; k++) {
+    s.set(0, 0, 0);
+    for (let i = 0; i < a.length; i += 3) { d.set(a[i], a[i + 1], a[i + 2]).sub(c); s.addScaledVector(d, d.dot(v)); }
+    v.copy(s).normalize();
+  }
+  return v;
+}
+
 // Cerebellar folia. The MRI surface of the cerebellum (~1 mm voxels) is only its outer hull: the
 // folia, "typically only a few mm across" and tightly packed, are not resolved, and the real cortex
 // (1590 cm², almost 80% of the neocortex) has about four times the area of that hull (Sereno et al.
@@ -459,14 +527,14 @@ export class BrainScene {
 // through that point; deeper and wider grooves mark the main fissures (angles approximate, measured
 // from straight back, upward positive): primary (+80°, between the anterior and posterior lobes on
 // the upper surface), superior posterior (+40°), horizontal (+2°, around the lateral margin),
-// prepyramidal (-35°), secondary (-58°) and posterolateral (-105°, in front of the flocculus).
+// prepyramidal (-35°), secondary (-58°) and posterolateral (-105°, between the posterior lobe and the
+// flocculonodular lobe).
 // On the lateral surface of the hemispheres the folia run back from the front edge, near the middle
 // cerebellar peduncle, in nearly horizontal arcs: there the centre of the fan moves forward, well
 // past that edge, so that the folia only converge gently toward it.
 // Spacing: ~2.4 mm at 35 mm from the axis (closer near it, wider far from it); the folia are made a
-// little wavy and uneven in depth.
-const FOLIA = { center: { value: new V3() }, perRad: { value: 35 / 2.4 }, front: { value: 30 } };
-const FISSURES = [[80, 2.6], [40, 1.8], [2, 2.8], [-35, 1.6], [-58, 2.0], [-105, 2.2]];   // angle (°), depth (mm)
+// little wavy and uneven in depth. The angle of a point and these constants are in folia.js, which
+// the stained section uses too, so that the grooves go on as sulci on the cut face.
 
 // Close up, the surface of the meshes (~1 mm resolution) would look smooth and blurred. Below a few
 // hundredths of a millimetre per pixel the shader adds what the pia mater looks like: a fine relief
@@ -491,7 +559,7 @@ float dNoise(vec3 x) {
 }
 float dFbm(vec3 p) { return 0.5 * dNoise(p) + 0.3 * dNoise(p * 2.03 + 7.1) + 0.2 * dNoise(p * 4.1 + 3.3); }
 float dVein(vec3 p, float w) { float r = abs(dFbm(p) - 0.5); return 1.0 - smoothstep(w * 0.5, w, r); }
-${cbl ? `uniform vec3 uFolC; uniform float uFolN, uFolF;
+${cbl ? `${FOLIA_GLSL}
 varying vec3 vFolL, vSupV, vPostV;
 // depth of the fissures (mm) at angle a around the folia axis, and its derivative (mm per radian)
 vec2 folFis(float a) {
@@ -520,15 +588,12 @@ if (detK > 0.0 && ${cortex ? 'true' : 'false'}) {
 `)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 ${cbl ? `{
-  vec3 d = vFolL - uFolC;
+  vec3 d = vFolL - uFolC, d1;
   // no folia where the cerebellum faces the brainstem (peduncles), near the axis of the fan and in
   // front of it (where the angle wraps around)
   float fade = smoothstep(9.0, 20.0, length(d.yz)) * (1.0 - smoothstep(2.5, 3.0, abs(atan(d.z, -d.y))));
-  float sh = uFolF * smoothstep(12.0, 44.0, abs(d.x));
-  d.y -= sh;                                                     // lateral surface: fan centre past the front edge
-  float k = 1.0 + sh / 35.0;                                     // ... and angles scaled up, to keep the spacing
-  float u = d.z, v = -d.y, r2 = max(1.0, u * u + v * v);
-  float a = atan(u, v) * k + 0.035 * (dNoise(vFolL / 9.0) - 0.5) + 0.012 * (dNoise(vFolL / 3.2 + 5.0) - 0.5);   // slightly wavy folia
+  float k, a = folAngle(vFolL, d1, k);                           // lateral surface: fan centre past the front edge (folia.js)
+  float u = d1.z, v = -d1.y, r2 = max(1.0, u * u + v * v);
   float fw = fwidth(a * uFolN);                                  // folia per pixel
   float lod = (1.0 - smoothstep(0.22, 0.55, fw)) * fade;         // fade out before they alias
   float lodF = (1.0 - smoothstep(0.08, 0.3, fwidth(a) / 0.035)) * fade;   // fissures stay visible further

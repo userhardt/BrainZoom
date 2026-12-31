@@ -5,32 +5,40 @@ import * as THREE from 'three';
 import { Rng, grow, LineBuffer, makeNeuriteMaterial, buildTubes, pyramidSomaGeometry, STAGGER_GLSL } from './morph.js';
 import { tr } from './i18n.js';
 import { buildSpineVariants, buildDiveGeometry, spineMaterial } from './spines.js';
+import { CORTEX_KEYS } from './tissue.js';
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0);
+const SHAFT_R = 0.505;   // µm: mean radius of the dendrite in the synapse scene (synapse.js: shaftR)
 const MAX_BLOCKS = 3;    // tissue blocks kept built (see MicroScene.evict)
 
 export const CELL_TYPES = {
   pyr23: { pt: 'Neurônio piramidal (camadas II/III)', color: [0.25, 0.9, 0.8], desc: 'Excitatório (glutamato). Forma conexões córtico-corticais entre áreas vizinhas e, pelo corpo caloso, com o outro hemisfério.' },
+  pyr4: { pt: 'Piramidal pequeno da camada IV', color: [0.3, 0.75, 0.95], desc: 'Excitatório. No córtex temporal humano, quase todos os neurônios com espinhos têm forma de pirâmide, também na camada IV, ao lado das células estreladas.' },
   pyr5: { pt: 'Neurônio piramidal de camada V', color: [0.85, 0.4, 1.0], desc: 'Grandes piramidais com tufo apical espesso que alcança a camada I. Principal saída do córtex para estriado, tronco encefálico e medula.' },
-  betz: { pt: 'Célula de Betz', color: [1.0, 0.4, 0.6], desc: 'Os maiores neurônios do córtex: no ser humano, o corpo celular tem de 60 a 110 µm de comprimento. Ficam na camada V do córtex motor primário, onde são cerca de 1 em cada 10 piramidais da subcamada Vb. Seus axônios descem pelo trato corticoespinhal até a medula.' },
+  betz: { pt: 'Célula de Betz', color: [1.0, 0.4, 0.6], desc: 'Os maiores neurônios do córtex: no ser humano, o corpo celular tem de 60 a 110 µm de comprimento. Ficam na camada V do córtex motor primário, onde são cerca de 1 em cada 10 piramidais da subcamada Vb. Seus axônios descem pelo trato corticoespinhal até a medula, mas são uma pequena parte das fibras dele.' },
   pyr6: { pt: 'Neurônio piramidal de camada VI (corticotalâmico)', color: [0.55, 0.95, 0.35], desc: 'Envia retroalimentação ao tálamo, modulando a entrada sensorial que chega ao córtex.' },
   stellate: { pt: 'Célula estrelada espinhosa', color: [0.3, 0.6, 1.0], desc: 'Neurônio excitatório da camada IV: recebe a entrada do tálamo e a redistribui para as camadas II/III.' },
+  stellate_ec: { pt: 'Célula estrelada do entorrinal (camada II)', color: [0.3, 0.6, 1.0], desc: 'Neurônio excitatório agrupado em ilhas na camada II. Seu axônio forma a via perforante, que leva a informação do córtex ao giro denteado e a CA3.' },
   basket: { pt: 'Célula em cesto (parvalbumina+)', color: [1.0, 0.55, 0.15], desc: 'Interneurônio inibitório (GABA) de disparo rápido. Envolve os somas dos piramidais em "cestos" de sinapses e sincroniza as oscilações gama.' },
   chandelier: { pt: 'Célula candelabro', color: [1.0, 0.3, 0.35], desc: 'Interneurônio GABAérgico cujos terminais axonais formam "velas" verticais sobre o segmento inicial do axônio dos piramidais.' },
   martinotti: { pt: 'Célula de Martinotti (somatostatina+)', color: [1.0, 0.88, 0.25], desc: 'Interneurônio inibitório cujo axônio sobe até a camada I para controlar os tufos dendríticos apicais.' },
+  vip: { pt: 'Interneurônio VIP+ (bipolar)', color: [0.35, 1.0, 0.75], desc: 'Interneurônio inibitório pequeno, com dendritos e axônio verticais, comum nas camadas II e III. Inibe sobretudo outros interneurônios, como os de somatostatina, e assim libera os piramidais da inibição.' },
   ngf: { pt: 'Célula neurogliaforme', color: [0.72, 0.52, 1.0], desc: 'Interneurônio pequeno com axônio extremamente denso; libera GABA por transmissão de volume (inibição lenta).' },
-  purkinje: { pt: 'Célula de Purkinje', color: [1.0, 0.55, 0.3], desc: 'Única saída do córtex cerebelar (inibitória). Árvore dendrítica plana em leque, que no ser humano costuma partir de 2 ou 3 troncos e soma 6 a 7 cm de dendritos, com ~7 espinhos por µm. Recebe uma única fibra trepadeira e um número enorme de fibras paralelas: ~175 mil sinapses no rato; no ser humano, estimam-se 500 mil a 1 milhão de entradas.' },
+  purkinje: { pt: 'Célula de Purkinje', color: [1.0, 0.55, 0.3], desc: 'Única saída do córtex cerebelar (inibitória). Árvore dendrítica plana em leque, que no ser humano costuma partir de 2 ou 3 troncos e soma 6 a 7 cm de dendritos, com ~7 espinhos por µm. Classicamente recebe uma única fibra trepadeira (no ser humano, pode receber mais de uma) e um número enorme de fibras paralelas: ~175 mil sinapses no rato; no ser humano, estimam-se 500 mil a 1 milhão de entradas.' },
   granule_cb: { pt: 'Célula granular cerebelar', color: [0.35, 0.8, 1.0], desc: 'O neurônio mais numeroso do encéfalo: quase todos os ~69 bilhões de neurônios do cerebelo (80% dos ~86 bilhões do encéfalo) são células granulares. Seu axônio sobe à camada molecular e se bifurca em T, formando as fibras paralelas.' },
   golgi_cb: { pt: 'Célula de Golgi (cerebelo)', color: [0.6, 1.0, 0.4], desc: 'Interneurônio inibitório da camada granular que regula o ganho da entrada das fibras musgosas.' },
   stellate_cb: { pt: 'Célula estrelada / em cesto cerebelar', color: [1.0, 0.85, 0.3], desc: 'Interneurônios inibitórios da camada molecular que inibem os dendritos e o soma das células de Purkinje.' },
   ca1: { pt: 'Célula piramidal de CA1', color: [0.3, 0.95, 0.7], desc: 'Neurônio de saída do hipocampo, que abriga as "células de lugar". Recebe as colaterais de Schaffer (de CA3) no estrato radiado.' },
+  olm: { pt: 'Interneurônio O-LM (somatostatina+)', color: [1.0, 0.88, 0.25], desc: 'Interneurônio inibitório com o corpo no estrato oriens e o axônio no estrato lacunoso-molecular, onde inibe os tufos dos piramidais do CA1.' },
   msn: { pt: 'Neurônio espinhoso médio', color: [0.95, 0.4, 0.8], desc: 'A grande maioria dos neurônios do estriado (GABAérgicos): ~95% em roedores e ~89% no estriado humano, onde os interneurônios são ~11%. Densamente cobertos de espinhos, que recebem entradas corticais glutamatérgicas e dopaminérgicas.' },
   cholinergic: { pt: 'Interneurônio colinérgico gigante', color: [0.4, 1.0, 0.6], desc: 'Grandes interneurônios tonicamente ativos que liberam acetilcolina no estriado.' },
   relay: { pt: 'Neurônio de relé talâmico', color: [0.4, 0.85, 1.0], desc: 'Excitatório; transmite a informação sensorial ao córtex, disparando em modo tônico (vigília) ou em salvas (sono).' },
   multipolar: { pt: 'Neurônio de projeção multipolar', color: [0.95, 0.7, 0.35], desc: 'Neurônio de projeção típico de núcleos subcorticais e do tronco encefálico.' },
+  pyr_bla: { pt: 'Neurônio principal da amígdala basolateral', color: [0.95, 0.65, 0.45], desc: 'Excitatório (glutamato), parecido com um piramidal: soma triangular e dendritos cheios de espinhos, mas sem uma orientação comum. Projeta ao núcleo central da amígdala, ao estriado ventral e ao córtex pré-frontal.' },
+  pallidal: { pt: 'Neurônio do globo pálido', color: [0.95, 0.7, 0.35], desc: 'Grande neurônio inibitório (GABA) de disparo contínuo, com poucos dendritos, longos, grossos e quase sem espinhos, cobertos por terminais que vêm sobretudo do estriado (GABA) e do núcleo subtalâmico (glutamato).' },
   interneuron: { pt: 'Interneurônio local (GABA)', color: [1.0, 0.45, 0.3], desc: 'Neurônio inibitório de circuito local.' },
-  astro: { pt: 'Astrócito', color: [0.55, 0.75, 1.0], glia: true, desc: 'Célula glial em forma de estrela: regula íons e neurotransmissores, nutre os neurônios, forma a barreira hematoencefálica e participa da sinapse tripartite.' },
+  astro: { pt: 'Astrócito', color: [0.55, 0.75, 1.0], glia: true, desc: 'Célula glial em forma de estrela: regula íons e neurotransmissores, nutre os neurônios, forma a barreira hematoencefálica e participa da sinapse tripartite. O astrócito protoplasmático humano tem ~140 µm de diâmetro, 2,6 vezes o do camundongo.' },
   oligo: { pt: 'Oligodendrócito', color: [0.85, 0.85, 0.95], glia: true, desc: 'Célula glial que produz a bainha de mielina em torno de até ~50 axônios, permitindo a condução saltatória.' },
 };
 
@@ -86,16 +94,29 @@ function pyramidal(rng, p, ctx, o) {
 }
 
 const GEN = {
+  pyr4: (rng, p, ctx) => pyramidal(rng, p, ctx, { somaR: rng.range(5, 7), apR0: 1.5, tuft: 2, tuftLen: [40, 90], basalN: rng.int(4, 6), basalLen: [70, 130], axonLen: rng.range(300, 600) }),
   pyr23: (rng, p, ctx) => pyramidal(rng, p, ctx, { somaR: rng.range(6, 9), apR0: 2, basalLen: [100, 180], axonLen: rng.range(400, 900) }),
   pyr5: (rng, p, ctx) => pyramidal(rng, p, ctx, { somaR: rng.range(10, 14), apR0: 3.2, tuft: rng.int(4, 7), tuftLen: [120, 260], basalN: rng.int(5, 8), basalLen: [160, 260], axonLen: rng.range(900, 1500) }),
   betz: (rng, p, ctx) => pyramidal(rng, p, ctx, { somaR: rng.range(25, 35),   // pyramid 64–89 µm tall (2.55 r), 50–70 µm wide; 60–110 µm in humans
     apR0: 5, tuft: rng.int(5, 8), tuftLen: [150, 300], basalN: rng.int(8, 11), basalLen: [250, 400], obliqueP: 0.07, axonLen: 1600 }),
-  pyr6: (rng, p, ctx) => pyramidal(rng, p, ctx, { somaR: rng.range(7, 10), apR0: 2, apicalTop: ctx.layerTop('IV') - rng.range(0, 200), tuft: 2, tuftLen: [50, 100], basalLen: [100, 170], axonLen: rng.range(500, 900) }),
+  pyr6: (rng, p, ctx) => pyramidal(rng, p, ctx, { somaR: rng.range(7, 10), apR0: 2, apicalTop: ctx.layerTop(ctx.has('IV') ? 'IV' : 'LD') - rng.range(0, 200), tuft: 2, tuftLen: [50, 100], basalLen: [100, 170], axonLen: rng.range(500, 900) }),
   stellate: (rng, p, ctx) => {
     const br = [];
     dendrites(rng, br, p, rng.int(5, 8), [70, 140], { somaR: 6, r0: 1, yMax: -3 });
     axonTree(rng, br, p, UP, rng.range(200, 500), { bias: UP, yMax: -5, branchP: 0.05, childLen: [60, 200] });
     return { branches: br, soma: soma(p, 6) };
+  },
+  stellate_ec: (rng, p, ctx) => {
+    const br = [];
+    dendrites(rng, br, p, rng.int(6, 9), [130, 240], { somaR: 8, r0: 1.5, yMax: -3, branchP: 0.06 });
+    axonTree(rng, br, p, DOWN, rng.range(700, 1200), { bias: DOWN, yMin: ctx.yMin, branchP: 0.02, childLen: [60, 200] });
+    return { branches: br, soma: soma(p, 8) };
+  },
+  vip: (rng, p, ctx) => {
+    const br = [];
+    dendrites(rng, br, p, 4, [90, 180], { somaR: 5, r0: 0.9, yMax: -3, branchP: 0.04, dirFn: (i) => (i % 2 ? UP : DOWN).clone().addScaledVector(rng.unit(), 0.3).normalize() });
+    axonTree(rng, br, p, DOWN, rng.range(250, 500), { bias: DOWN, biasW: 0.3, jitter: 0.12, branchP: 0.05, childLen: [40, 120], yMin: ctx.yMin });
+    return { branches: br, soma: soma(p, 5, 'fusiform') };
   },
   basket: (rng, p, ctx) => {
     const br = [];
@@ -137,13 +158,13 @@ const GEN = {
     const top = ctx.layerTop('MOL');
     const nPrim = rng.int(2, 3);   // human Purkinje cells: usually 2-3 main trunks (Masoli et al. 2024)
     for (let i = 0; i < nPrim; i++) {
-      grow(rng, br, p.clone().add(new V3(0, 12, 0)), UP.clone().add(new V3(rng.range(-0.4, 0.4), 0, 0)), top - p.y - 10, {
+      grow(rng, br, p.clone().add(new V3(0, 14, 0)), UP.clone().add(new V3(rng.range(-0.4, 0.4), 0, 0)), top - p.y - 10, {
         step: 4, jitter: 0.25, bias: UP, biasW: 0.18, biasAll: true, branchP: 0.18, maxDepth: 5, spread: 1.4, planar: plane, r0: 3.5, taper: 0.5, yMax: top - 4,
         childOpts: { step: 4, jitter: 0.3, bias: UP, biasW: 0.12, biasAll: true, branchP: 0.1, maxDepth: 5, spread: 1.3, fixedLen: [30, 90], planar: plane, taper: 0.45, yMax: top - 4 },
       }, 0, 0, 3.5);
     }
-    axonTree(rng, br, p.clone().add(new V3(0, -12, 0)), DOWN, rng.range(500, 800), { bias: DOWN, yMin: ctx.yMin, branchP: 0.01 });
-    return { branches: br, soma: soma(p, 12, 'round') };
+    axonTree(rng, br, p.clone().add(new V3(0, -14, 0)), DOWN, rng.range(500, 800), { bias: DOWN, yMin: ctx.yMin, branchP: 0.01 });
+    return { branches: br, soma: soma(p, 14, 'round') };
   },
   granule_cb: (rng, p, ctx) => {
     const br = [];
@@ -175,6 +196,13 @@ const GEN = {
     axonTree(rng, r.branches, bend, new V3(rng.next() < 0.5 ? 1 : -1, 0, 0), 500, { jitter: 0.03, branchP: 0 });
     return r;
   },
+  olm: (rng, p, ctx) => {
+    const br = [];
+    dendrites(rng, br, p, rng.int(3, 5), [60, 120], { somaR: 6, r0: 1, dirFn: () => rng.horiz(rng.range(-0.3, 0.1)), yMin: ctx.layerBot('SO') });
+    const top = axonTree(rng, br, p, UP, ctx.layerBot('SLM') + 150 - p.y, { bias: UP, biasW: 0.4, jitter: 0.05, branchP: 0.005, yMax: -10 });
+    for (let i = 0; i < 4; i++) axonTree(rng, br, top, rng.horiz(0), rng.range(150, 300), { jitter: 0.2, branchP: 0.08, yMax: -5, yMin: ctx.layerBot('SLM') });
+    return { branches: br, soma: soma(p, 6, 'fusiform') };
+  },
   msn: (rng, p, ctx) => {
     const br = [];
     dendrites(rng, br, p, rng.int(5, 7), [160, 240], { somaR: 6.5, r0: 1.4, branchP: 0.05, maxDepth: 2, yMax: -3, yMin: ctx.yMin });
@@ -183,9 +211,9 @@ const GEN = {
   },
   cholinergic: (rng, p, ctx) => {
     const br = [];
-    dendrites(rng, br, p, 4, [300, 450], { somaR: 16, r0: 2, branchP: 0.025, maxDepth: 2, yMax: -3, yMin: ctx.yMin });
+    dendrites(rng, br, p, 4, [300, 450], { somaR: 15, r0: 2, branchP: 0.025, maxDepth: 2, yMax: -3, yMin: ctx.yMin });
     for (let i = 0; i < 4; i++) axonTree(rng, br, p, rng.unit(), rng.range(300, 500), { jitter: 0.25, branchP: 0.1, maxDepth: 3, yMax: -3, yMin: ctx.yMin });
-    return { branches: br, soma: soma(p, 16) };
+    return { branches: br, soma: soma(p, 15) };
   },
   relay: (rng, p, ctx) => {
     const br = [];
@@ -199,6 +227,19 @@ const GEN = {
     axonTree(rng, br, p, rng.unit(), 900, { branchP: 0.01, yMax: -3 });
     return { branches: br, soma: soma(p, 11, 'fusiform') };
   },
+  pyr_bla: (rng, p, ctx) => {   // no common orientation; one dendrite a little longer than the others
+    const br = [], lim = { yMax: -3, yMin: ctx.yMin };
+    dendrites(rng, br, p, 1, [240, 340], { somaR: 8, r0: 2, branchP: 0.05, maxDepth: 2, ...lim });
+    dendrites(rng, br, p, rng.int(4, 6), [130, 220], { somaR: 8, r0: 1.4, branchP: 0.05, maxDepth: 2, ...lim });
+    axonTree(rng, br, p, rng.unit(), rng.range(500, 900), { jitter: 0.12, branchP: 0.03, childLen: [60, 250], ...lim });
+    return { branches: br, soma: soma(p, 8.5) };
+  },
+  pallidal: (rng, p, ctx) => {
+    const br = [];
+    dendrites(rng, br, p, rng.int(3, 5), [380, 620], { somaR: 13, r0: 2.2, jitter: 0.1, branchP: 0.02, maxDepth: 1, childLen: [150, 300], yMax: -3, yMin: ctx.yMin });
+    axonTree(rng, br, p, rng.unit(), 900, { branchP: 0.01, yMax: -3, yMin: ctx.yMin });
+    return { branches: br, soma: soma(p, 13, 'fusiform') };
+  },
   interneuron: (rng, p, ctx) => {
     const br = [];
     dendrites(rng, br, p, rng.int(3, 5), [80, 150], { somaR: 6, r0: 1, yMax: -3, yMin: ctx.yMin });
@@ -208,7 +249,8 @@ const GEN = {
   astro: (rng, p, ctx) => {
     const br = [];
     for (let i = 0; i < 18; i++) {
-      grow(rng, br, p, rng.unit(), rng.range(20, 45), { step: 3, jitter: 0.5, branchP: 0.25, maxDepth: 2, spread: 1, fixedLen: [6, 15], r0: 0.5, taper: 0.3, yMax: -1 }, 0, 0, 0.5);
+      // human protoplasmic astrocytes: ~140 µm across, 2.6 times those of the mouse (Oberheim et al. 2009)
+      grow(rng, br, p, rng.unit(), rng.range(45, 75), { step: 4, jitter: 0.4, branchP: 0.2, maxDepth: 2, spread: 1, fixedLen: [10, 24], r0: 0.5, taper: 0.3, yMax: -1 }, 0, 0, 0.5);
     }
     return { branches: br, soma: soma(p, 4) };
   },
@@ -222,13 +264,13 @@ const GEN = {
 // ---------------------------------------------------------------- tissue profiles
 export const PROFILES = {
   association: {
-    name: 'Neocórtex associativo — isocórtex de 6 camadas', W: 1400, D: 400,
-    note: 'Espessura ~2,5 mm. No córtex temporal humano há ~16 mil neurônios e o dobro de células da glia por mm³; cerca de 1/3 dos neurônios são interneurônios sem espinhos. As sinapses são 0,6 a 0,9 bilhão por mm³, ~93% delas excitatórias.',
+    name: 'Isocórtex de 6 camadas — áreas associativas', W: 1400, D: 400,
+    note: 'Espessura média ~2,5 mm. No córtex temporal humano há ~15 mil neurônios e o dobro de células da glia por mm³; cerca de 1/3 dos neurônios são interneurônios sem espinhos. As sinapses são 0,6 a 0,9 bilhão por mm³, ~93% delas excitatórias.',
     layers: [
       { id: 'I', name: 'I · Molecular', t: 220, dots: 0.06, cells: [['ngf', 4], ['astro', 5]], desc: 'Quase sem neurônios: tufos apicais dos piramidais, axônios horizontais e células neurogliaformes.' },
-      { id: 'II', name: 'II · Granular externa', t: 180, dots: 1.0, cells: [['pyr23', 10], ['basket', 2]], desc: 'Pequenos piramidais densamente agrupados.' },
-      { id: 'III', name: 'III · Piramidal externa', t: 750, dots: 0.75, cells: [['pyr23', 26], ['basket', 5], ['chandelier', 2], ['astro', 6]], desc: 'Piramidais de tamanho crescente com a profundidade; conexões córtico-corticais.' },
-      { id: 'IV', name: 'IV · Granular interna', t: 220, dots: 1.15, cells: [['stellate', 10], ['basket', 2]], desc: 'Células estreladas espinhosas: principal alvo das aferências talâmicas.' },
+      { id: 'II', name: 'II · Granular externa', t: 180, dots: 1.0, cells: [['pyr23', 10], ['basket', 1], ['vip', 1]], desc: 'Pequenos piramidais densamente agrupados.' },
+      { id: 'III', name: 'III · Piramidal externa', t: 750, dots: 0.75, cells: [['pyr23', 26], ['basket', 4], ['chandelier', 2], ['vip', 2], ['astro', 6]], desc: 'Piramidais de tamanho crescente com a profundidade; conexões córtico-corticais.' },
+      { id: 'IV', name: 'IV · Granular interna', t: 220, dots: 1.15, cells: [['stellate', 5], ['pyr4', 5], ['basket', 2]], desc: 'Piramidais pequenos e células estreladas espinhosas: principal alvo das aferências talâmicas.' },
       { id: 'V', name: 'V · Piramidal interna', t: 450, dots: 0.5, cells: [['pyr5', 10], ['martinotti', 3], ['astro', 3]], desc: 'Grandes piramidais de projeção subcortical.' },
       { id: 'VI', name: 'VI · Multiforme', t: 680, dots: 0.7, cells: [['pyr6', 14], ['martinotti', 3], ['astro', 4]], desc: 'Neurônios corticotalâmicos de formas variadas.' },
       { id: 'WM', name: 'Substância branca', t: 300, dots: 0.12, white: true, cells: [['oligo', 8]], desc: 'Axônios mielinizados entrando e saindo do córtex.' },
@@ -237,24 +279,67 @@ export const PROFILES = {
   },
   motor: {
     name: 'Córtex motor primário — agranular', W: 1400, D: 400,
-    note: 'O córtex mais espesso: 3,5 a 4,5 mm, e mais de 4,5 mm em partes do giro pré-central. Camada IV praticamente ausente; camada V com células de Betz.',
+    note: 'O córtex mais espesso: 3,5 a 4,5 mm, e mais de 4,5 mm em partes do giro pré-central, medidos em cortes histológicos (a ressonância dá valores menores). Camada IV quase ausente, embora haja quem descreva uma camada IV discreta (García-Cabezas e Barbas 2014); camada V com células de Betz.',
     layers: [
       { id: 'I', name: 'I · Molecular', t: 250, dots: 0.06, cells: [['ngf', 4], ['astro', 5]], desc: 'Tufos apicais e axônios horizontais.' },
-      { id: 'II', name: 'II · Granular externa', t: 150, dots: 0.8, cells: [['pyr23', 8], ['basket', 2]], desc: 'Fina e pouco definida no córtex motor.' },
-      { id: 'III', name: 'III · Piramidal externa', t: 1000, dots: 0.6, cells: [['pyr23', 26], ['basket', 6], ['chandelier', 2], ['astro', 6]], desc: 'Muito espessa: piramidais médios e grandes.' },
+      { id: 'II', name: 'II · Granular externa', t: 150, dots: 0.8, cells: [['pyr23', 8], ['basket', 1], ['vip', 1]], desc: 'Fina e pouco definida no córtex motor.' },
+      { id: 'III', name: 'III · Piramidal externa', t: 1000, dots: 0.6, cells: [['pyr23', 26], ['basket', 5], ['chandelier', 2], ['vip', 1], ['astro', 6]], desc: 'Muito espessa: piramidais médios e grandes.' },
       { id: 'IV', name: 'IV · (vestigial)', t: 40, dots: 0.5, cells: [], desc: 'Quase ausente — por isso M1 é chamado de córtex agranular.' },
-      { id: 'V', name: 'V · Piramidal interna (Betz)', t: 1100, dots: 0.4, cells: [['pyr5', 10], ['betz', 3], ['martinotti', 3], ['astro', 4]], desc: 'Contém as gigantes células de Betz, origem do trato corticoespinhal.' },
+      { id: 'Va', name: 'Va · Piramidal interna', t: 500, dots: 0.4, cells: [['pyr5', 4], ['martinotti', 2], ['astro', 2]], desc: 'Piramidais médios que projetam ao estriado e ao outro hemisfério.' },
+      { id: 'Vb', name: 'Vb · Piramidal interna (Betz)', t: 600, dots: 0.4, cells: [['pyr5', 9], ['betz', 1], ['martinotti', 1], ['astro', 2]], desc: 'Grandes piramidais e, entre eles (cerca de 1 em cada 10), as gigantes células de Betz: origem de fibras do trato corticoespinhal.' },
       { id: 'VI', name: 'VI · Multiforme', t: 960, dots: 0.6, cells: [['pyr6', 14], ['martinotti', 3], ['astro', 4]], desc: 'Neurônios corticotalâmicos.' },
       { id: 'WM', name: 'Substância branca', t: 300, dots: 0.12, white: true, cells: [['oligo', 8]], desc: 'Fibras do trato corticoespinhal descendo para a cápsula interna.' },
     ],
-    focal: { type: 'betz', layer: 'V' },
+    focal: { type: 'betz', layer: 'Vb' },
+  },
+  premotor: {
+    name: 'Córtex pré-motor — isocórtex agranular (área 6)', W: 1400, D: 400,
+    note: 'Parecido com o córtex motor primário, à frente dele: espesso e com camada IV mínima, mas sem as células de Betz. Inclui o córtex pré-motor lateral e, na face medial, a área motora suplementar. O limite entre as áreas 4 e 6 não aparece na ressonância: aqui ele é posto pela distância ao sulco central.',
+    layers: [
+      { id: 'I', name: 'I · Molecular', t: 230, dots: 0.06, cells: [['ngf', 4], ['astro', 5]], desc: 'Tufos apicais e axônios horizontais.' },
+      { id: 'II', name: 'II · Granular externa', t: 160, dots: 0.85, cells: [['pyr23', 8], ['basket', 1], ['vip', 1]], desc: 'Fina, com limite pouco nítido com a camada III.' },
+      { id: 'III', name: 'III · Piramidal externa', t: 900, dots: 0.65, cells: [['pyr23', 26], ['basket', 5], ['chandelier', 2], ['vip', 1], ['astro', 6]], desc: 'Espessa, com piramidais grandes na parte funda.' },
+      { id: 'IV', name: 'IV · (mínima)', t: 50, dots: 0.6, cells: [], desc: 'Quase ausente, como no córtex motor primário.' },
+      { id: 'V', name: 'V · Piramidal interna', t: 760, dots: 0.42, cells: [['pyr5', 13], ['martinotti', 3], ['astro', 4]], desc: 'Grandes piramidais, mas não gigantes: projetam ao córtex motor primário, ao tronco encefálico e à medula.' },
+      { id: 'VI', name: 'VI · Multiforme', t: 800, dots: 0.6, cells: [['pyr6', 14], ['martinotti', 3], ['astro', 4]], desc: 'Neurônios corticotalâmicos.' },
+      { id: 'WM', name: 'Substância branca', t: 300, dots: 0.12, white: true, cells: [['oligo', 8]], desc: 'Fibras para o córtex motor, o tronco encefálico e a medula.' },
+    ],
+    focal: { type: 'pyr5', layer: 'V' },
+  },
+  limbic: {
+    name: 'Córtex límbico — agranular ou disgranular', W: 1400, D: 400,
+    note: 'Córtex do cíngulo anterior, da parte anterior da ínsula, do polo temporal e das áreas vizinhas: a camada IV falta ou é só um esboço, a camada I é larga e as camadas profundas dominam. Na camada V do cíngulo anterior e da ínsula anterior há também os neurônios de von Economo, grandes e fusiformes (não desenhados aqui).',
+    layers: [
+      { id: 'I', name: 'I · Molecular', t: 320, dots: 0.06, cells: [['ngf', 5], ['astro', 6]], desc: 'Larga: tufos apicais e axônios de outras áreas.' },
+      { id: 'II', name: 'II · Granular externa', t: 150, dots: 0.9, cells: [['pyr23', 8], ['basket', 1], ['vip', 1]], desc: 'Irregular, com células em grupos.' },
+      { id: 'III', name: 'III · Piramidal externa', t: 620, dots: 0.6, cells: [['pyr23', 20], ['basket', 4], ['chandelier', 1], ['vip', 1], ['astro', 5]], desc: 'Menos desenvolvida que no isocórtex associativo.' },
+      { id: 'IV', name: 'IV · (ausente ou esboçada)', t: 50, dots: 0.6, cells: [], desc: 'Falta nas áreas agranulares; nas disgranulares é fina e interrompida.' },
+      { id: 'V', name: 'V · Piramidal interna', t: 800, dots: 0.6, cells: [['pyr5', 15], ['martinotti', 3], ['astro', 4]], desc: 'A camada mais marcada: projeta à amígdala, ao hipotálamo e ao tronco encefálico.' },
+      { id: 'VI', name: 'VI · Multiforme', t: 760, dots: 0.6, cells: [['pyr6', 13], ['martinotti', 3], ['astro', 4]], desc: 'Pouco separada da camada V.' },
+      { id: 'WM', name: 'Substância branca', t: 300, dots: 0.12, white: true, cells: [['oligo', 8]], desc: 'Fibras do cíngulo e de outras vias límbicas.' },
+    ],
+    focal: { type: 'pyr5', layer: 'V' },
+  },
+  entorhinal: {
+    name: 'Córtex entorrinal — entre o isocórtex e o hipocampo', W: 1400, D: 400,
+    note: 'Não segue o plano das seis camadas do isocórtex: a camada II é feita de ilhas de células estreladas e, no lugar da camada IV, há uma faixa quase sem neurônios, a lamina dissecans. As camadas II e III enviam a via perforante ao hipocampo; as profundas recebem a resposta dele.',
+    layers: [
+      { id: 'I', name: 'I · Molecular', t: 420, dots: 0.05, cells: [['ngf', 4], ['astro', 6]], desc: 'Larga; recebe fibras olfatórias e de áreas associativas.' },
+      { id: 'II', name: 'II · Ilhas de células estreladas', t: 260, dots: 1.15, islands: true, cells: [['stellate_ec', 14], ['basket', 1]], desc: 'Grupos de neurônios grandes, separados por espaços claros. Estão entre os primeiros a sofrer na doença de Alzheimer.' },
+      { id: 'III', name: 'III · Piramidal', t: 850, dots: 0.6, cells: [['pyr23', 24], ['basket', 4], ['astro', 6]], desc: 'Larga e uniforme; projeta a CA1 e ao subículo.' },
+      { id: 'LD', name: 'Lamina dissecans', t: 140, dots: 0.08, cells: [['astro', 1]], desc: 'Faixa clara, de fibras e dendritos, quase sem corpos de neurônios.' },
+      { id: 'V', name: 'V · Piramidal profunda', t: 480, dots: 0.65, cells: [['pyr5', 9], ['martinotti', 2], ['astro', 3]], desc: 'Recebe a saída do hipocampo (CA1 e subículo) e a devolve ao córtex.' },
+      { id: 'VI', name: 'VI · Multiforme', t: 550, dots: 0.6, cells: [['pyr6', 10], ['martinotti', 2], ['astro', 3]], desc: 'Neurônios de formas variadas.' },
+      { id: 'WM', name: 'Substância branca', t: 300, dots: 0.12, white: true, cells: [['oligo', 8]], desc: 'Fibras do feixe angular, por onde passa a via perforante.' },
+    ],
+    focal: { type: 'stellate_ec', layer: 'II' },
   },
   sensory: {
     name: 'Córtex sensorial primário — koniocórtex granular', W: 1400, D: 400,
-    note: 'Córtex fino (~2 mm) e "granular": camada IV muito desenvolvida para receber o tálamo.',
+    note: 'Córtex fino (~2 mm) e "granular": camada IV muito desenvolvida para receber o tálamo. É o tecido da área 3b, na parede posterior do sulco central, e da área auditiva 41.',
     layers: [
       { id: 'I', name: 'I · Molecular', t: 150, dots: 0.06, cells: [['ngf', 3], ['astro', 4]], desc: 'Tufos apicais e axônios horizontais.' },
-      { id: 'II', name: 'II · Granular externa', t: 200, dots: 1.1, cells: [['pyr23', 10], ['basket', 2]], desc: 'Piramidais pequenos.' },
+      { id: 'II', name: 'II · Granular externa', t: 200, dots: 1.1, cells: [['pyr23', 10], ['basket', 1], ['vip', 1]], desc: 'Piramidais pequenos.' },
       { id: 'III', name: 'III · Piramidal externa', t: 450, dots: 0.9, cells: [['pyr23', 18], ['basket', 4], ['chandelier', 1], ['astro', 4]], desc: 'Conexões entre colunas vizinhas.' },
       { id: 'IV', name: 'IV · Granular interna', t: 350, dots: 1.6, cells: [['stellate', 18], ['basket', 3]], desc: 'Espessa e densa: recebe a entrada talâmica (núcleos VPL/VPM ou geniculado medial).' },
       { id: 'V', name: 'V · Piramidal interna', t: 350, dots: 0.5, cells: [['pyr5', 8], ['martinotti', 2], ['astro', 3]], desc: 'Piramidais de projeção.' },
@@ -268,7 +353,7 @@ export const PROFILES = {
     note: 'Córtex fino (~1,8 a 2,3 mm) com a maior densidade neuronal do córtex cerebral; a estria de Gennari (feixe de fibras mielinizadas na camada IVB) dá nome à "área estriada".',
     layers: [
       { id: 'I', name: 'I · Molecular', t: 120, dots: 0.06, cells: [['ngf', 3], ['astro', 3]], desc: 'Tufos apicais e axônios horizontais.' },
-      { id: 'II', name: 'II/III · Supragranular', t: 550, dots: 1.2, cells: [['pyr23', 22], ['basket', 4], ['chandelier', 1], ['astro', 4]], desc: 'Blobs de citocromo-oxidase (cor) e interblobs (forma).' },
+      { id: 'II', name: 'II/III · Supragranular', t: 550, dots: 1.2, cells: [['pyr23', 22], ['basket', 3], ['chandelier', 1], ['vip', 2], ['astro', 4]], desc: 'Blobs de citocromo-oxidase (cor) e interblobs (forma).' },
       { id: 'IV', name: 'IVA', t: 80, dots: 1.6, cells: [['stellate', 3]], desc: 'Sub-camada fina granular.' },
       { id: 'IVB', name: 'IVB · Estria de Gennari', t: 160, dots: 0.5, gennari: true, cells: [['stellate', 3], ['basket', 2]], desc: 'Banda de axônios mielinizados visível a olho nu; via de movimento (para MT).' },
       { id: 'IVC', name: 'IVCα/β · Granular', t: 310, dots: 2.1, cells: [['stellate', 18], ['basket', 3]], desc: 'Recebe o núcleo geniculado lateral: magnocelular em IVCα, parvocelular em IVCβ.' },
@@ -280,13 +365,16 @@ export const PROFILES = {
   },
   hippocampus: {
     name: 'Hipocampo — região CA1 (arquicórtex)', W: 1400, D: 400,
-    note: 'Córtex de 3 camadas principais. Os somas dos piramidais formam uma única faixa compacta (estrato piramidal).',
+    note: 'Aqui a superfície é a do ventrículo lateral: a primeira camada é o álveo, e as outras seguem para dentro até a fissura hipocampal. No CA1 humano o estrato piramidal é a camada mais larga (~1,1 mm), com os corpos celulares espalhados; em roedores ele é uma faixa fina e compacta. Espessuras médias medidas em cérebros humanos (Montero-Crespo et al. 2020).',
+    surface: 'Superfície do ventrículo (epêndima)', base: 'Fissura hipocampal e giro denteado',
+    flip: true,   // the apical dendrites point away from the surface (see build)
+    // human CA1, mean thickness of each layer (Montero-Crespo et al. 2020), from the ventricle inward
     layers: [
-      { id: 'SLM', name: 'Estrato lacunoso-molecular', t: 220, dots: 0.08, cells: [['interneuron', 3], ['astro', 4]], desc: 'Tufos apicais recebem a via perforante do córtex entorrinal.' },
-      { id: 'SR', name: 'Estrato radiado', t: 380, dots: 0.1, cells: [['interneuron', 4], ['astro', 5]], desc: 'Dendritos apicais recebem as colaterais de Schaffer vindas de CA3.' },
-      { id: 'SP', name: 'Estrato piramidal', t: 70, dots: 5.0, dotSize: 13, cells: [['ca1', 34], ['basket', 4]], desc: 'Faixa compacta dos somas piramidais.' },
-      { id: 'SO', name: 'Estrato oriens', t: 220, dots: 0.12, cells: [['interneuron', 4], ['martinotti', 2]], desc: 'Dendritos basais e interneurônios O-LM.' },
-      { id: 'ALV', name: 'Álveo', t: 120, dots: 0.08, white: true, cells: [['oligo', 4]], desc: 'Axônios de saída para o fórnix.' },
+      { id: 'ALV', name: 'Álveo', t: 340, dots: 0.08, white: true, cells: [['oligo', 8]], desc: 'Axônios dos piramidais a caminho da fímbria e do fórnix, sob a parede do ventrículo.' },
+      { id: 'SO', name: 'Estrato oriens', t: 60, dots: 0.12, cells: [['interneuron', 2], ['olm', 2]], desc: 'Camada fina no ser humano: dendritos basais e interneurônios O-LM.' },
+      { id: 'SP', name: 'Estrato piramidal', t: 1130, dots: 0.78, cells: [['ca1', 34], ['basket', 5], ['astro', 6]], desc: 'Corpos dos piramidais, espalhados por mais de 1 mm; entre eles passam os dendritos de outros piramidais.' },
+      { id: 'SR', name: 'Estrato radiado', t: 550, dots: 0.1, cells: [['interneuron', 5], ['astro', 6]], desc: 'Dendritos apicais recebem as colaterais de Schaffer vindas de CA3.' },
+      { id: 'SLM', name: 'Estrato lacunoso-molecular', t: 620, dots: 0.08, cells: [['interneuron', 5], ['astro', 7]], desc: 'Tufos apicais recebem a via perforante do córtex entorrinal.' },
     ],
     focal: { type: 'ca1', layer: 'SP' },
   },
@@ -309,7 +397,7 @@ export const PROFILES = {
   },
   thalamus: {
     name: 'Tálamo — núcleo de relé', W: 1400, D: 400,
-    note: 'Neurônios de relé excitatórios e interneurônios locais formam glomérulos sinápticos com as aferências sensoriais.',
+    note: 'Neurônios de relé excitatórios e interneurônios locais formam glomérulos sinápticos com as aferências sensoriais. A proporção de interneurônios (aqui, 1 em cada 6) muda de um núcleo para outro.',
     layers: [{ id: 'N', name: 'Núcleo talâmico', t: 1300, dots: 0.8, cells: [['relay', 30], ['interneuron', 6], ['astro', 8]], desc: 'Relé sensorial e motor para o córtex.' }],
     focal: { type: 'relay', layer: 'N' }, fibers: 20,
   },
@@ -318,6 +406,24 @@ export const PROFILES = {
     note: 'Neurônios de projeção multipolares imersos em um neurópilo denso de axônios e glia.',
     layers: [{ id: 'N', name: 'Neurópilo', t: 1300, dots: 0.5, cells: [['multipolar', 20], ['interneuron', 8], ['astro', 8]], desc: 'Neurônios e fibras de passagem.' }],
     focal: { type: 'multipolar', layer: 'N' }, fibers: 40,
+  },
+  amygdala: {
+    name: 'Amígdala — complexo basolateral', W: 1400, D: 400,
+    note: 'Sem camadas, mas parecida com o córtex nas células: a maioria são neurônios excitatórios espinhosos, semelhantes a piramidais, com uma minoria de interneurônios GABAérgicos. Os núcleos central e medial, que não estão representados aqui, lembram mais o estriado.',
+    layers: [{ id: 'N', name: 'Neurópilo', t: 1300, dots: 0.6, cells: [['pyr_bla', 28], ['interneuron', 6], ['astro', 8]], desc: 'Neurônios principais sem orientação comum e interneurônios.' }],
+    focal: { type: 'pyr_bla', layer: 'N' }, fibers: 20,
+  },
+  pallidum: {
+    name: 'Globo pálido — grandes neurônios entre feixes de mielina', W: 1400, D: 400,
+    note: 'Poucos neurônios, grandes e quase sem espinhos, espalhados entre muitos feixes de fibras mielinizadas, que lhe dão a cor pálida. A maior parte das sinapses que recebem é inibitória (GABA) e vem do estriado.',
+    layers: [{ id: 'N', name: 'Neurópilo', t: 1300, dots: 0.22, cells: [['pallidal', 12], ['interneuron', 1], ['oligo', 10], ['astro', 8]], desc: 'Dendritos longos e grossos, cobertos de terminais, entre feixes de axônios do estriado.' }],
+    focal: { type: 'pallidal', layer: 'N' }, fibers: 150,
+  },
+  brainstem: {
+    name: 'Tronco encefálico — núcleos entre tratos de fibras', W: 1400, D: 400,
+    note: 'A malha é uma só, mas o tronco mistura muitos núcleos com grandes tratos de substância branca (pedúnculos cerebrais, base da ponte, pirâmides). O que se vê aqui é um tecido médio, de neurônios multipolares entre feixes de axônios; ele não representa um núcleo em particular.',
+    layers: [{ id: 'N', name: 'Neurópilo e feixes', t: 1300, dots: 0.3, cells: [['multipolar', 14], ['interneuron', 5], ['oligo', 10], ['astro', 8]], desc: 'Neurônios de projeção e fibras de passagem.' }],
+    focal: { type: 'multipolar', layer: 'N' }, fibers: 150,
   },
   whitematter: {
     name: 'Substância branca — feixes de axônios mielinizados', W: 1400, D: 400,
@@ -329,6 +435,7 @@ export const PROFILES = {
 
 for (const P of Object.values(PROFILES)) {
   P.name = tr(P.name); P.note = tr(P.note);
+  P.surface = tr(P.surface ?? 'Pia-máter (superfície)'); if (P.base) P.base = tr(P.base);
   for (const l of P.layers) { l.name = tr(l.name); l.desc = tr(l.desc); }
 }
 
@@ -353,14 +460,21 @@ export class MicroScene {
     this.profileKey = null;
   }
 
-  build(key, seed = 7) {
-    if (this.profileKey === key && this.group) return;
+  /** Id of a block in the cache: the tissue and how much its cortex is stretched (see build). */
+  blockId(key, stretch = 1) { return CORTEX_KEYS.includes(key) ? key + '@' + blockStretch(stretch).toFixed(2) : key; }
+
+  // stretch: thickness of the cortex at this place of the brain divided by that of the profile (in
+  // steps of 5%). The layers are stretched with it; the cells keep their size and their number per mm
+  // of surface, so a thin cortex is also a denser one.
+  build(key, stretch = 1, seed = 7) {
+    const id = this.blockId(key, stretch);
+    if (this.blockKey === id && this.profileKey === key && this.group) return;
     if (this.group) this.scene.remove(this.group);
-    this.profileKey = key;
+    this.profileKey = key; this.blockKey = id;
     this.fade = -1;
-    if (this.cache.has(key)) {
-      const hit = this.cache.get(key);
-      this.cache.delete(key); this.cache.set(key, hit);   // most recently used last
+    if (this.cache.has(id)) {
+      const hit = this.cache.get(id);
+      this.cache.delete(id); this.cache.set(id, hit);   // most recently used last
       Object.assign(this, hit); this.scene.add(this.group); return;
     }
     const P = PROFILES[key];
@@ -369,13 +483,32 @@ export class MicroScene {
     const { W, D } = P;
     // layer geometry: y = 0 at the pial surface, negative downwards
     let y = 0;
-    const layers = P.layers.map(l => { const o = { ...l, top: y, bot: y - l.t }; y -= l.t; return o; });
+    const ks = id === key ? 1 : blockStretch(stretch);
+    const layers = P.layers.map(l0 => { const l = l0.white ? l0 : { ...l0, t: l0.t * ks }; const o = { ...l, top: y, bot: y - l.t }; y -= l.t; return o; });
     const T = -y;
     const byId = Object.fromEntries(layers.map(l => [l.id, l]));
     const ctx = {
+      has: (id) => id in byId,
       yMin: -T - 150,
       layerTop: (id) => (byId[id] ? byId[id].top : 0),
       layerBot: (id) => (byId[id] ? byId[id].bot : -T),
+    };
+
+    // In the hippocampus seen from the ventricle the layers run the other way round: the cells are
+    // grown upright, with the lacunosum-moleculare on top, and then turned upside down.
+    const turned = P.flip && {
+      has: ctx.has,
+      yMin: ctx.yMin,
+      layerTop: (id) => (byId[id] ? -T - byId[id].bot : 0),
+      layerBot: (id) => (byId[id] ? -T - byId[id].top : -T),
+    };
+    const turn = (p) => new V3(p.x, -T - p.y, p.z);
+    const make = (type, rngCell, p) => {
+      if (!turned) return GEN[type](rngCell, p, ctx);
+      const cell = GEN[type](rngCell, turn(p), turned);
+      for (const b of cell.branches) b.pts = b.pts.map(turn);
+      cell.soma.pos = turn(cell.soma.pos); cell.soma.down = true;
+      return cell;
     };
 
     const lines = new LineBuffer();
@@ -383,15 +516,16 @@ export class MicroScene {
     const cellsMeta = [];
 
     const place = (type, p, s) => {
-      const cell = GEN[type](new Rng(s), p, ctx);
+      const cell = make(type, new Rng(s), p);
       const def = CELL_TYPES[type];
       const jitterC = def.color.map(c => Math.min(1, Math.max(0, c + rng.range(-0.08, 0.08))));
       cell.color = jitterC;
       cell.axonColor = jitterC.map(c => c * 0.45);
+      cell.backProp = backProp(type);
       const rate = def.glia ? 0 : rng.range(0.08, 0.45);
       const phase = rng.next();
       lines.addCell(cell, phase, rate);
-      somaByShape[cell.soma.shape].push({ pos: cell.soma.pos, r: cell.soma.r, color: jitterC, type, phase });
+      somaByShape[cell.soma.shape].push({ pos: cell.soma.pos, r: cell.soma.r, down: cell.soma.down, color: jitterC, type, phase });
       return cell;
     };
 
@@ -448,9 +582,9 @@ export class MicroScene {
       const fl = byId[P.focal.layer];
       const fy = P.focal.type === 'purkinje' ? (fl.top + fl.bot) / 2 : (fl.top + fl.bot) / 2 + Math.min(40, fl.t * 0.2);
       const fp = new V3(0, fy, 0);
-      const cell = GEN[P.focal.type](new Rng(seed * 7919 + 3), fp, ctx);
+      const cell = make(P.focal.type, new Rng(seed * 7919 + 3), fp);
       const fcol = [1.0, 0.86, 0.55];
-      cell.color = fcol; cell.axonColor = [0.9, 0.6, 0.3];
+      cell.color = fcol; cell.axonColor = [0.9, 0.6, 0.3]; cell.backProp = backProp(P.focal.type);
       lines.addCell(cell, 0.1, 0.25);
       focal = this.buildFocal(cell, P.focal.type, rng);
       group.add(focal.group);
@@ -478,12 +612,12 @@ export class MicroScene {
         + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a *= vStag;');
     };
     const somaMeshes = [];
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3();
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), qDown = new THREE.Quaternion(0, 0, 1, 0), s = new V3();
     for (const [shape, list] of Object.entries(somaByShape)) {
       if (!list.length) continue;
       const im = new THREE.InstancedMesh(shapes[shape], somaMat, list.length);
       list.forEach((c, i) => {
-        m.compose(c.pos, q, s.setScalar(c.r));
+        m.compose(c.pos, c.down ? qDown : q, s.setScalar(c.r));
         im.setMatrixAt(i, m);
         im.setColorAt(i, new THREE.Color(...c.color));
       });
@@ -497,13 +631,14 @@ export class MicroScene {
 
     // labels (on the section plane z = 0, at the left edge of the stained neuron sample)
     const labels = layers.map(l => ({ text: l.name, pos: new V3(-W * 0.36, (l.top + l.bot) / 2, 0), minL: -3.6, maxL: -2.45, cls: 'lbl layer' }));
-    if (key !== 'whitematter' && layers.length > 1) labels.push({ text: tr('Pia-máter (superfície)'), pos: new V3(W * 0.36, 0, 0), minL: -3.6, maxL: -2.45, cls: 'lbl layer right' });
-    if (focal) labels.push({ text: tr`Neurônio em foco: ${CELL_TYPES[P.focal.type].pt}`, pos: focal.somaPos.clone().add(new V3(0, focal.somaR + 8, 0)), minL: -4.9, maxL: -3.0, cls: 'lbl focal' });
+    if (key !== 'whitematter' && layers.length > 1) labels.push({ text: P.surface, pos: new V3(W * 0.36, 0, 0), minL: -3.6, maxL: -2.45, cls: 'lbl layer right' });
+    if (P.base) labels.push({ text: P.base, pos: new V3(W * 0.36, -T, 0), minL: -3.6, maxL: -2.45, cls: 'lbl layer right' });
+    if (focal) labels.push({ text: tr`Neurônio em foco: ${CELL_TYPES[P.focal.type].pt}`, pos: focal.somaPos.clone().add(new V3(0, (P.flip ? -1 : 1) * (focal.somaR + 8), 0)), minL: -4.9, maxL: -3.0, cls: 'lbl focal' });
     if (focal?.ais) labels.push({ text: tr('Segmento inicial do axônio: aqui nasce o potencial de ação'), pos: focal.ais, minL: -4.4, maxL: -3.5 });
     if (focal?.myelin) labels.push({ text: tr('Bainha de mielina e nós de Ranvier'), pos: focal.myelin, minL: -4.2, maxL: -3.5 });
 
-    const data = { group, layers, T, W, D, P, focal, somaMeshes, somaFade, labelsSpec: labels, neurites, center: new V3(0, -T / 2, 0) };
-    this.cache.set(key, data);
+    const data = { group, layers, T, W, D, P, focal, stretch: ks, somaMeshes, somaFade, labelsSpec: labels, neurites, center: new V3(0, -T / 2, 0) };
+    this.cache.set(id, data);
     Object.assign(this, data);
     this.scene.add(group);
     this.evict();
@@ -513,7 +648,7 @@ export class MicroScene {
   // is not on screen goes, GPU buffers included; it is seeded, so building it again gives the same block.
   evict() {
     while (this.cache.size > MAX_BLOCKS) {
-      const old = [...this.cache.keys()].find(k => k !== this.profileKey);
+      const old = [...this.cache.keys()].find(k => k !== this.blockKey);
       if (old === undefined) return;
       const data = this.cache.get(old);
       this.cache.delete(old);
@@ -533,18 +668,21 @@ export class MicroScene {
     const somaGeo = cell.soma.shape === 'pyr' ? pyramidSomaGeometry(32) : new THREE.SphereGeometry(1, 24, 16);
     const sm = new THREE.Mesh(somaGeo, mat);
     sm.position.copy(cell.soma.pos); sm.scale.setScalar(cell.soma.r);
+    if (cell.soma.down) sm.rotation.z = Math.PI;
     g.add(sm);
 
     // spines: ~1 per µm of dendrite beyond the proximal shaft (density varies by cell type; human
     // Purkinje cells ~6.9/µm, Busch and Hansel 2025); at most ~12 000 are drawn
-    let density = { relay: 0.25, multipolar: 0.2, purkinje: 6.9 }[type] ?? 1.0;
+    let density = { relay: 0.25, multipolar: 0.2, pallidal: 0.25, purkinje: 6.9 }[type] ?? 1.0;
+    // the few spines of the pallidal neurons are on the thin ends of the dendrites
+    const rMax = type === 'pallidal' ? 0.6 : Infinity;
     const dendLen = dend.reduce((s, b) => s + (b.dists[b.dists.length - 1] - b.dists[0]), 0);
     density = Math.min(density, 12000 / Math.max(1, dendLen));
     const spines = [];
     const T = new V3(), n = new V3(), tmp = new V3();
     dend.forEach((b, bi) => {
       for (let i = 0; i < b.pts.length - 1; i++) {
-        if (b.dists[i] < 20) continue;
+        if (b.dists[i] < 20 || b.radii[i] > rMax) continue;
         const segLen = b.pts[i].distanceTo(b.pts[i + 1]);
         let k = segLen * density;
         while (k > 0) {
@@ -580,6 +718,7 @@ export class MicroScene {
       let w = pick.next() * wsum, v = 0;
       while (v < variants.length - 1 && (w -= variants[v].weight) > 0) v++;
       sp.variant = v; sp.inst = counts[v]++;
+      sp.fit = diveFit(dend[sp.bi], sp);
       sp.roll = pick.range(0, Math.PI * 2); sp.tint = pick.range(0.88, 1.04);
       sp.hi = false; sp.hidden = false;
       delete sp.tangent;
@@ -671,11 +810,18 @@ export class MicroScene {
     return out;
   }
 
+  // The spine to dive into near p (µm): one whose dendrite is as thick as that of the synapse scene
+  // (see diveFit), so that nothing changes size in the cross-fade. The mismatch counts as distance.
+  // A spine that is already in the centre of the view (a view link) stays.
   nearestSpine(p) {
     if (!this.focal) return -1;
-    let best = -1, bd = Infinity;
-    this.focal.spines.forEach((s, i) => { const d = s.cleft.distanceToSquared(p); if (d < bd) { bd = d; best = i; } });
-    return best;
+    let best = -1, bd = Infinity, here = -1, hd = 0.3;
+    this.focal.spines.forEach((s, i) => {
+      const d = s.cleft.distanceTo(p), c = d + 400 * s.fit;
+      if (d < hd) { hd = d; here = i; }
+      if (c < bd) { bd = c; best = i; }
+    });
+    return here >= 0 ? here : best;
   }
 
   // The spine that the view dives into is drawn with the shapes of the synapse scene (neck, head,
@@ -687,6 +833,9 @@ export class MicroScene {
     this.diveIndex = i;
     if (i < 0 || !this.focal) return;
     const sp = this.focal.spines[i];
+    // the molecules of the synapse scene have their real size only at scale 1 (nearestSpine looks for
+    // a spine that has it already, within a few %)
+    if (sp.scale !== 1) { sp.scale = 1; sp.cleft.copy(sp.base).addScaledVector(sp.axis, 1.52); }
     if (!this.diveGeo) { this.diveGeo = buildDiveGeometry(); this.diveGeo.userData.shared = true; }
     const grp = new THREE.Group();
     const mesh = new THREE.Mesh(this.diveGeo, spineMaterial());
@@ -740,6 +889,13 @@ export class MicroScene {
   }
 }
 
+const blockStretch = (k) => Math.round(Math.min(1.8, Math.max(0.5, k)) * 20) / 20;
+
+// How far (µm) an action potential runs back into the dendrites before it falls to 1/e, for the pulses
+// drawn along them. Schematic: it is strong in the trunk of pyramidal cells, and in Purkinje cells it
+// hardly leaves the soma.
+const backProp = (type) => ({ purkinje: 35, granule_cb: 40, pyr5: 350, betz: 350 }[type] ?? 220);
+
 // Frees the GPU buffers of a subtree: geometries and materials, except a shared material (keep).
 function disposeTree(root, keep) {
   const mats = new Set();
@@ -755,6 +911,15 @@ function disposeTree(root, keep) {
 const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _s = new V3();
 function spineMatrix(sp, m) {
   return m.compose(sp.base, _q.copy(sp.quat).multiply(_r.setFromAxisAngle(UP, sp.roll)), _s.setScalar(sp.scale));
+}
+
+// How badly the dendrite under a spine matches the shaft of the synapse scene (0: the same): its
+// radius against SHAFT_R at the size of that spine (the scene is drawn at the scale of the spine),
+// the spine against its true size (scale 1), and whether the branch goes on to both sides.
+function diveFit(b, sp) {
+  const r = b.radii[sp.si] + (b.radii[sp.si + 1] - b.radii[sp.si]) * sp.t, d = b.dists[sp.si] + (b.dists[sp.si + 1] - b.dists[sp.si]) * sp.t;
+  const size = Math.max(0, Math.abs(Math.log(r / (SHAFT_R * sp.scale))) - 0.05), own = Math.max(0, Math.abs(sp.scale - 1) - 0.04);
+  return size + 2 * own + (d - b.dists[0] < 5 || b.dists[b.dists.length - 1] - d < 5 ? 1 : 0);
 }
 
 // A detailed piece of dendrite (±half µm along the branch around a spine): the same centre line,

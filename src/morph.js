@@ -67,8 +67,13 @@ export function grow(rng, branches, p0, dir, len, o, depth = 0, d0 = 0, r0 = o.r
 
 /** Append neuron branches to line buffers. */
 export class LineBuffer {
-  constructor() { this.pos = []; this.col = []; this.dist = []; this.phase = []; this.rate = []; }
+  constructor() { this.pos = []; this.col = []; this.dist = []; this.phase = []; this.rate = []; this.amp = []; }
+  // The action potential starts in the initial segment of the axon (~AIS µm from the soma): along the
+  // axon it keeps its size, back over the soma and the dendrites it gets smaller with the distance
+  // (cell.backProp, µm). dist: path from the start.
   addCell(cell, phase, rate) {
+    const AIS = 25, back = cell.backProp ?? 220;
+    const path = (b, d) => (b.kind === 'axon' ? Math.abs(d - AIS) : d + AIS), amp = (b, d) => (b.kind === 'axon' ? 1 : Math.exp(-d / back));
     for (const b of cell.branches) {
       const c = b.kind === 'axon' ? cell.axonColor || cell.color.map(v => v * 0.55) : cell.color;
       const k = b.kind === 'axon' ? 1 : 0.85;
@@ -76,7 +81,8 @@ export class LineBuffer {
         const a = b.pts[i], e = b.pts[i + 1];
         this.pos.push(a.x, a.y, a.z, e.x, e.y, e.z);
         this.col.push(c[0] * k, c[1] * k, c[2] * k, c[0] * k, c[1] * k, c[2] * k);
-        this.dist.push(b.dists[i], b.dists[i + 1]);
+        this.dist.push(path(b, b.dists[i]), path(b, b.dists[i + 1]));
+        this.amp.push(amp(b, b.dists[i]), amp(b, b.dists[i + 1]));
         this.phase.push(phase, phase); this.rate.push(rate, rate);
       }
     }
@@ -87,7 +93,7 @@ export class LineBuffer {
       const a = pts[i], e = pts[i + 1], l = a.distanceTo(e);
       this.pos.push(a.x, a.y, a.z, e.x, e.y, e.z);
       this.col.push(...color, ...color);
-      this.dist.push(d, d + l); d += l;
+      this.dist.push(d, d + l); d += l; this.amp.push(1, 1);
       this.phase.push(phase, phase); this.rate.push(rate, rate);
     }
   }
@@ -98,6 +104,7 @@ export class LineBuffer {
     g.setAttribute('dist', new THREE.Float32BufferAttribute(this.dist, 1));
     g.setAttribute('phase', new THREE.Float32BufferAttribute(this.phase, 1));
     g.setAttribute('rate', new THREE.Float32BufferAttribute(this.rate, 1));
+    g.setAttribute('amp', new THREE.Float32BufferAttribute(this.amp, 1));
     const l = new THREE.LineSegments(g, material);
     l.frustumCulled = false;
     return l;
@@ -106,7 +113,7 @@ export class LineBuffer {
 
 /**
  * Neurites drawn like a Golgi impregnation over the Nissl section (dark, tinted by cell type),
- * with action potentials travelling away from the soma as bright pulses. Lines fade out near
+ * with action potentials travelling from the start of the axon as bright pulses. Lines fade out near
  * |x| = halfW so the sample of stained neurons blends into the surrounding section. While the
  * overall fade rises, each neuron appears at its own moment (from its pulse phase, see stagger()),
  * so the impregnation fills in cell by cell instead of the whole sample at once.
@@ -118,7 +125,7 @@ export function makeNeuriteMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: { time: { value: 0 }, fade: { value: 1 }, halfW: { value: 1e9 }, dark: { value: 0 } },
     vertexShader: /* glsl */`
-      attribute vec3 aColor; attribute float dist; attribute float phase; attribute float rate;
+      attribute vec3 aColor; attribute float dist; attribute float phase; attribute float rate; attribute float amp;
       uniform float time; uniform float halfW; uniform float fade; varying vec3 vColor; varying float vPulse; varying float vEdge;
       varying float vStag;
       ${STAGGER_GLSL}
@@ -127,7 +134,7 @@ export function makeNeuriteMaterial() {
         float cycle = fract(time * rate + phase);
         float front = cycle * 3000.0 - 200.0;
         float dd = dist - front;
-        vPulse = exp(-dd * dd / 3200.0) * step(0.001, rate);
+        vPulse = exp(-dd * dd / 3200.0) * step(0.001, rate) * amp;
         vColor = aColor;
         vEdge = 1.0 - smoothstep(0.7 * halfW, 1.02 * halfW, abs(position.x));
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);

@@ -100,6 +100,13 @@ navegador; `./iniciar.sh --ajuda` mostra as opções.
 Qualquer outro servidor estático também funciona, por exemplo `python3 -m http.server` ou
 `npx serve`, desde que seja aberto na pasta do projeto.
 
+### Contagem de visitas
+
+A última linha do `index.html` carrega o Cloudflare Web Analytics
+(`static.cloudflareinsights.com/beacon.min.js`), que conta as visitas à página publicada. É o único
+arquivo que o aplicativo busca fora da própria pasta, e sem internet tudo funciona do mesmo jeito. Quem
+publicar uma cópia deve apagar essa linha ou trocar o código (`token`) pelo seu.
+
 ## Níveis de escala
 
 O zoom é um só, contínuo, sem troca de cena. Funciona como um atlas histológico (no estilo do
@@ -111,7 +118,7 @@ e por fim os neurônios completos em 3D.
 | Nível | Escala | Conteúdo | Base |
 |---|---|---|---|
 | Cérebro inteiro / regiões | 30 cm a 1 cm | Superfície pial real, 68 regiões corticais (atlas Desikan-Killiany) e 32 malhas de estruturas subcorticais (tálamo, núcleos da base, hipocampo, amígdala, cerebelo, tronco, ventrículos, corpo caloso). No cerebelo, folhas e fissuras principais desenhadas por shader sobre a malha | Ressonância de um cérebro real (FreeSurfer); folhas do cerebelo procedurais |
-| Corte histológico | 2 cm a 1 mm | Plano de corte que segue o contorno real dos giros e sulcos. A coloração de Nissl é gerada na GPU: córtex com as camadas do tipo de tecido local, substância branca pálida, núcleos subcorticais e ventrículos | Malhas reais + shader procedural |
+| Corte histológico | 2 cm a 1 mm | Plano de corte que segue o contorno real dos giros e sulcos, com a espessura do córtex deste cérebro em cada ponto. A coloração de Nissl é gerada na GPU: córtex com as camadas do tipo de tecido local, substância branca pálida, hipocampo e cerebelo com as suas camadas (no cerebelo, também as folhas), núcleos subcorticais e ventrículos | Malhas reais + shader procedural |
 | Camadas e colunas | 3 mm a 0,4 mm | Corpos celulares em minicolunas (~40 µm), núcleo e nucléolo visíveis, glia e vasos. Por cima, como numa coloração de Golgi, uma amostra de neurônios completos aparece aos poucos, uma célula de cada vez | Modelo procedural baseado em histologia |
 | Neurônio | 300 µm a 30 µm | Neurônio em foco em 3D: soma, dendritos afunilados, axônio com segmento inicial e bainha de mielina | Procedural |
 | Dendrito e espinhos | 30 µm a 2 µm | Espinhos dendríticos (~1/µm) de formas variadas, sorteadas de um contínuo medido em espinhos humanos (pescoços curtos e longos, cabeças pequenas e grandes, alguns atarracados, ramificados e filopódios), cada um com o botão em passagem (*en passant*) de um axônio fino; superfície do dendrito irregular perto do espinho em foco | Procedural |
@@ -119,16 +126,29 @@ e por fim os neurônios completos em 3D.
 
 O tecido mostrado depende de onde você mergulha:
 
-- **Giro pré-central / paracentral** → córtex motor agranular com células de Betz
-- **Pós-central, Heschl** → koniocórtex sensorial (camada IV espessa)
+- **Giro pré-central** → córtex motor primário (área 4), agranular e com células de Betz, na parede do
+  sulco central e, perto da linha média, também em parte da coroa do giro; o resto do giro é córtex
+  pré-motor (área 6), sem células de Betz
+- **Frontal médio caudal e parte de trás do frontal superior** → córtex pré-motor
+- **Lóbulo paracentral** → córtex motor primário na frente, sensorial atrás
+- **Pós-central** → koniocórtex sensorial (área 3b, camada IV espessa) na parede do sulco central;
+  isocórtex de 6 camadas na coroa e atrás dela (áreas 1 e 2)
+- **Heschl** → koniocórtex sensorial
 - **Pericalcarino** → V1 com a estria de Gennari
+- **Cíngulo anterior e médio, istmo do cíngulo, parte da frente da ínsula, parte de trás do
+  orbitofrontal, polo temporal e giro para-hipocampal** → córtex límbico, sem camada IV ou só com um
+  esboço dela
+- **Entorrinal** → ilhas de células na camada II e lamina dissecans no lugar da camada IV
 - **Demais áreas corticais** → isocórtex associativo de 6 camadas
 - **Cerebelo** → folium (camada molecular, camada de Purkinje, camada granular, fibras paralelas)
-- **Hipocampo** → CA1
+- **Hipocampo** → CA1 humano, da superfície do ventrículo para dentro: álveo, estratos oriens, piramidal, radiado e lacunoso-molecular. No corte, também o subículo, o CA2, o CA3 e o giro denteado, em posições esquemáticas
 - **Caudado, putâmen, accumbens** → estriado com neurônios espinhosos médios
 - **Tálamo** → neurônios de relé
-- **Outros núcleos** → neurônios multipolares
-- **Corpo caloso, substância branca do cerebelo, ventrículos** → só axônios mielinizados e glia. Não há sinapses aí, então o zoom para nesse nível.
+- **Amígdala** → complexo basolateral, com neurônios espinhosos parecidos com piramidais
+- **Globo pálido** → neurônios grandes, quase sem espinhos, entre feixes de mielina
+- **Tronco encefálico e diencéfalo ventral** → neurônios multipolares, um tecido médio que não representa um núcleo em particular
+- **Corpo caloso, substância branca do cerebelo** → só axônios mielinizados e glia. Não há sinapses aí, então o zoom para nesse nível.
+- **Ventrículos** → líquido cefalorraquidiano, sem tecido nervoso: não há mergulho até as células.
 
 ## Controles
 
@@ -156,14 +176,26 @@ por software. Eles conferem:
 - **Viagem guiada:** vai do cérebro inteiro até a sinapse, monta o bloco de tecido do córtex motor,
   mergulha num espinho dendrítico e, no fim, o botão volta a "▶ Viagem guiada".
 - **Botão de nível "Sinapse":** chega à sinapse pelo mesmo caminho.
-- **Busca:** "pos central", sem acento nem hífen, acha e seleciona o giro pós-central.
+- **Busca:** "pos central", sem acento nem hífen, acha e seleciona o giro pós-central. O nome que
+  começa com o texto digitado vem primeiro ("ventrículo lateral" não abre o corno inferior), e os outros
+  achados aparecem no painel.
+- **Corte:** em sete cortes nos três eixos, nenhuma célula da grade é pintada como de uma estrutura em que não
+  está, os contornos do córtex só têm pontas soltas na parede medial e a superfície branca está presente.
+- **Tipo de córtex:** área 4 só no pré-central e no lóbulo paracentral, sempre com córtex pré-motor no resto do
+  pré-central; pós-central com 3b e isocórtex; entorrinal e V1 inteiros.
 - **Link da vista:** um link copiado na sinapse, aberto numa página nova, volta ao mesmo bloco de
-  tecido e ao mesmo espinho dendrítico, com o zoom e o ponto em foco iguais.
+  tecido e ao mesmo espinho dendrítico, com o zoom e o ponto em foco iguais. Um link antigo, sem versão nem espessura,
+  chega ao tecido do mesmo lugar.
 - **Celular (390 × 760):** nenhum painel cobre outro nem sai da tela, com o painel recolhido ou
   aberto, e a lista de níveis e o menu **⋯** abrem e fecham.
 - **Dois dedos:** afastar os dedos aproxima, e movê-los juntos arrasta a vista na mesma medida.
 - **Seleção rápida:** a seleção por raio (índice de blocos de triângulos) acha a mesma estrutura, no
   mesmo ponto, que a do three.js, que testa os triângulos um a um.
+- **Mergulho em cada estrutura:** "Mergulhar nesta região" chega ao tecido da própria estrutura nas 94
+  que têm tecido; os ventrículos não têm o botão.
+- **Blocos de tecido:** o espinho do mergulho fica num dendrito da espessura do da cena da sinapse, em
+  todos os tecidos, as moléculas ficam no tamanho real (escala 1), a sinapse do cerebelo não tem NMDA, as células
+  de Betz ficam só na camada Vb e as camadas do hipocampo têm a ordem e as espessuras do CA1 humano.
 - **Reduzir movimento:** com a preferência ligada, a sinapse não dispara sozinha.
 - **Janela "Dados e fontes":** o foco entra nela, o Tab não sai dela e o Esc devolve o foco ao botão.
 - **Em inglês (`?lang=en`):** em nenhum nível sobra texto em português na tela, e nenhum texto ficou sem tradução; os dados (regiões, tecidos, tipos celulares, etapas da sinapse) estão todos traduzidos; a janela de fontes vem do `README.en.md`; a busca aceita nomes nos dois idiomas; e o botão do idioma recarrega a página na mesma vista.
@@ -197,6 +229,12 @@ cerca de 506 mil vértices e 890 mil triângulos (3,4 MB compactados; 8,4 MB dep
 
 O cérebro inteiro mede cerca de 139 × 170 × 124 mm.
 
+`data/white.mesh.gz` (1,2 MB) guarda a superfície da substância branca do mesmo cérebro, que é o limite
+interno do córtex. O FreeSurfer cria a superfície pial empurrando para fora os vértices da branca, então
+as duas têm os mesmos vértices e triângulos, na mesma ordem: o arquivo só guarda as posições. A
+distância entre as duas é a espessura do córtex, que o corte histológico usa ponto a ponto. Se esse
+arquivo faltar, o corte usa a espessura média de cada tipo de córtex.
+
 **Formato:** as posições dos vértices são inteiros em centésimos de milímetro (precisão de
 0,01 mm, muito acima da resolução da ressonância, de ~1 mm). Os índices dos triângulos apontam para
 esses vértices. Dentro do gzip, para cada malha em sequência, vêm primeiro as posições (todos os x,
@@ -225,25 +263,42 @@ Para regenerar `data/`, baixe `pial_DK_obj.tar.bz2` e `subcortical_obj.tar.bz2` 
 powershell -File tools\convert-meshes.ps1 -CortexDir <pasta pial_DK_obj> -SubDir <pasta subcortical_obj>
 ```
 
+Depois, com `white_DK_obj.tar.bz2` (do mesmo endereço) extraído, rode o conversor da superfície branca, que
+acrescenta a entrada dela ao `data/brain.json` e também confere cada valor antes de gravar:
+
+```powershell
+powershell -File tools\convert-white.ps1 -WhiteDir <pasta white_DK_obj>
+```
+
 ## Precisão
 
 O que segue dados publicados, o que vem de outra espécie e o que é aproximação.
 
 **Real (das malhas):** a forma e a posição de todo o córtex e das estruturas subcorticais, a
-divisão do córtex em 68 regiões, os giros e sulcos que o corte histológico acompanha e as
-dimensões do cérebro.
+divisão do córtex em 68 regiões, os giros e sulcos que o corte histológico acompanha, a espessura do
+córtex em cada ponto do corte e as dimensões do cérebro.
 
 ### Córtex e células
 
-- **Espessura do córtex.** Os perfis somam 2,5 mm (associativo), 3,5 mm (motor), 2,0 mm (sensorial)
-  e 1,8 mm (V1). No atlas de von Economo e Koskinas, o giro pré-central (área FA) tem 3,5 a 4,5 mm e
+- **Espessura do córtex.** No corte, ela é a distância entre as superfícies pial e branca deste cérebro,
+  obtidas da ressonância. A medida em cada ponto é a do FreeSurfer (Fischl e Dale 2000): a média das
+  distâncias mais curtas de uma superfície à outra, nos dois sentidos, com teto de 5 mm. Médias por região
+  (hemisfério esquerdo e direito): pericalcarino 1,5 e 2,0 mm; pós-central 2,5 e 2,5; pré-central 2,9 e 2,9;
+  ínsula 3,5; entorrinal 4,5 e 4,1; quase todas as outras, de 2,5 a 3,3 mm. O corte mede só dentro do seu
+  plano: no alto de um giro, o valor pode passar um pouco do real. Onde o plano corta o córtex de viés, a faixa aparece mais larga, como numa lâmina real; o
+  painel dá a espessura corrigida. O bloco de tecido usa a espessura do ponto do mergulho: as camadas do
+  perfil são esticadas ou encurtadas todas na mesma proporção.
+- **Espessura média de cada tipo.** Sem estiramento, os perfis somam 2,5 mm (associativo), 3,5 mm (motor), 2,0 mm
+  (sensorial) e 1,8 mm (V1). A ressonância e a histologia não dão os mesmos valores: o pré-central deste
+  cérebro tem 2,9 mm, abaixo da faixa histológica. No atlas de von Economo e Koskinas, o giro pré-central (área FA) tem 3,5 a 4,5 mm e
   o sulco calcarino, 1,8 a 2,3 mm. No BigBrain (o cérebro de um homem de 65 anos, cortado e
   digitalizado a 20 µm), o pré-central passa de 4,5 mm e o calcarino fica entre 1,67 e 2,86 mm
   (Wagstyl et al. 2020). O córtex motor do modelo está na ponta fina dessa faixa.
 - **Espessura das camadas.** No perfil associativo, as camadas I a VI ocupam 9, 7, 30, 9, 18 e 27 %
   da espessura. Nas camadas marcadas à mão para treinar a segmentação do BigBrain, as médias,
   convertidas para a soma das seis camadas, são 10, 8, 29, 8, 21 e 25 %. É uma média de exemplos de
-  treino, não do atlas inteiro. O mesmo trabalho descreve a camada III espessa no córtex motor e
+  treino, não do atlas inteiro. No motor, a camada IV do modelo é só um vestígio; García-Cabezas e Barbas
+  (2014) defendem que a área 4 de primatas adultos tem camada IV. O mesmo trabalho do BigBrain descreve a camada III espessa no córtex motor e
   fina em V1, e a camada IV larga e subdividida em V1, como nos perfis. As espessuras dos outros
   perfis não foram conferidas camada a camada.
 - **Minicolunas.** As células do corte se alinham em colunas a cada 40 µm. No ser humano, as
@@ -253,7 +308,7 @@ dimensões do cérebro.
   glia (20.139 oligodendrócitos e 5.474 astrócitos), além das células dos vasos. Dos neurônios,
   65,5 % têm espinhos (quase todos piramidais) e 29,1 % são interneurônios sem espinhos. O painel do
   córtex associativo usa esses números. O modelo não desenha todas essas células: o corte de Nissl
-  tem uma ocupação por camada escolhida a olho, e a amostra de Golgi tem algumas dezenas de
+  tem uma ocupação por camada escolhida a olho, com ~1,7 célula da glia por neurônio, e a amostra de Golgi tem algumas dezenas de
   neurônios por camada.
 - **Quantas sinapses.** Na camada III do giro temporal médio, contadas em 3D por FIB-SEM, há
   0,60 ± 0,11 sinapse por µm³ (0,49 em autópsias e 0,66 em biópsias); 93 % são assimétricas
@@ -285,15 +340,25 @@ dimensões do cérebro.
   0,68 µm), menores que as medianas humanas.
 - **Células de Purkinje.** No ser humano, a árvore costuma partir de 2 ou 3 troncos (Masoli et al.
   2024), tem 6 a 7 cm de dendritos e ~6,9 espinhos por µm, contra 4,9 no camundongo; estimam-se 500
-  mil a 1 milhão de entradas por célula (Busch e Hansel 2025, vistos em resumo). O modelo usa 2 ou 3
+  mil a 1 milhão de entradas por célula (Busch e Hansel 2025, vistos em resumo). As duas fontes discordam:
+  Masoli et al. mediram ~2 cm de dendritos e ~2 espinhos por µm, cerca de três vezes menos. O aplicativo usa os
+  valores de Busch e Hansel, que também descrevem células humanas com mais de uma fibra trepadeira (a regra
+  clássica, de roedores, é uma só). O modelo usa 2 ou 3
   troncos e a densidade humana, mas a árvore desenhada é bem menor e o desenho para em ~12 mil
   espinhos. As ~175 mil sinapses de fibras paralelas no rato são de Napper e Harvey (1988).
 - **Células de Betz.** O corpo celular tem 60 a 110 µm de comprimento (Braak e Braak 1976, citado
-  num trabalho de 2021), e as células de Betz são ~1/10 dos piramidais da camada Vb (Rivara et al.
-  2003, visto em resumo). O soma piramidal do modelo tem 64 a 89 µm de altura e 50 a 70 µm de largura.
+  por Szocsics et al. 2021), e as células de Betz são ~1/10 dos piramidais da camada Vb (Rivara et al.
+  2003, visto em resumo). No bloco motor, a camada V está dividida em Va e Vb, e só a Vb tem células de Betz, 1
+  em cada 10 piramidais. O soma piramidal do modelo tem 64 a 89 µm de altura e 50 a 70 µm de largura.
 - **Estriado.** Em roedores, ~95 % dos neurônios são espinhosos médios. No estriado dorsal humano,
   os interneurônios foram 10,67 % dos núcleos de neurônios sequenciados (Garma et al., versão de
   2023 do trabalho publicado em 2024; visto em resumo), o que dá ~89 % de espinhosos médios.
+- **Outros tipos celulares.** Interneurônios VIP, que no córtex humano são quase um terço dos
+  interneurônios (Fang et al. 2022, visto em resumo), aparecem nas camadas II e III. Os astrócitos têm ~140 µm de diâmetro, 2,6
+  vezes o do camundongo (Oberheim et al. 2009, visto em resumo). Os dendritos do globo pálido são quase sem espinhos
+  (Sato et al. 2000, visto em resumo), e os neurônios principais da amígdala basolateral se parecem com
+  piramidais (Rasia-Filho et al. 2021, visto em resumo). Ilhas da camada II e lamina dissecans do entorrinal
+  seguem a descrição clássica. As proporções de células desses blocos são aproximadas.
 - **Números do cérebro inteiro.** Em quatro cérebros de homens de 50 a 71 anos, Azevedo et al. (2009)
   contaram 86,1 ± 8,1 bilhões de neurônios: 69,0 ± 6,7 bilhões no cerebelo (80 %) e 16,3 ± 2,2
   bilhões no córtex cerebral (19 %), que tem 82 % da massa do encéfalo. Contaram também 84,6 ± 9,8
@@ -310,14 +375,18 @@ dimensões do cérebro.
   conexões explícitas.
 - **Fisiologia do neurônio.** Nos piramidais humanos das camadas II e III, a capacitância específica da
   membrana é 0,47 ± 0,03 µF/cm² nos modelos e 0,51 ± 0,11 µF/cm² medida em patches nucleados, contra
-  ~1 µF/cm² nos roedores (Eyal et al. 2016). Os dendritos geram potenciais de ação de Ca²⁺ (dCaAPs) de
+  ~1 µF/cm² nos roedores (Eyal et al. 2016). Beaulieu-Laroche et al. (2018) não acharam essa diferença: na
+  camada V, mediram ~0,9 µF/cm² também no ser humano. O painel cita os dois resultados. Os dendritos geram potenciais de ação de Ca²⁺ (dCaAPs) de
   43,8 ± 13,8 mV e 4,4 ± 1,4 ms de largura, que o TTX não bloqueia e o Cd²⁺ abole; o potencial de ação
   que volta pelo dendrito decai com constante de comprimento de 290 µm (Gidon et al. 2020). Nos
   piramidais da camada V humana, a resistência de entrada dos dendritos distais é de 35,1 MΩ
   (mediana), contra 15,7 MΩ no rato, com registros até 1.834 µm do soma (Beaulieu-Laroche et al.
   2018). O neurônio em foco mostra o segmento inicial do axônio (~40 µm) e, nos axônios mielinizados,
   internodos de 80 µm separados por nós de ~1 µm; esses comprimentos são aproximados. A alta densidade
-  de canais de Na⁺ no segmento inicial é de Kole et al. (2008), vista em resumo.
+  de canais de Na⁺ no segmento inicial é de Kole et al. (2008), vista em resumo. Os pulsos desenhados nascem ali
+  e perdem brilho ao voltar pelos dendritos, com uma constante de comprimento escolhida por tipo celular: curta
+  na célula de Purkinje, longa nos piramidais da camada V. Os textos dos outros tipos celulares (Purkinje, CA1,
+  tálamo, estriado, pálido, amígdala, entorrinal) são de conhecimento geral, sobretudo de roedores.
 - **Morfologias.** Os neurônios são gerados por regras (ramificação, afunilamento, direção
   preferida), com comprimentos e tamanhos de soma típicos de cada tipo. Não são reconstruções de
   células reais. Como numa coloração de Golgi, só uma pequena amostra aparece completa.
@@ -335,6 +404,7 @@ dimensões do cérebro.
 | Volume do botão | ~0,5 µm³ | 0,086 µm³ (CA1 de camundongo); 0,16 µm³ (camada 4 humana); 0,63 µm³ (camada 5 humana) | Schikorski e Stevens 1997; Yakoubi et al. 2019 |
 | Sinapses envolvidas por astrócito | sim | ~80 % (camada 4 humana) | Yakoubi et al. 2019 |
 | Espinhos com aparelho do espinho | sim | ~40–50 % (camada 4 humana) | Yakoubi et al. 2019 |
+| Vesículas que se fundem por disparo | 0 a 3, sorteadas (nenhuma em 20 % das vezes, uma em 40 %, duas em 28 %, três em 12 %) | não medido nas fontes lidas; a proporção é uma escolha do modelo, para mostrar que a liberação varia e às vezes falha | — |
 | Complexo SNARE | 10 nm, 3 por vesícula ancorada | o complexo completo tem 12 nm; a vesícula tem ~70 sinaptobrevinas e ~15 sinaptotagminas, das quais só uma parte forma complexos | Takamori et al. 2006 |
 | Tempo da liberação | etapas 2 a 5 | à temperatura fisiológica, a fusão vem ~60 µs depois da entrada de Ca²⁺ e a resposta começa ~150 µs depois do início do potencial de ação (cerebelo de rato) | Sabatini e Regehr 1996 (resumo) |
 | Receptores AMPA / NMDA | 34 / 11 | nas sinapses do CA1 de rato, 8 a 9 partículas de ouro por sinapse para AMPA e 6 a 10 para NMDA; quase todas as sinapses têm NMDA, e ~12 % não têm AMPA | Racca et al. 2000 |
@@ -345,7 +415,18 @@ receptores por sinapse não foi achado nos textos lidos, e as dezenas do modelo 
 O modelo fica entre a sinapse de roedor e a humana: a zona ativa e o botão são maiores que no
 camundongo e perto dos da camada 5 humana, as vesículas ancoradas são as do camundongo, e o número
 de vesículas no botão é bem menor que o humano, para a cena continuar leve. O espinho e o botão em
-foco são de uma sinapse excitatória típica, não de uma camada em particular.
+foco são de uma sinapse excitatória típica do córtex, não de uma camada em particular. As moléculas têm
+sempre o mesmo tamanho: o zoom só mergulha em espinhos com as medidas da cena.
+
+**Outros tecidos.** No cerebelo, a cena muda para a sinapse entre uma fibra paralela e a célula de Purkinje:
+sem receptores NMDA funcionais no adulto, com AMPA e mGluR1 (Hoxha et al. 2016, visto em resumo), glia de Bergmann e
+depressão de longo prazo. No tálamo, no globo pálido e nos outros núcleos, a cena continua a ser a do córtex,
+e o painel avisa em que a sinapse de lá é diferente (glomérulos, sinapses direto no dendrito, entradas GABAérgicas).
+
+**Receptores e reciclagem.** O receptor NMDA tem dois sítios de glutamato e dois de coagonista (glicina ou
+D-serina), estes já ocupados, e só abre com os dois de glutamato ocupados e a membrana despolarizada, que
+expulsa o Mg²⁺ de volta para a fenda. A animação mostra a endocitose por clatrina; a ultrarrápida, sem
+clatrina, de 50 a 100 ms (Watanabe et al. 2013, em camundongos, visto em resumo), é só citada no texto.
 
 A fenda de ~20 nm atravessada "em menos de 1 µs" é uma conta, não uma medida: com o coeficiente de difusão do glutamato
 estimado na fenda, ~0,33 µm²/ms (Nielsen et al. 2004, citado por Zheng et al. 2008; em solução livre,
@@ -356,19 +437,23 @@ simplificadas (grupos de esferas e cilindros), não estruturas atômicas.
 
 **Fisiologia da conexão.** Entre piramidais das camadas II e III do giro temporal médio humano, a
 34 °C, 14 % dos pares testados estavam ligados (25 de 185), e as conexões humanas não falharam (0 %,
-contra 25 % no camundongo) e foram ~3 vezes mais fortes (Hunt et al. 2023). Os valores medianos usados
-no painel e no gráfico de tempo real (PPSE de 1,12 mV, subida de 2,6 ms, decaimento de 31,3 ms, ~4
-contatos por conexão, probabilidade de liberação de 0,55) vêm da parte de resultados vista só em
-resumo. O gráfico liga cada etapa da animação a um tempo real aproximado, com os 60 µs e 150 µs de
-Sabatini e Regehr (1996) e o PPSE de Hunt et al. (2023); a duração da reciclagem ("segundos") não foi
-conferida.
+contra 25 % no camundongo) e foram ~3 vezes mais fortes (Hunt et al. 2023). O painel e o gráfico de tempo
+real usam os valores do artigo: PPSE de 1,12 mV e subida de 2,6 ms (de 10 a 90 %), que são medianas;
+decaimento de 31,3 ms e ~4 contatos por conexão, que são médias (os contatos, de só 5 conexões). O artigo
+também dá 0,55, mas é o parâmetro de utilização (U) de um modelo de plasticidade, não uma probabilidade
+de liberação medida. A curva do gráfico tem essa mesma subida e chega ao pico ~5 ms depois do começo do PPSE.
+O gráfico liga cada etapa da animação a um tempo real aproximado, com os 60 µs e 150 µs de
+Sabatini e Regehr (1996) e o PPSE de Hunt et al. (2023); a duração da reciclagem por clatrina ("segundos")
+não foi conferida.
 
 ### Outras aproximações
 
 - *Corte histológico.* A coloração de Nissl é gerada por um shader a partir das malhas; não são
-  imagens de lâminas reais. A superfície do córtex não tem a parede medial (a região sem área no atlas
-  é descartada pelo FreeSurfer), então o lado de dentro do cérebro é decidido pelo número de
-  enrolamento da superfície, que continua correto mesmo com esse buraco.
+  imagens de lâminas reais. O lado de dentro do córtex e da substância branca é decidido pelo número de
+  enrolamento das duas superfícies. Elas não têm a parede medial (a região sem área no atlas foi
+  descartada na conversão): ali o corte liga as pontas soltas dos contornos por linhas retas. Onde o plano
+  corre ao longo do córtex, longe das duas superfícies, a profundidade das camadas é estimada pelo ângulo entre
+  a superfície e o corte.
   As colunas de células seguem a distância ao longo da pia, por isso ficam perpendiculares à
   superfície em todo o giro.
 - *Superfície de perto.* As malhas têm resolução de ~1 mm. Abaixo de alguns centésimos de
@@ -389,13 +474,34 @@ conferida.
     secundária e posterolateral, em ângulos aproximados, sem medir este cérebro;
   - nada de folhas onde o cerebelo encosta no tronco encefálico (pedúnculos).
 
-  As folhas mudam só a luz e a cor; o contorno, a seleção e o corte continuam sendo os da malha.
-- *Tipo de tecido de cada região* (lista em "Níveis de escala"): escolhido pela região do atlas,
-  sem medir a citoarquitetura deste cérebro. Algumas regiões recebem um perfil simplificado: o córtex
-  entorrinal e o para-hipocampal, que não são isocórtex típico, usam o perfil associativo de 6 camadas;
-  o giro lingual e o cúneo, que têm parte do V1, também.
+  Na superfície, as folhas mudam só a luz e a cor; o contorno e a seleção continuam sendo os da malha.
+  No corte histológico, as mesmas fissuras entram no tecido como fendas finas, e as camadas molecular,
+  de Purkinje e granular acompanham cada folha até a substância branca. A profundidade dos sulcos é
+  ilustrativa, e a substância branca no centro das folhas também é desenhada, pois a malha não a tem.
+- *Hipocampo.* As espessuras das camadas são as médias medidas no CA1 de cérebros humanos: álveo 340 µm,
+  oriens 60, piramidal 1.130, radiado 550 e lacunoso-molecular 620 (Montero-Crespo et al. 2020). A malha é
+  um contorno liso, sem as subdivisões, que a ressonância de 1 mm não separa. O corte põe os subcampos pela
+  posição em volta do eixo longo do hipocampo, num plano coronal: CA1 do lado do ventrículo e embaixo, CA2 e
+  CA3 em cima, subículo embaixo e para dentro, giro denteado e fímbria do lado medial. Cada um tem camadas
+  mais finas e mais ou menos densas que as do CA1, com proporções escolhidas a olho. É um esquema do corpo do
+  hipocampo: a cabeça, a cauda e o enrolamento real das camadas não aparecem. O bloco de tecido é sempre CA1.
+- *Espinho do mergulho.* A sinapse é uma cena só, com um dendrito de ~1 µm de diâmetro. O zoom escolhe, no
+  neurônio em foco, um espinho num dendrito dessa espessura, para nada mudar de tamanho na passagem de
+  um nível ao outro; por isso ele pode não ser o mais próximo do centro da tela.
+- *Tipo de tecido de cada região* (lista em "Níveis de escala"): a ressonância não mostra a
+  citoarquitetura, e as regiões do atlas seguem os giros, não as áreas. Dentro de algumas regiões, o tipo muda
+  por regras de posição, em `src/tissue.js`: a área 4 vai até 4 mm do giro pós-central na parte lateral do
+  pré-central e até 12 mm perto da linha média; a área 3b, até 6 mm do pré-central; a área 6, até 26 mm à
+  frente da área motora; a ínsula, o orbitofrontal e o cíngulo posterior são divididos por planos. Os limites reais variam
+  muitos milímetros de uma pessoa para outra. As distâncias foram escolhidas para este projeto. O perfil
+  "límbico" é um só para áreas agranulares e disgranulares bem diferentes entre si. O giro lingual e
+  o cúneo, que têm parte do V1, usam o perfil associativo, e em Heschl todo o giro é koniocórtex. Para uma
+  classificação feita na histologia, veja García-Cabezas et al. (2020) e Scholtens et al. (2015).
+- *Núcleos.* O tálamo não tem o núcleo reticular, a amígdala mostra só o complexo basolateral, os dois
+  segmentos do globo pálido são uma malha só, e o tronco encefálico é um tecido médio, sem os seus núcleos e tratos.
 - *Metadados das regiões.* Nomes, funções e áreas de Brodmann foram escritos a partir de
-  conhecimento geral de neuroanatomia; a correspondência com Brodmann é aproximada.
+  conhecimento geral de neuroanatomia; a correspondência com Brodmann é aproximada. As áreas 13 a 16, que alguns
+  atlas põem na ínsula, vêm da numeração do macaco, não do mapa humano de Brodmann.
 - *Organização dos circuitos.* Fibras paralelas perpendiculares às árvores de Purkinje, células
   candelabro no segmento inicial do axônio, Martinotti projetando para a camada I etc. seguem a
   descrição clássica, sem medidas.
@@ -408,6 +514,8 @@ favicon.svg               ícone da aba do navegador
 og-image.png              imagem da pré-visualização do link (1200 × 630), feita por tools/og-card.html
 src/main.js               vista única em mm (float64), referenciais de cada escala, inclinação e corte automáticos, voos, UI; só redesenha quando algo muda
 src/brain.js              cena macro (mm): malhas reais, sombreamento de sulcos, seleção, cortes
+src/folia.js              folhas e fissuras do cerebelo: as mesmas na superfície, no corte e no bloco de tecido
+src/tissue.js             tipo de córtex em cada ponto da superfície (regras de posição dentro das regiões)
 src/section.js            corte histológico: shader da coloração de Nissl e consulta do tecido sob um ponto
 src/section-worker.js     fatia das malhas reais e grade de aceleração, num Web Worker (o zoom não trava)
 src/micro.js              cena micro (µm): perfis de tecido, tipos celulares, neurônio em foco
@@ -420,8 +528,10 @@ src/i18n.js               idioma da página; troca cada texto pela tradução
 src/en.js                 os textos em inglês, pela frase em português
 sources.en.html           janela "Data and sources", gerada a partir do README.en.md
 data/brain.mesh.gz|json   malhas compactadas (3,4 MB) e índice
+data/white.mesh.gz        superfície da substância branca (1,2 MB), limite interno do córtex
 data/LICENSE-meshes.txt   licença das malhas (CC BY-SA 3.0)
 tools/convert-meshes.ps1  conversor OBJ → binário → brain.mesh.gz
+tools/convert-white.ps1   conversor da superfície branca → white.mesh.gz, com verificação
 tools/compress-brain.ps1  compressor sem perdas do binário (diferenças + gzip), com verificação
 tools/build-sources.ps1   copia "Origem dos dados" e "Bibliografia" dos dois README para a janela "Dados e fontes"
 tools/og-card.html        cartão de pré-visualização do link (fotografado num navegador sem janela)
@@ -435,7 +545,7 @@ tests/                    testes de navegador (Playwright): carregamento, viagem
 LICENSE.txt               licença MIT do código
 ```
 
-Links de vista (botão "Copiar link") ficam depois do `#`: `T` é o ponto em foco (mm), `L` o zoom, `o` os ângulos da órbita, `n` a normal da superfície, `b`, `k` e `bm` o bloco de tecido, e `sel`, `cor`, `ver`, `op` e `corte` os controles do cérebro. Colar um link na mesma aba também funciona.
+Links de vista (botão "Copiar link") ficam depois do `#`: `T` é o ponto em foco (mm), `L` o zoom, `o` os ângulos da órbita, `n` a normal da superfície, `b`, `k`, `bm` e `e` o bloco de tecido (`e` é o estiramento da espessura), `v` a versão do link, e `sel`, `cor`, `ver`, `op` e `corte` os controles do cérebro. Colar um link na mesma aba também funciona.
 
 URLs de depuração: `?L=-2.8&at=ctx.lh.precentral&depth=1.7` vai direto a um nível de zoom (log10
 do campo de visão em metros) sobre uma estrutura, `depth` em mm abaixo da superfície.
@@ -451,16 +561,19 @@ inglês, `sources.en.html`, é gerada do mesmo jeito a partir das seções "Data
 
 | Dado | Origem | Como entrou no projeto | Onde é usado |
 |---|---|---|---|
+| Superfície da substância branca (limite interno do córtex) | *Brain for Blender*: arquivo `white_DK_obj.tar.bz2`, do mesmo cérebro | `tools/convert-white.ps1` guarda só as posições dos vértices, sem perdas → `data/white.mesh.gz` | Espessura do córtex no corte e no bloco de tecido |
 | Malhas 3D: superfície pial com 68 regiões corticais e 32 estruturas subcorticais (~506 mil vértices, ~890 mil triângulos) | *Brain for Blender*, Anderson M. Winkler (brainder.org): arquivos `pial_DK_obj.tar.bz2` e `subcortical_obj.tar.bz2`. Um único cérebro real, com média de 12 aquisições de ressonância processadas no FreeSurfer | `tools/convert-meshes.ps1` e `tools/compress-brain.ps1` convertem os OBJ em binário compacto e o compactam sem perdas, sem editar a geometria → `data/brain.mesh.gz` e `data/brain.json` | Cérebro inteiro, regiões, cortes, corte histológico |
 | Divisão do córtex em 34 regiões por hemisfério | Atlas Desikan-Killiany, aplicado pelo FreeSurfer (já vem nas malhas) | Nomes das malhas | Regiões, cores, busca |
 | Estruturas subcorticais (tálamo, núcleos da base, hipocampo, amígdala, cerebelo, tronco, ventrículos, corpo caloso) | Segmentação automática do FreeSurfer (`aseg`), já nas malhas | Nomes das malhas | Estruturas internas, busca |
 | Nomes, lobos, áreas de Brodmann, descrições e funções | Escritos para este projeto a partir de conhecimento geral de neuroanatomia. A correspondência entre as regiões Desikan-Killiany e as áreas de Brodmann é aproximada | `src/regions.js` | Painel de informações, busca |
+| Tipo de córtex dentro de cada região (área 4 e 6, 3b, agranular ou granular) | Regras de posição escritas para este projeto, a partir de conhecimento geral de citoarquitetura; os limites não foram medidos neste cérebro | `src/tissue.js` | Corte, bloco de tecido |
 | Corte histológico com coloração de Nissl | Gerado na GPU por um shader procedural a partir das malhas. Não são imagens de lâminas reais. O estilo visual se inspira no brainmaps.org, mas nenhum dado de lá foi usado | `src/section.js`, `src/section-worker.js` | Nível do corte histológico |
-| Espessura do córtex e das camadas | Atlas de von Economo e Koskinas e BigBrain, como relatados em Wagstyl et al. 2020; proporções das camadas conferidas no perfil associativo | `src/micro.js` (perfis), `src/section.js` | Corte, camadas e colunas |
+| Espessura média de cada tipo de córtex e proporção das camadas | Atlas de von Economo e Koskinas e BigBrain, como relatados em Wagstyl et al. 2020; proporções das camadas conferidas no perfil associativo | `src/micro.js` (perfis), `src/section.js` | Corte, camadas e colunas |
+| Espessura das camadas do hipocampo | CA1 de cérebros humanos (Montero-Crespo et al. 2020). A posição dos outros subcampos é um esquema deste projeto | `src/micro.js` (perfil), `src/section.js` | Corte, camadas |
 | Largura das minicolunas | Faixa humana de 35 a 60 µm (Buxhoeveden e Casanova 2002, visto em resumo) | `src/section.js` | Corte (colunas de células) |
 | Número de neurônios, de células da glia e de sinapses no encéfalo e no córtex humano | Azevedo et al. 2009, H01 (Shapson-Coe et al. 2024) e contagem por FIB-SEM (Cano-Astorga et al. 2021) | Textos de `src/micro.js` e `src/main.js` | Painéis do cérebro, do córtex e da sinapse |
 | Espinhos humanos, células de Purkinje, células de Betz, neurônios do estriado | Ofer et al. 2022 e Eyal et al. 2018 (com os dados de Benavides-Piccione et al. 2013); Shepherd e Harris 1998 (botões, visto em resumo); Busch e Hansel 2025 e Masoli et al. 2024; Rivara et al. 2003; Garma et al. 2024 (os quatro últimos vistos em resumo) | Parâmetros e textos de `src/micro.js`; formas dos espinhos e dos botões em `src/spines.js` | Bloco de tecido, neurônio em foco, dendrito e espinhos |
-| Dimensões e composição da sinapse | CA1 de camundongo (Schikorski e Stevens 1997), botões das camadas 4 e 5 do córtex humano (Yakoubi et al. 2019), vesículas sinápticas (Takamori et al. 2006), receptores (Racca et al. 2000), tempo da liberação (Sabatini e Regehr 1996), transportadores (Lehre e Danbolt 1998); tabela em "Precisão" | `src/synapse.js` | Nível da sinapse |
+| Dimensões e composição da sinapse | CA1 de camundongo (Schikorski e Stevens 1997), botões das camadas 4 e 5 do córtex humano (Yakoubi et al. 2019), vesículas sinápticas (Takamori et al. 2006), receptores (Racca et al. 2000), tempo da liberação (Sabatini e Regehr 1996), transportadores (Lehre e Danbolt 1998), sinapse do cerebelo (Hoxha et al. 2016); tabela em "Precisão" | `src/synapse.js` | Nível da sinapse |
 | Circuito da coluna, fisiologia do neurônio e da conexão sináptica | Thomson e Lamy 2007, Eyal et al. 2016, Gidon et al. 2020, Beaulieu-Laroche et al. 2018, Hunt et al. 2023; tabela e notas em "Precisão" | Textos de `src/main.js`; segmento inicial e mielina em `src/micro.js`; gráfico de tempo real em `src/main.js` | Camadas e colunas, neurônio, sinapse |
 | Formas das células, das moléculas e dos circuitos | **Modelos procedurais**, gerados por regras e com sementes fixas; formas simplificadas, não reconstruções nem estruturas atômicas | `src/micro.js`, `src/morph.js`, `src/spines.js`, `src/synapse.js`, `src/cellshape.js` | Níveis micro e nano |
 | Textos em português e em inglês | Escritos para este projeto | `src/regions.js`, `src/micro.js`, `src/synapse.js`, `src/main.js`, `src/en.js` | Toda a interface |
@@ -474,11 +587,14 @@ inglês, `sources.en.html`, é gerada do mesmo jeito a partir das seções "Data
 - Winkler, A. M. *Brain for Blender*. brainder.org. <https://brainder.org/research/brain-for-blender/>
   (licença CC BY-SA 3.0; aviso em `data/LICENSE-meshes.txt`).
 - Fischl, B. FreeSurfer. *NeuroImage*, 62(2), 774–781, 2012.
+  <https://doi.org/10.1016/j.neuroimage.2012.01.021>
 - Desikan, R. S.; Ségonne, F.; Fischl, B. et al. An automated labeling system for subdividing the
   human cerebral cortex on MRI scans into gyral based regions of interest. *NeuroImage*, 31(3),
   968–980, 2006.
+  <https://doi.org/10.1016/j.neuroimage.2006.01.021>
 - Fischl, B.; Salat, D. H.; Busa, E. et al. Whole brain segmentation: automated labeling of
   neuroanatomical structures in the human brain. *Neuron*, 33(3), 341–355, 2002.
+  <https://doi.org/10.1016/S0896-6273(02)00569-X>
 - Brodmann, K. *Vergleichende Lokalisationslehre der Grosshirnrinde*. Leipzig: J. A. Barth, 1909.
 
 ### Sobre o córtex e as células humanas
@@ -516,6 +632,9 @@ Lidos (no todo ou em parte) durante a criação:
 - Sereno, M. I.; Diedrichsen, J.; Tachrount, M.; Testa-Silva, G.; d'Arceuil, H.; De Zeeuw, C. The
   human cerebellum has almost 80% of the surface area of the neocortex. *PNAS*, 117(32),
   19538–19543, 2020 (texto principal; o apêndice não foi lido). <https://doi.org/10.1073/pnas.2002896117>
+- Montero-Crespo, M.; Dominguez-Alvaro, M.; Rondon-Carrillo, P.; Alonso-Nanclares, L.; DeFelipe, J.;
+  Blazquez-Llorca, L. Three-dimensional synaptic organization of the human hippocampal CA1 field.
+  *eLife*, 9, e57013, 2020 (espessuras das camadas). <https://doi.org/10.7554/eLife.57013>
 
 Vistos só em resumos de busca, sem ler o texto completo:
 
@@ -523,29 +642,56 @@ Vistos só em resumos de busca, sem ler o texto completo:
   935–951, 2002. <https://doi.org/10.1093/brain/awf110>
 - Benavides-Piccione, R. et al. Age-based comparison of human dendritic spine structure using
   complete three-dimensional reconstructions. *Cerebral Cortex*, 23, 1798–1810, 2013.
+  <https://doi.org/10.1093/cercor/bhs154>
 - Busch, S. E.; Hansel, C. Non-allometric expansion and enhanced compartmentalization of Purkinje cell
-  dendrites in the human cerebellum. *eLife*, 14, RP105013, 2025. <https://elifesciences.org/articles/105013>
+  dendrites in the human cerebellum. *eLife*, 14, RP105013, 2025. <https://doi.org/10.7554/eLife.105013>
 - Masoli, S. et al. Human Purkinje cells outperform mouse Purkinje cells in dendritic complexity and
-  computational capacity. *Communications Biology*, 2024. <https://pmc.ncbi.nlm.nih.gov/articles/PMC10761885/>
+  computational capacity. *Communications Biology*, 7, 5, 2024. <https://doi.org/10.1038/s42003-023-05689-y>
 - Rivara, C. B.; Sherwood, C. C.; Bouras, C.; Hof, P. R. Stereologic characterization and spatial
   distribution patterns of Betz cells in the human primary motor cortex. *The Anatomical Record*,
   270A(2), 137–151, 2003. <https://doi.org/10.1002/ar.a.10015>
-- Tamanho das células de Betz (60–110 µm, de Braak e Braak 1976), citado em: Perisomatic innervation
-  and neurochemical features of giant pyramidal neurons in both hemispheres of the human primary motor
-  cortex. *Brain Structure and Function*, 2021. <https://pmc.ncbi.nlm.nih.gov/articles/PMC7817582/>
+- Szocsics, P.; Papp, P.; Havas, L.; Watanabe, M.; Maglóczky, Z. Perisomatic innervation and neurochemical
+  features of giant pyramidal neurons in both hemispheres of the human primary motor cortex. *Brain
+  Structure and Function*, 226(1), 281–296, 2021 (tamanho das células de Betz, 60–110 µm, de Braak e
+  Braak 1976). <https://doi.org/10.1007/s00429-020-02182-8>
 - Garma, L. D. et al. Interneuron diversity in the human dorsal striatum. *Nature Communications*, 15,
   6164, 2024; a proporção de interneurônios (10,67 %) é da versão preliminar de 2023.
-  <https://pmc.ncbi.nlm.nih.gov/articles/PMC11263574/> e <https://pmc.ncbi.nlm.nih.gov/articles/PMC10246286/>
+  <https://doi.org/10.1038/s41467-024-50414-w> e <https://pmc.ncbi.nlm.nih.gov/articles/PMC10246286/>
 - Alonso-Nanclares, L.; Gonzalez-Soriano, J.; Rodriguez, J. R.; DeFelipe, J. Gender differences in
   human cortical synaptic density. *PNAS*, 105(38), 14615–14619, 2008 (valor citado por Cano-Astorga et al.).
+  <https://doi.org/10.1073/pnas.0803652105>
 - Pakkenberg, B.; Pelvig, D.; Marner, L. et al. Aging and the human neocortex. *Experimental
-  Gerontology*, 38, 95–99, 2003. <https://pubmed.ncbi.nlm.nih.gov/12543266/>
+  Gerontology*, 38, 95–99, 2003. <https://doi.org/10.1016/S0531-5565(02)00151-1>
 - Tang, Y.; Nyengaard, J. R.; De Groot, D. M.; Gundersen, H. J. Total regional and global number of
   synapses in the human brain neocortex. *Synapse*, 41(3), 258–273, 2001.
-  <https://pubmed.ncbi.nlm.nih.gov/11418939/>
+  <https://doi.org/10.1002/syn.1083>
 - Kole, M. H. P.; Ilschner, S. U.; Kampa, B. M. et al. Action potential generation requires a high sodium
   channel density in the axon initial segment. *Nature Neuroscience*, 11, 178–186, 2008.
   <https://doi.org/10.1038/nn2040>
+- García-Cabezas, M. Á.; Barbas, H. Area 4 has layer IV in adult primates. *European Journal of Neuroscience*,
+  39(11), 1824–1834, 2014. <https://doi.org/10.1111/ejn.12585>
+- García-Cabezas, M. Á.; Hacker, J. L.; Zikopoulos, B. A protocol for cortical type analysis of the human
+  neocortex applied on histological samples, the atlas of von Economo and Koskinas, and magnetic resonance
+  imaging. *Frontiers in Neuroanatomy*, 14, 576015, 2020. <https://doi.org/10.3389/fnana.2020.576015>
+- Scholtens, L. H.; de Reus, M. A.; van den Heuvel, M. P. Linking contemporary high resolution magnetic
+  resonance imaging to the von Economo legacy: a study on the comparison of MRI cortical thickness and
+  histological measurements of cortical structure. *Human Brain Mapping*, 36(8), 3038–3046, 2015.
+  <https://doi.org/10.1002/hbm.22826>
+- Zilles, K. Brodmann: a pioneer of human brain mapping — his impact on concepts of cortical organization.
+  *Brain*, 141(11), 3262–3278, 2018. <https://doi.org/10.1093/brain/awy273>
+- de Flores, R.; Berron, D.; Ding, S.-L. et al. Characterization of hippocampal subfields using ex vivo MRI and
+  histology data: lessons for in vivo segmentation. *Hippocampus*, 30(6), 545–564, 2020.
+  <https://doi.org/10.1002/hipo.23172>
+- Oberheim, N. A.; Takano, T.; Han, X. et al. Uniquely hominid features of adult human astrocytes. *Journal of
+  Neuroscience*, 29(10), 3276–3287, 2009. <https://doi.org/10.1523/JNEUROSCI.4707-08.2009>
+- Fang, R.; Xia, C.; Close, J. L. et al. Conservation and divergence of cortical cell organization in human and
+  mouse revealed by MERFISH. *Science*, 377(6601), 56–62, 2022. <https://doi.org/10.1126/science.abm1741>
+- Rasia-Filho, A. A.; Guerra, K. T. K.; Vásquez, C. E. et al. The subcortical-allocortical-neocortical continuum
+  for the emergence and morphological heterogeneity of pyramidal neurons in the human brain. *Frontiers in
+  Synaptic Neuroscience*, 13, 616607, 2021. <https://doi.org/10.3389/fnsyn.2021.616607>
+- Sato, F.; Lavallée, P.; Lévesque, M.; Parent, A. Single-axon tracing study of neurons of the external segment
+  of the globus pallidus in primate. *Journal of Comparative Neurology*, 417(1), 17–31, 2000.
+  <https://pubmed.ncbi.nlm.nih.gov/10660885/>
 
 ### Sobre a sinapse
 
@@ -569,22 +715,29 @@ Lidos (no todo ou em parte) durante a criação:
   transporters on the scale from nanometers to microns. *Biophysical Journal*, 95(10), 4584–4596, 2008
   (resumo, métodos e resultados até a figura 3; coeficientes de difusão do glutamato). <https://doi.org/10.1529/biophysj.108.129874>
 - Hunt, S.; Leibner, Y.; Mertens, E. J. et al. Strong and reliable synaptic communication between pyramidal
-  neurons in adult human cerebral cortex. *Cerebral Cortex*, 33(6), 2857–2878, 2023 (resumo, métodos e legenda da figura 1; os valores dos resultados em resumo).
+  neurons in adult human cerebral cortex. *Cerebral Cortex*, 33(6), 2857–2878, 2023 (resumo, métodos, legenda da figura 1 e os valores citados dos resultados).
   <https://doi.org/10.1093/cercor/bhac246>
 
 Vistos só em resumos de busca, sem ler o texto completo:
 
 - Sabatini, B. L.; Regehr, W. G. Timing of neurotransmission at fast synapses in the mammalian brain.
   *Nature*, 384, 170–172, 1996. <https://doi.org/10.1038/384170a0>
-- Harris, K. M.; Stevens, J. K. Dendritic spines of CA1 pyramidal cells in the rat hippocampus: serial
-  electron microscopy with reference to their biophysical characteristics. *Journal of Neuroscience*,
-  9(8), 2982–2997, 1989. <https://doi.org/10.1523/JNEUROSCI.09-08-02982.1989>
+- Nielsen, T. A.; DiGregorio, D. A.; Silver, R. A. Modulation of glutamate mobility reveals the mechanism
+  underlying slow-rising AMPAR EPSCs and the diffusion coefficient in the synaptic cleft. *Neuron*, 42(5),
+  757–771, 2004 (o coeficiente de difusão, citado por Zheng et al.). <https://doi.org/10.1016/j.neuron.2004.04.003>
+- Watanabe, S.; Rost, B. R.; Camacho-Pérez, M. et al. Ultrafast endocytosis at mouse hippocampal synapses.
+  *Nature*, 504(7479), 242–247, 2013. <https://doi.org/10.1038/nature12809>
+- Hoxha, E.; Tempia, F.; Lippiello, P.; Miniaci, M. C. Modulation, plasticity and pathophysiology of the parallel
+  fiber-Purkinje cell synapse. *Frontiers in Synaptic Neuroscience*, 8, 35, 2016.
+  <https://doi.org/10.3389/fnsyn.2016.00035>
 - Shepherd, G. M. G.; Harris, K. M. Three-dimensional structure and composition of CA3→CA1 axons in
   rat hippocampal slices: implications for presynaptic connectivity and compartmentalization.
   *Journal of Neuroscience*, 18(20), 8300–8310, 1998.
+  <https://doi.org/10.1523/JNEUROSCI.18-20-08300.1998>
 - Lehre, K. P.; Danbolt, N. C. The number of glutamate transporter subtype molecules at glutamatergic
   synapses: chemical and stereological quantification in young adult rat brain. *Journal of
   Neuroscience*, 18(21), 8751–8757, 1998.
+  <https://doi.org/10.1523/JNEUROSCI.18-21-08751.1998>
 
 ### Para conferir os modelos procedurais
 
@@ -599,23 +752,32 @@ valores dos modelos podem ser conferidos, e as fontes de alguns números gerais 
   Springer, 1925.
 - Fischl, B.; Dale, A. M. Measuring the thickness of the human cerebral cortex from magnetic resonance
   images. *PNAS*, 97(20), 11050–11055, 2000.
+  <https://doi.org/10.1073/pnas.200033797>
 - Douglas, R. J.; Martin, K. A. C. Neuronal circuits of the neocortex. *Annual Review of Neuroscience*, 27,
   419–451, 2004.
+  <https://doi.org/10.1146/annurev.neuro.27.070203.144152>
 - Mountcastle, V. B. The columnar organization of the neocortex. *Brain*, 120(4), 701–722, 1997.
+  <https://doi.org/10.1093/brain/120.4.701>
 - Harris, K. M.; Kater, S. B. Dendritic spines: cellular specializations imparting both stability
   and flexibility to synaptic function. *Annual Review of Neuroscience*, 17, 341–371, 1994.
+  <https://doi.org/10.1146/annurev.ne.17.030194.002013>
 - Südhof, T. C. Neurotransmitter release: the last millisecond in the life of a synaptic vesicle.
   *Neuron*, 80(3), 675–690, 2013.
+  <https://doi.org/10.1016/j.neuron.2013.10.022>
 - Eggermann, E.; Bucurenciu, I.; Goswami, S. P.; Jonas, P. Nanodomain coupling between Ca²⁺ channels
   and sensors of exocytosis at fast mammalian synapses. *Nature Reviews Neuroscience*, 13, 7–21, 2012.
+  <https://doi.org/10.1038/nrn3125>
 
 - Aboitiz, F.; Scheibel, A. B.; Fisher, R. S.; Zaidel, E. Fiber composition of the human corpus
   callosum. *Brain Research*, 598, 143–153, 1992.
+  <https://doi.org/10.1016/0006-8993(92)90178-C>
 
 - DeFelipe, J.; Alonso-Nanclares, L.; Arellano, J. I. Microstructure of the neocortex: comparative
   aspects. *Journal of Neurocytology*, 31, 299–316, 2002.
+  <https://doi.org/10.1023/A:1024130211265>
 - Napper, R. M.; Harvey, R. J. Number of parallel fiber synapses on an individual Purkinje cell in the
   cerebellum of the rat. *Journal of Comparative Neurology*, 274(2), 168–177, 1988.
+  <https://doi.org/10.1002/cne.902740204>
 
 ### Inspiração visual
 
@@ -633,8 +795,8 @@ cobre os dados descritos abaixo nem o Three.js (`vendor/three/LICENSE`, MIT).
 ### Licença dos dados
 
 As malhas do *Brain for Blender* são de Anderson M. Winkler, liberadas sob a licença **Creative
-Commons Atribuição-CompartilhaIgual 3.0** (CC BY-SA 3.0). `data/brain.mesh.gz` e `data/brain.json` são
-obras derivadas e seguem a mesma licença: quem redistribuir esses arquivos, modificados ou não, deve
+Commons Atribuição-CompartilhaIgual 3.0** (CC BY-SA 3.0). `data/brain.mesh.gz`, `data/white.mesh.gz` e
+`data/brain.json` são obras derivadas e seguem a mesma licença: quem redistribuir esses arquivos, modificados ou não, deve
 dar o crédito, manter o aviso de `data/LICENSE-meshes.txt` e usar a mesma licença. Essa licença
 permite uso comercial. O crédito aparece também no rodapé, no canto inferior direito do aplicativo,
 e a origem de cada dado está em "Origem dos dados", acima, e na aba "Dados e fontes" do aplicativo.
