@@ -185,6 +185,8 @@ por software. Eles conferem:
   está, os contornos do córtex só têm pontas soltas na parede medial e a superfície branca está presente.
 - **Tipo de córtex:** área 4 só no pré-central e no lóbulo paracentral, sempre com córtex pré-motor no resto do
   pré-central; pós-central com 3b e isocórtex; entorrinal e V1 inteiros.
+- **Corte do estriado:** entre os neurônios médios aparecem os interneurônios colinérgicos gigantes, contados numa
+  foto da tela.
 - **Link da vista:** um link copiado na sinapse, aberto numa página nova, volta ao mesmo bloco de
   tecido e ao mesmo espinho dendrítico, com o zoom e o ponto em foco iguais. Um link antigo, sem versão nem espessura,
   chega ao tecido do mesmo lugar.
@@ -375,7 +377,11 @@ a exceção: a forma vem de atlas, e a posição é aproximada.
   em cada 10 piramidais. O soma piramidal do modelo tem 64 a 89 µm de altura e 50 a 70 µm de largura.
 - **Estriado.** Em roedores, ~95 % dos neurônios são espinhosos médios. No estriado dorsal humano,
   os interneurônios foram 10,67 % dos núcleos de neurônios sequenciados (Garma et al., versão de
-  2023 do trabalho publicado em 2024; visto em resumo), o que dá ~89 % de espinhosos médios.
+  2023 do trabalho publicado em 2024; visto em resumo), o que dá ~89 % de espinhosos médios. Os interneurônios
+  colinérgicos gigantes são 1 a 2 % das células e estão entre as maiores: 361 por mm³ em média no ser humano, com o
+  corpo triangular, oval, globoso ou fusiforme (Bernácer et al. 2007). O corte histológico os desenha nessa densidade,
+  com 30 µm como no bloco 3D, só na substância cinzenta entre os feixes de fibras. A densidade real varia de uma parte
+  do estriado para outra; o aplicativo usa a média em todas.
 - **Outros tipos celulares.** Interneurônios VIP, que no córtex humano são quase um terço dos
   interneurônios (Fang et al. 2022, visto em resumo), aparecem nas camadas II e III. Os astrócitos têm ~140 µm de diâmetro, 2,6
   vezes o do camundongo (Oberheim et al. 2009, visto em resumo). Os dendritos do globo pálido são quase sem espinhos
@@ -553,9 +559,17 @@ não foi conferida.
   (Baker et al. 1991), núcleos pedunculopontino e laterodorsal (Manaye et al. 1999). No locus cerúleo, os estudos vão
   de ~20 mil (German et al. 1988) a ~50 mil de cada lado (Sharma et al. 2010). O tamanho dos corpos celulares, a
   mistura de tipos e a mielina são aproximados, e o complexo parabraquial usa o tecido da formação reticular.
-- *Metadados das regiões.* Nomes, funções e áreas de Brodmann foram escritos a partir de
-  conhecimento geral de neuroanatomia; a correspondência com Brodmann é aproximada. As áreas 13 a 16, que alguns
-  atlas põem na ínsula, vêm da numeração do macaco, não do mapa humano de Brodmann.
+- *Nomes e funções das regiões.* Os nomes das estruturas foram conferidos na *Terminologia Neuroanatomica* (FIPAT
+  2017); só "diencéfalo ventral" e "margens do sulco temporal superior" não estão nela, porque são rótulos do FreeSurfer.
+  Cada função descrita no painel foi comparada com revisões e estudos da região, vistos em resumo e listados na
+  bibliografia. As frases de anatomia descritiva, como as que dizem por onde passa um ventrículo, são conhecimento geral. Uma
+  descrição de duas linhas simplifica: quase toda região participa de mais funções do que as citadas.
+- *Áreas de Brodmann.* São as que se costumam atribuir a cada região, mais as que dois atlas do mapa de Brodmann põem
+  ali (Van Essen 2005; Pijnenburg et al. 2021): pelo menos 10 % da região em cada um e 15 % na média, medidos no cérebro
+  médio do FreeSurfer por `tools/brodmann-overlap.mjs`. A correspondência continua aproximada: os dois atlas passam o
+  desenho de Brodmann para o cérebro pelos sulcos, sem histologia, e às vezes discordam. No córtex entorrinal, por
+  exemplo, um põe sobretudo a área 20, e o outro, a 28. A área 12 não está em nenhum dos dois. As áreas 13 a 16, que
+  alguns atlas põem na ínsula, vêm da numeração do macaco, não do mapa humano de Brodmann.
 - *Organização dos circuitos.* Fibras paralelas perpendiculares às árvores de Purkinje, células
   candelabro no segmento inicial do axônio, Martinotti projetando para a camada I etc. seguem a
   descrição clássica, sem medidas.
@@ -589,6 +603,7 @@ data/LICENSE-meshes.txt   licença das malhas (CC BY-SA 3.0; os núcleos, CC BY-
 tools/convert-meshes.ps1  conversor OBJ → binário → brain.mesh.gz
 tools/convert-white.ps1   conversor da superfície branca → white.mesh.gz, com verificação
 tools/convert-nuclei.mjs  núcleos dos atlas → nuclei.mesh.gz: ajuste ao cérebro, recorte e malhas
+tools/brodmann-overlap.mjs  confere as áreas de Brodmann de src/regions.js com dois atlas
 tools/compress-brain.ps1  compressor sem perdas do binário (diferenças + gzip), com verificação
 tools/build-sources.ps1   copia "Origem dos dados" e "Bibliografia" dos dois README para a janela "Dados e fontes"
 tools/og-card.html        cartão de pré-visualização do link (fotografado num navegador sem janela)
@@ -623,7 +638,7 @@ inglês, `sources.en.html`, é gerada do mesmo jeito a partir das seções "Data
 | Núcleos do tronco encefálico e do subtálamo (25 malhas) | Atlas CIT168 v1.1.0 (Pauli et al. 2018, CC BY 4.0): substância negra, área tegmental ventral, núcleo rubro, núcleo subtalâmico. Harvard Ascending Arousal Network Atlas v2.0 (Edlow et al. 2023, CC0): os outros | `tools/convert-nuclei.mjs` leva os atlas do espaço MNI152 a este cérebro pela forma do tronco encefálico, suaviza, recorta e faz as malhas → `data/nuclei.mesh.gz`. Posição aproximada: os núcleos não aparecem na ressonância deste cérebro | Estruturas internas, busca, corte, bloco de tecido |
 | Divisão do córtex em 34 regiões por hemisfério | Atlas Desikan-Killiany, aplicado pelo FreeSurfer (já vem nas malhas) | Nomes das malhas | Regiões, cores, busca |
 | Estruturas subcorticais (tálamo, núcleos da base, hipocampo, amígdala, cerebelo, tronco, ventrículos, corpo caloso) | Segmentação automática do FreeSurfer (`aseg`), já nas malhas | Nomes das malhas | Estruturas internas, busca |
-| Nomes, lobos, áreas de Brodmann, descrições e funções | Escritos para este projeto a partir de conhecimento geral de neuroanatomia. A correspondência entre as regiões Desikan-Killiany e as áreas de Brodmann é aproximada | `src/regions.js` | Painel de informações, busca |
+| Nomes, lobos, áreas de Brodmann, descrições e funções | Escritos para este projeto. Nomes conferidos na Terminologia Neuroanatomica (FIPAT 2017), funções comparadas com artigos vistos em resumo (lista na bibliografia) e áreas de Brodmann medidas em dois atlas (Van Essen 2005; Pijnenburg et al. 2021). A correspondência entre as regiões Desikan-Killiany e as áreas de Brodmann é aproximada | `src/regions.js` | Painel de informações, busca |
 | Tipo de córtex dentro de cada região (área 4 e 6, 3b, agranular ou granular) | Regras de posição escritas para este projeto, a partir de conhecimento geral de citoarquitetura; os limites não foram medidos neste cérebro | `src/tissue.js` | Corte, bloco de tecido |
 | Corte histológico com coloração de Nissl | Gerado na GPU por um shader procedural a partir das malhas. Não são imagens de lâminas reais. O estilo visual se inspira no brainmaps.org, mas nenhum dado de lá foi usado | `src/section.js`, `src/section-worker.js` | Nível do corte histológico |
 | Espessura média de cada tipo de córtex e proporção das camadas | Atlas de von Economo e Koskinas e BigBrain, como relatados em Wagstyl et al. 2020; proporções das camadas conferidas no perfil associativo | `src/micro.js` (perfis), `src/section.js` | Corte, camadas e colunas |
@@ -763,6 +778,11 @@ Vistos só em resumos de busca, sem ler o texto completo:
   of the globus pallidus in primate. *Journal of Comparative Neurology*, 417(1), 17–31, 2000.
   <https://pubmed.ncbi.nlm.nih.gov/10660885/>
 
+Lido em parte (densidade, tamanho relativo e forma dos interneurônios colinérgicos):
+
+- Bernácer, J.; Prensa, L.; Giménez-Amaya, J. M. Cholinergic interneurons are differentially distributed in the human
+  striatum. *PLoS ONE*, 2(11), e1174, 2007. <https://doi.org/10.1371/journal.pone.0001174>
+
 ### Sobre os núcleos do tronco encefálico e do subtálamo
 
 Lidos em parte (os trechos de onde vêm os números):
@@ -794,6 +814,240 @@ Vistos em resumo:
   populations in the human brain. *Neuroscience*, 89(3), 759–770, 1999. <https://doi.org/10.1016/S0306-4522(98)00380-7>
 - Sos, K. E.; Mayer, M. I.; Cserép, C. et al. Cellular architecture and transmitter phenotypes of neurons of the mouse
   median raphe region. *Brain Structure and Function*, 222(1), 287–299, 2017. <https://doi.org/10.1007/s00429-016-1217-x>
+
+### Sobre os nomes, as funções e as áreas de Brodmann das regiões
+
+Nomes e áreas. A terminologia e os arquivos dos dois atlas foram usados diretamente; os artigos, vistos em resumo:
+
+- FIPAT. *Terminologia Neuroanatomica*. Federative International Programme for Anatomical Terminology, 2017.
+  <https://libraries.dal.ca/Fipat/tna.html>
+- Van Essen, D. C. A Population-Average, Landmark- and Surface-based (PALS) atlas of human cerebral cortex.
+  *NeuroImage*, 28(3), 635–662, 2005. <https://doi.org/10.1016/j.neuroimage.2005.06.058>
+- Pijnenburg, R.; Scholtens, L. H.; Ardesch, D. J. et al. Myelo- and cytoarchitectonic microstructural and functional
+  human cortical atlases reconstructed in common MRI space. *NeuroImage*, 239, 118274, 2021.
+  <https://doi.org/10.1016/j.neuroimage.2021.118274>
+- Zilles, K.; Amunts, K. Centenary of Brodmann's map — conception and fate. *Nature Reviews Neuroscience*, 11(2),
+  139–145, 2010. <https://doi.org/10.1038/nrn2776>
+
+Funções descritas no painel, por região. Vistos em resumo:
+
+- **Giro frontal superior.** Nachev, P.; Kennard, C.; Husain, M. Functional role of the supplementary and
+  pre-supplementary motor areas. *Nature Reviews Neuroscience*, 9(11), 856–869, 2008. <https://doi.org/10.1038/nrn2478>
+- du Boisgueheneuc, F.; Levy, R.; Volle, E. et al. Functions of the left superior frontal gyrus in humans: a lesion
+  study. *Brain*, 129(12), 3315–3328, 2006. <https://doi.org/10.1093/brain/awl244>
+- Goldberg, I. I.; Harel, M.; Malach, R. When the brain loses its self: prefrontal inactivation during sensorimotor
+  processing. *Neuron*, 50(2), 329–339, 2006. <https://doi.org/10.1016/j.neuron.2006.03.015>
+- **Giro frontal médio.** Petrides, M. Lateral prefrontal cortex: architectonic and functional organization.
+  *Philosophical Transactions of the Royal Society B*, 360(1456), 781–795, 2005.
+  <https://doi.org/10.1098/rstb.2005.1631>
+- Miller, E. K.; Cohen, J. D. An integrative theory of prefrontal cortex function. *Annual Review of Neuroscience*, 24,
+  167–202, 2001. <https://doi.org/10.1146/annurev.neuro.24.1.167>
+- Kim, C.; Johnson, N. F.; Cilles, S. E. et al. Common and distinct mechanisms of cognitive flexibility in prefrontal
+  cortex. *Journal of Neuroscience*, 31(13), 4771–4779, 2011. <https://doi.org/10.1523/JNEUROSCI.5923-10.2011>
+- Vernet, M.; Quentin, R.; Chanes, L. et al. Frontal eye field, where art thou? Anatomy, function, and non-invasive
+  manipulation of frontal regions involved in eye movements and associated cognitive operations. *Frontiers in
+  Integrative Neuroscience*, 8, 66, 2014. <https://doi.org/10.3389/fnint.2014.00066>
+- **Giro frontal inferior.** Amunts, K.; Schleicher, A.; Bürgel, U. et al. Broca's region revisited: cytoarchitecture
+  and intersubject variability. *Journal of Comparative Neurology*, 412(2), 319–341, 1999.
+  <https://doi.org/10.1002/(SICI)1096-9861(19990920)412:2%3C319::AID-CNE10%3E3.0.CO;2-7>
+- Friederici, A. D. The brain basis of language processing: from structure to function. *Physiological Reviews*, 91(4),
+  1357–1392, 2011. <https://doi.org/10.1152/physrev.00006.2011>
+- Badre, D.; Wagner, A. D. Left ventrolateral prefrontal cortex and the cognitive control of memory. *Neuropsychologia*,
+  45(13), 2883–2901, 2007. <https://doi.org/10.1016/j.neuropsychologia.2007.06.015>
+- Aron, A. R.; Robbins, T. W.; Poldrack, R. A. Inhibition and the right inferior frontal cortex: one decade on. *Trends
+  in Cognitive Sciences*, 18(4), 177–185, 2014. <https://doi.org/10.1016/j.tics.2013.12.003>
+- **Córtex orbitofrontal.** Kringelbach, M. L.; Rolls, E. T. The functional neuroanatomy of the human orbitofrontal
+  cortex: evidence from neuroimaging and neuropsychology. *Progress in Neurobiology*, 72(5), 341–372, 2004.
+  <https://doi.org/10.1016/j.pneurobio.2004.03.006>
+- **Polo frontal.** Mansouri, F. A.; Koechlin, E.; Rosa, M. G. P. et al. Managing competing goals - a key role for the
+  frontopolar cortex. *Nature Reviews Neuroscience*, 18(11), 645–657, 2017. <https://doi.org/10.1038/nrn.2017.111>
+- Fleming, S. M.; Weil, R. S.; Nagy, Z. et al. Relating introspective accuracy to individual differences in brain
+  structure. *Science*, 329(5998), 1541–1543, 2010. <https://doi.org/10.1126/science.1191883>
+- **Giro pré-central.** Geyer, S.; Ledberg, A.; Schleicher, A. et al. Two different areas within the primary motor
+  cortex of man. *Nature*, 382(6594), 805–807, 1996. <https://doi.org/10.1038/382805a0>
+- Gordon, E. M.; Chauvin, R. J.; Van, A. N. et al. A somato-cognitive action network alternates with effector regions in
+  motor cortex. *Nature*, 617(7960), 351–359, 2023. <https://doi.org/10.1038/s41586-023-05964-2>
+- **Lóbulo paracentral.** Yani, M. S.; Wondolowski, J. H.; Eckel, S. P. et al. Distributed representation of pelvic
+  floor muscles in human motor cortex. *Scientific Reports*, 8(1), 7213, 2018.
+  <https://doi.org/10.1038/s41598-018-25705-0>
+- Asavasopon, S.; Rana, M.; Kirages, D. J. et al. Cortical activation associated with muscle synergies of the human male
+  pelvic floor. *Journal of Neuroscience*, 34(41), 13811–13818, 2014. <https://doi.org/10.1523/JNEUROSCI.2073-14.2014>
+- **Giro pós-central.** Geyer, S.; Schleicher, A.; Zilles, K. Areas 3a, 3b, and 1 of human primary somatosensory cortex.
+  *NeuroImage*, 10(1), 63–83, 1999. <https://doi.org/10.1006/nimg.1999.0440>
+- Vierck, C. J.; Whitsel, B. L.; Favorov, O. V. et al. Role of primary somatosensory cortex in the coding of pain.
+  *Pain*, 154(3), 334–344, 2013. <https://doi.org/10.1016/j.pain.2012.10.021>
+- **Lóbulo parietal superior.** Culham, J. C.; Valyear, K. F. Human parietal cortex in action. *Current Opinion in
+  Neurobiology*, 16(2), 205–212, 2006. <https://doi.org/10.1016/j.conb.2006.03.005>
+- Wolpert, D. M.; Goodbody, S. J.; Husain, M. Maintaining internal representations: the role of the human superior
+  parietal lobe. *Nature Neuroscience*, 1(6), 529–533, 1998. <https://doi.org/10.1038/2245>
+- **Giro angular.** Seghier, M. L. The angular gyrus: multiple functions and multiple subdivisions. *The
+  Neuroscientist*, 19(1), 43–61, 2013. <https://doi.org/10.1177/1073858412440596>
+- **Giro supramarginal.** Hartwigsen, G.; Baumgaertner, A.; Price, C. J. et al. Phonological decisions require both the
+  left and right supramarginal gyri. *PNAS*, 107(38), 16494–16499, 2010. <https://doi.org/10.1073/pnas.1008121107>
+- Silani, G.; Lamm, C.; Ruff, C. C. et al. Right supramarginal gyrus is crucial to overcome emotional egocentricity bias
+  in social judgments. *Journal of Neuroscience*, 33(39), 15466–15476, 2013.
+  <https://doi.org/10.1523/JNEUROSCI.1488-13.2013>
+- Buxbaum, L. J.; Shapiro, A. D.; Coslett, H. B. Critical brain regions for tool-related and imitative actions: a
+  componential analysis. *Brain*, 137(7), 1971–1985, 2014. <https://doi.org/10.1093/brain/awu111>
+- **Pré-cúneo.** Cavanna, A. E.; Trimble, M. R. The precuneus: a review of its functional anatomy and behavioural
+  correlates. *Brain*, 129(3), 564–583, 2006. <https://doi.org/10.1093/brain/awl004>
+- **Rede de modo padrão.** Buckner, R. L.; Andrews-Hanna, J. R.; Schacter, D. L. The brain's default network: anatomy,
+  function, and relevance to disease. *Annals of the New York Academy of Sciences*, 1124, 1–38, 2008.
+  <https://doi.org/10.1196/annals.1440.011>
+- **Giro temporal superior e giro de Heschl.** Binder, J. R. The Wernicke area: Modern evidence and a reinterpretation.
+  *Neurology*, 85(24), 2170–2175, 2015. <https://doi.org/10.1212/WNL.0000000000002219>
+- Morosan, P.; Rademacher, J.; Schleicher, A. et al. Human primary auditory cortex: cytoarchitectonic subdivisions and
+  mapping into a spatial reference system. *NeuroImage*, 13(4), 684–701, 2001. <https://doi.org/10.1006/nimg.2000.0715>
+- Da Costa, S.; van der Zwaag, W.; Marques, J. P. et al. Human primary auditory cortex follows the shape of Heschl's
+  gyrus. *Journal of Neuroscience*, 31(40), 14067–14075, 2011. <https://doi.org/10.1523/JNEUROSCI.2000-11.2011>
+- **Sulco temporal superior.** Deen, B.; Koldewyn, K.; Kanwisher, N. et al. Functional Organization of Social Perception
+  and Cognition in the Superior Temporal Sulcus. *Cerebral Cortex*, 25(11), 4596–4609, 2015.
+  <https://doi.org/10.1093/cercor/bhv111>
+- **Giro temporal médio.** Binder, J. R.; Desai, R. H.; Graves, W. W. et al. Where is the semantic system? A critical
+  review and meta-analysis of 120 functional neuroimaging studies. *Cerebral Cortex*, 19(12), 2767–2796, 2009.
+  <https://doi.org/10.1093/cercor/bhp055>
+- Malikovic, A.; Amunts, K.; Schleicher, A. et al. Cytoarchitectonic analysis of the human extrastriate cortex in the
+  region of V5/MT+: a probabilistic, stereotaxic map of area hOc5. *Cerebral Cortex*, 17(3), 562–574, 2007.
+  <https://doi.org/10.1093/cercor/bhj181>
+- **Giro temporal inferior.** Conway, B. R. The Organization and Operation of Inferior Temporal Cortex. *Annual Review
+  of Vision Science*, 4, 381–402, 2018. <https://doi.org/10.1146/annurev-vision-091517-034202>
+- **Giro fusiforme.** Weiner, K. S.; Zilles, K. The anatomical and functional specialization of the fusiform gyrus.
+  *Neuropsychologia*, 83, 48–62, 2016. <https://doi.org/10.1016/j.neuropsychologia.2015.06.033>
+- Grill-Spector, K.; Weiner, K. S. The functional architecture of the ventral temporal cortex and its role in
+  categorization. *Nature Reviews Neuroscience*, 15(8), 536–548, 2014. <https://doi.org/10.1038/nrn3747>
+- Dehaene, S.; Cohen, L. The unique role of the visual word form area in reading. *Trends in Cognitive Sciences*, 15(6),
+  254–262, 2011. <https://doi.org/10.1016/j.tics.2011.04.003>
+- **Córtex entorrinal.** Jacobs, J.; Weidemann, C. T.; Miller, J. F. et al. Direct recordings of grid-like neuronal
+  activity in human spatial navigation. *Nature Neuroscience*, 16(9), 1188–1190, 2013. <https://doi.org/10.1038/nn.3466>
+- Braak, H.; Braak, E. Neuropathological stageing of Alzheimer-related changes. *Acta Neuropathologica*, 82(4), 239–259,
+  1991. <https://doi.org/10.1007/BF00308809>
+- **Giro para-hipocampal.** Aminoff, E. M.; Kveraga, K.; Bar, M. The role of the parahippocampal cortex in cognition.
+  *Trends in Cognitive Sciences*, 17(8), 379–390, 2013. <https://doi.org/10.1016/j.tics.2013.06.009>
+- **Polo temporal.** Olson, I. R.; Plotzker, A.; Ezzyat, Y. The Enigmatic temporal pole: a review of findings on social
+  and emotional processing. *Brain*, 130(7), 1718–1731, 2007. <https://doi.org/10.1093/brain/awm052>
+- **Lobo occipital.** Amunts, K.; Malikovic, A.; Mohlberg, H. et al. Brodmann's areas 17 and 18 brought into stereotaxic
+  space-where and how variable? *NeuroImage*, 11(1), 66–84, 2000. <https://doi.org/10.1006/nimg.1999.0516>
+- DeYoe, E. A.; Carman, G. J.; Bandettini, P. et al. Mapping striate and extrastriate visual areas in human cerebral
+  cortex. *PNAS*, 93(6), 2382–2386, 1996. <https://doi.org/10.1073/pnas.93.6.2382>
+- Wandell, B. A.; Dumoulin, S. O.; Brewer, A. A. Visual field maps in human cortex. *Neuron*, 56(2), 366–383, 2007.
+  <https://doi.org/10.1016/j.neuron.2007.10.012>
+- Grill-Spector, K.; Kourtzi, Z.; Kanwisher, N. The lateral occipital complex and its role in object recognition.
+  *Vision Research*, 41(10–11), 1409–1422, 2001. <https://doi.org/10.1016/S0042-6989(01)00073-6>
+- Palejwala, A. H.; Dadario, N. B.; Young, I. M. et al. Anatomy and White Matter Connections of the Lingual Gyrus and
+  Cuneus. *World Neurosurgery*, 151, e426–e437, 2021. <https://doi.org/10.1016/j.wneu.2021.04.050>
+- Mechelli, A.; Humphreys, G. W.; Mayall, K. et al. Differential effects of word length and visual contrast in the
+  fusiform and lingual gyri during reading. *Proceedings of the Royal Society B*, 267(1455), 1909–1913, 2000.
+  <https://doi.org/10.1098/rspb.2000.1229>
+- **Cíngulo.** Vogt, B. A. Pain and emotion interactions in subregions of the cingulate gyrus. *Nature Reviews
+  Neuroscience*, 6(7), 533–544, 2005. <https://doi.org/10.1038/nrn1704>
+- Bush, G.; Luu, P.; Posner, M. I. Cognitive and emotional influences in anterior cingulate cortex. *Trends in Cognitive
+  Sciences*, 4(6), 215–222, 2000. <https://doi.org/10.1016/S1364-6613(00)01483-2>
+- Etkin, A.; Egner, T.; Kalisch, R. Emotional processing in anterior cingulate and medial prefrontal cortex. *Trends in
+  Cognitive Sciences*, 15(2), 85–93, 2011. <https://doi.org/10.1016/j.tics.2010.11.004>
+- Shackman, A. J.; Salomons, T. V.; Slagter, H. A. et al. The integration of negative affect, pain and cognitive control
+  in the cingulate cortex. *Nature Reviews Neuroscience*, 12(3), 154–167, 2011. <https://doi.org/10.1038/nrn2994>
+- Leech, R.; Sharp, D. J. The role of the posterior cingulate cortex in cognition and disease. *Brain*, 137(1), 12–32,
+  2014. <https://doi.org/10.1093/brain/awt162>
+- Vann, S. D.; Aggleton, J. P.; Maguire, E. A. What does the retrosplenial cortex do? *Nature Reviews Neuroscience*,
+  10(11), 792–802, 2009. <https://doi.org/10.1038/nrn2733>
+- **Ínsula.** Craig, A. D. How do you feel — now? The anterior insula and human awareness. *Nature Reviews
+  Neuroscience*, 10(1), 59–70, 2009. <https://doi.org/10.1038/nrn2555>
+- Small, D. M. Taste representation in the human insula. *Brain Structure and Function*, 214(5–6), 551–561, 2010.
+  <https://doi.org/10.1007/s00429-010-0266-9>
+- Uddin, L. Q.; Nomi, J. S.; Hébert-Seropian, B. et al. Structure and Function of the Human Insula. *Journal of Clinical
+  Neurophysiology*, 34(4), 300–306, 2017. <https://doi.org/10.1097/WNP.0000000000000377>
+- Holtmann, O.; Bruchmann, M.; Mönig, C. et al. Lateralized Deficits of Disgust Processing After Insula-Basal Ganglia
+  Damage. *Frontiers in Psychology*, 11, 1429, 2020. <https://doi.org/10.3389/fpsyg.2020.01429>
+- **Tálamo.** Sherman, S. M. Thalamus plays a central role in ongoing cortical functioning. *Nature Neuroscience*,
+  19(4), 533–541, 2016. <https://doi.org/10.1038/nn.4269>
+- McCormick, D. A.; Bal, T. Sleep and arousal: thalamocortical mechanisms. *Annual Review of Neuroscience*, 20, 185–215,
+  1997. <https://doi.org/10.1146/annurev.neuro.20.1.185>
+- Halassa, M. M.; Kastner, S. Thalamic functions in distributed cognitive control. *Nature Neuroscience*, 20(12),
+  1669–1679, 2017. <https://doi.org/10.1038/s41593-017-0020-1>
+- Courtiol, E.; Wilson, D. A. The olfactory thalamus: unanswered questions about the role of the mediodorsal thalamic
+  nucleus in olfaction. *Frontiers in Neural Circuits*, 9, 49, 2015. <https://doi.org/10.3389/fncir.2015.00049>
+- **Núcleos da base.** Lanciego, J. L.; Luquin, N.; Obeso, J. A. Functional neuroanatomy of the basal ganglia. *Cold
+  Spring Harbor Perspectives in Medicine*, 2(12), a009621, 2012. <https://doi.org/10.1101/cshperspect.a009621>
+- Grahn, J. A.; Parkinson, J. A.; Owen, A. M. The cognitive functions of the caudate nucleus. *Progress in
+  Neurobiology*, 86(3), 141–155, 2008. <https://doi.org/10.1016/j.pneurobio.2008.09.004>
+- Balleine, B. W.; O'Doherty, J. P. Human and rodent homologies in action control: corticostriatal determinants of
+  goal-directed and habitual action. *Neuropsychopharmacology*, 35(1), 48–69, 2010.
+  <https://doi.org/10.1038/npp.2009.131>
+- Haber, S. N.; Knutson, B. The reward circuit: linking primate anatomy and human imaging. *Neuropsychopharmacology*,
+  35(1), 4–26, 2010. <https://doi.org/10.1038/npp.2009.129>
+- Hikosaka, O.; Takikawa, Y.; Kawagoe, R. Role of the basal ganglia in the control of purposive saccadic eye movements.
+  *Physiological Reviews*, 80(3), 953–978, 2000. <https://doi.org/10.1152/physrev.2000.80.3.953>
+- Hamani, C.; Saint-Cyr, J. A.; Fraser, J. et al. The subthalamic nucleus in the context of movement disorders. *Brain*,
+  127(1), 4–20, 2004. <https://doi.org/10.1093/brain/awh029>
+- **Hipotálamo.** Saper, C. B.; Lowell, B. B. The hypothalamus. *Current Biology*, 24(23), R1111–R1116, 2014.
+  <https://doi.org/10.1016/j.cub.2014.10.023>
+  (sem resumo; conferido só o registro)
+- **Hipocampo.** Burgess, N.; Maguire, E. A.; O'Keefe, J. The human hippocampus and spatial and episodic memory.
+  *Neuron*, 35(4), 625–641, 2002. <https://doi.org/10.1016/s0896-6273(02)00830-9>
+- Ekstrom, A. D.; Kahana, M. J.; Caplan, J. B. et al. Cellular networks underlying human spatial navigation. *Nature*,
+  425(6954), 184–188, 2003. <https://doi.org/10.1038/nature01964>
+- **Amígdala.** Janak, P. H.; Tye, K. M. From circuits to behaviour in the amygdala. *Nature*, 517(7534), 284–292, 2015.
+  <https://doi.org/10.1038/nature14188>
+- **Cerebelo.** Manto, M.; Bower, J. M.; Conforto, A. B. et al. Consensus paper: roles of the cerebellum in motor
+  control — the diversity of ideas on cerebellar involvement in movement. *Cerebellum*, 11(2), 457–487, 2012.
+  <https://doi.org/10.1007/s12311-011-0331-9>
+- Schmahmann, J. D. The cerebellum and cognition. *Neuroscience Letters*, 688, 62–75, 2019.
+  <https://doi.org/10.1016/j.neulet.2018.07.005>
+- **Corpo caloso.** Hofer, S.; Frahm, J. Topography of the human corpus callosum revisited — comprehensive fiber
+  tractography using diffusion tensor magnetic resonance imaging. *NeuroImage*, 32(3), 989–994, 2006.
+  <https://doi.org/10.1016/j.neuroimage.2006.05.044>
+- **Ventrículos.** Sakka, L.; Coll, G.; Chazal, J. Anatomy and physiology of cerebrospinal fluid. *European Annals of
+  Otorhinolaryngology, Head and Neck Diseases*, 128(6), 309–316, 2011. <https://doi.org/10.1016/j.anorl.2011.03.002>
+- **Tronco encefálico.** Fernández-Gil, M. A.; Palacios-Bote, R.; Leo-Barahona, M. et al. Anatomy of the brainstem: a
+  gaze into the stem of life. *Seminars in Ultrasound, CT and MRI*, 31(3), 196–219, 2010.
+  <https://doi.org/10.1053/j.sult.2010.03.006>
+- Brown, R. E.; Basheer, R.; McKenna, J. T. et al. Control of sleep and wakefulness. *Physiological Reviews*, 92(3),
+  1087–1187, 2012. <https://doi.org/10.1152/physrev.00032.2011>
+- **Área tegmental ventral.** Morales, M.; Margolis, E. B. Ventral tegmental area: cellular heterogeneity, connectivity
+  and behaviour. *Nature Reviews Neuroscience*, 18(2), 73–85, 2017. <https://doi.org/10.1038/nrn.2016.165>
+- **Núcleo rubro.** Basile, G. A.; Quartu, M.; Bertino, S. et al. Red nucleus structure and function: from anatomy to
+  clinical neurosciences. *Brain Structure and Function*, 226(1), 69–91, 2021.
+  <https://doi.org/10.1007/s00429-020-02171-x>
+- **Substância cinzenta periaquedutal.** Behbehani, M. M. Functional characteristics of the midbrain periaqueductal
+  gray. *Progress in Neurobiology*, 46(6), 575–605, 1995. <https://doi.org/10.1016/0301-0082(95)00009-K>
+- Faull, O. K.; Subramanian, H. H.; Ezra, M. et al. The midbrain periaqueductal gray as an integrative and interoceptive
+  neural structure for breathing. *Neuroscience and Biobehavioral Reviews*, 98, 135–144, 2019.
+  <https://doi.org/10.1016/j.neubiorev.2018.12.020>
+- **Núcleos da rafe.** Hornung, J. P. The human raphe nuclei and the serotonergic system. *Journal of Chemical
+  Neuroanatomy*, 26(4), 331–343, 2003. <https://doi.org/10.1016/j.jchemneu.2003.10.002>
+- Michelsen, K. A.; Prickaerts, J.; Steinbusch, H. W. The dorsal raphe nucleus and serotonin: implications for
+  neuroplasticity linked to major depression and Alzheimer's disease. *Progress in Brain Research*, 172, 233–264, 2008.
+  <https://doi.org/10.1016/S0079-6123(08)00912-6>
+- Monti, J. M. The structure of the dorsal raphe nucleus and its relevance to the regulation of sleep and wakefulness.
+  *Sleep Medicine Reviews*, 14(5), 307–317, 2010. <https://doi.org/10.1016/j.smrv.2009.11.004>
+- Huang, W.; Ikemoto, S.; Wang, D. V. Median Raphe Nonserotonergic Neurons Modulate Hippocampal Theta Oscillations.
+  *Journal of Neuroscience*, 42(10), 1987–1998, 2022. <https://doi.org/10.1523/JNEUROSCI.1536-21.2022>
+- **Locus cerúleo.** Sara, S. J. The locus coeruleus and noradrenergic modulation of cognition. *Nature Reviews
+  Neuroscience*, 10(3), 211–223, 2009. <https://doi.org/10.1038/nrn2573>
+- Weinshenker, D. Long Road to Ruin: Noradrenergic Dysfunction in Neurodegenerative Disease. *Trends in Neurosciences*,
+  41(4), 211–223, 2018. <https://doi.org/10.1016/j.tins.2018.01.010>
+- **Núcleos laterodorsal e pedunculopontino.** Wang, H. L.; Morales, M. Pedunculopontine and laterodorsal tegmental
+  nuclei contain distinct populations of cholinergic, glutamatergic and GABAergic neurons in the rat. *European Journal
+  of Neuroscience*, 29(2), 340–358, 2009. <https://doi.org/10.1111/j.1460-9568.2008.06576.x>
+- Kaneda, K. Neuroplasticity in cholinergic neurons of the laterodorsal tegmental nucleus contributes to the development
+  of cocaine addiction. *European Journal of Neuroscience*, 50(3), 2239–2246, 2019. <https://doi.org/10.1111/ejn.13962>
+- Mena-Segovia, J.; Bolam, J. P. Rethinking the Pedunculopontine Nucleus: From Cellular Organization to Function.
+  *Neuron*, 94(1), 7–18, 2017. <https://doi.org/10.1016/j.neuron.2017.02.027>
+- Thevathasan, W.; Debu, B.; Aziz, T. et al. Pedunculopontine nucleus deep brain stimulation in Parkinson's disease: A
+  clinical review. *Movement Disorders*, 33(1), 10–20, 2018. <https://doi.org/10.1002/mds.27098>
+- **Complexo parabraquial.** Chiang, M. C.; Bowen, A.; Schier, L. A. et al. Parabrachial Complex: A Hub for Pain and
+  Aversion. *Journal of Neuroscience*, 39(42), 8225–8230, 2019. <https://doi.org/10.1523/JNEUROSCI.1162-19.2019>
+- Kaur, S.; Pedersen, N. P.; Yokota, S. et al. Glutamatergic signaling from the parabrachial nucleus plays a critical
+  role in hypercapnic arousal. *Journal of Neuroscience*, 33(18), 7627–7640, 2013.
+  <https://doi.org/10.1523/JNEUROSCI.0173-13.2013>
+- **Formação reticular.** Torterolo, P.; Sampogna, S.; Chase, M. H. MCHergic projections to the nucleus pontis oralis
+  participate in the control of active (REM) sleep. *Brain Research*, 1268, 76–87, 2009.
+  <https://doi.org/10.1016/j.brainres.2009.02.055>
+- Wang, N.; Perkins, E.; Zhou, L. et al. Reticular Formation Connections Underlying Horizontal Gaze: The Central
+  Mesencephalic Reticular Formation (cMRF) as a Conduit for the Collicular Saccade Signal. *Frontiers in Neuroanatomy*,
+  11, 36, 2017. <https://doi.org/10.3389/fnana.2017.00036>
+- Bohlen, M. O.; Warren, S.; May, P. J. Is the central mesencephalic reticular formation a purely horizontal gaze
+  center? *Brain Structure and Function*, 227(7), 2367–2393, 2022. <https://doi.org/10.1007/s00429-022-02532-8>
 
 ### Sobre a sinapse
 

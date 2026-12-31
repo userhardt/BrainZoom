@@ -417,7 +417,7 @@ export const PROFILES = {
   },
   striatum: {
     name: 'Estriado — matriz e estriossomas', W: 1400, D: 400,
-    note: 'Sem camadas. A maioria dos neurônios são espinhosos médios (GABA): ~89% no ser humano. Dividem-se nas vias direta (D1) e indireta (D2).',
+    note: 'Sem camadas. A maioria dos neurônios são espinhosos médios (GABA): ~89% no ser humano. Dividem-se nas vias direta (D1) e indireta (D2). Os interneurônios colinérgicos gigantes são só 1 a 2% das células, mas estão entre as maiores.',
     layers: [{ id: 'N', name: 'Neurópilo estriatal', t: 1300, dots: 0.9, cells: [['msn', 40], ['cholinergic', 2], ['interneuron', 3], ['astro', 8]], desc: 'Feixes de fibras cortico-estriatais atravessam o tecido (aparência "estriada").' }],
     focal: { type: 'msn', layer: 'N' }, fibers: 40,
   },

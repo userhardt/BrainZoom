@@ -479,6 +479,34 @@ test('blocos de tecido: espinho do mergulho na escala da sinapse e camadas do hi
   expect(r.hippocampus).toEqual([['ALV', 340], ['SO', 60], ['SP', 1130], ['SR', 550], ['SLM', 620]]);
 });
 
+// no corte do estriado, entre os neurônios médios (~15 µm), aparecem os interneurônios colinérgicos gigantes (~30 µm)
+test('corte do estriado: interneurônios colinérgicos gigantes entre os neurônios médios', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 640, height: 480 });       // ~5,9 µm por pixel
+  const r = await runSim(page, 'sim=idle&secs=8#T=-31.9237,-7.7108,-13.5711&L=-2.55&o=-1.4577,0.1146&v=3&n=-0.71704,0.56864,-0.40312&sel=sub.Left-Putamen&op=0.12');
+  expect(r.loadError).toBeNull();
+  expect(await page.evaluate(() => { const { section, view } = window.__brainZoom; return section.classify(view.T)?.subKey; })).toBe('striatum');
+  await page.addStyleTag({ content: 'body > *:not(canvas) { opacity: 0 !important; }' });
+  // manchas escuras com um quadrado de 3 × 3 pixels dentro: só os corpos grandes. Sem eles, eram 4
+  const large = async () => page.evaluate(async (png) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + png;
+    await img.decode();
+    const W = img.width, H = img.height, g = new OffscreenCanvas(W, H).getContext('2d');
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, W, H).data, side = new Uint16Array(W * H), found = [];
+    for (let y = 1; y < H; y++) for (let x = 1; x < W; x++) {
+      const k = y * W + x;
+      if (d[k * 4] >= 135 || d[k * 4 + 1] >= 90) continue;
+      side[k] = 1 + Math.min(side[k - 1], side[k - W], side[k - W - 1]);
+      if (side[k] === 3 && !found.some(([a, b]) => Math.abs(a - x) < 6 && Math.abs(b - y) < 6)) found.push([x, y]);
+    }
+    return found.length;
+  }, (await page.screenshot({ timeout: 60_000 })).toString('base64'));
+  await expect.poll(large, { timeout: 120_000 }).toBeGreaterThan(40);
+  expect(errors).toEqual([]);
+});
+
 test('com "reduzir movimento" a sinapse não dispara sozinha', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -516,7 +544,7 @@ async function portugueseOnScreen(page) {
     for (const o of document.querySelectorAll('datalist option')) out.push(o.value);
     return [out, Object.keys(EN).filter((k) => EN[k] !== k)];
   });
-  return texts.filter((t) => keys.includes(t) || PT.test(t.replace(/https?:\S+|iniciar\.\w+|Daniel Hardt Lima|De Groot|De Zeeuw|de Reus|de Flores|Testa-Silva/g, '')));   // names are not Portuguese
+  return texts.filter((t) => keys.includes(t) || PT.test(t.replace(/https?:\S+|iniciar\.\w+|Daniel Hardt Lima|De Groot|De Zeeuw|Da Costa|de Reus|de Flores|Testa-Silva/g, '')));   // names are not Portuguese
 }
 
 for (const [where, queries] of [

@@ -127,6 +127,11 @@ const NUC = [
   [0.14, 24, 0, 0.5],      // reticular formation and parabrachial complex
 ].map(v => new THREE.Vector4(...v));
 
+// Giant cholinergic interneurons of the human striatum: 361 per mm³ on average (Bernácer et al. 2007). A cut
+// of ~20 µm holds the ones whose centre is in it or up to half a cell away: d (µm), diameter; n, cells per mm²;
+// grey, the part of the striatum outside the fascicles that the shader draws (bundleAt, with the 0.3 of NUC).
+const LARGE = { d: SOMA.cholinergic, n: 361 * (20 + SOMA.cholinergic) / 1000, grey: 0.67 };
+
 // depth (µm) at which each layer of the cerebellar cortex ends: molecular, Purkinje, granular
 const CB = PROFILES.cerebellum.layers.filter(l => !l.white).map(((s) => (l) => (s += l.t))(0));
 
@@ -327,6 +332,29 @@ const fragmentShader = /* glsl */`
     return col;
   }
 
+  // fascicles of myelinated fibres through a nucleus: 0 in the grey matter, 1 inside them; w: see NUC
+  float bundleAt(vec2 p, float w) { return w > 0.0 ? smoothstep(-0.06, 0.06, vnoise(p / 240.0) - 0.76 + 0.5 * w) : 0.0; }
+
+  // The giant cholinergic interneurons of the striatum: few, two or three times as wide as the medium spiny
+  // neurons, with a triangular, polygonal, oval or spindle-shaped body turned any way. They lie in the grey
+  // matter between the fascicles (${LARGE.grey} of the area), where they are as many more, for the density of LARGE.
+  vec3 striatalGiants(vec3 col, vec2 p, float w, float px) {
+    const float G = 150.0;
+    vec2 b0 = floor(TURN * p / G);
+    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+      vec2 b = b0 + vec2(i, j);
+      vec4 h = h4(b + 71.0);
+      if (h.x > ${(LARGE.n * 0.15 * 0.15 / LARGE.grey).toFixed(4)}) continue;
+      vec4 g = h4(b * 1.6 + 5.0);
+      vec2 ctr = (b + 0.15 + 0.7 * h.yz) * TURN * G, v = p - ctr;
+      float r = ${(LARGE.d / 2).toFixed(1)} * (0.8 + 0.4 * g.x), a = 6.2832 * g.y, s = sin(a), c = cos(a);
+      vec2 q = vec2(c * v.x + s * v.y, c * v.y - s * v.x) / (r * vec2(1.0 - 0.3 * g.z, 1.0 + 0.3 * g.z));
+      if (dot(q, q) > 13.0 || bundleAt(ctr, w) > 0.5) continue;
+      col = drawCell(col, q, px / r, g.w < 0.5 ? 1.0 : 0.0, 0.85 + 0.3 * h.w, 0.0);
+    }
+    return col;
+  }
+
   // What the cut has at a point: its colour from afar (base) and, closer, the ground (bed), how many
   // vessels and glial cells lie on it, and its scattered cells (occ: part of the grid that holds one;
   // cells: see nuc). wD: how much of the detail is seen. Everything is drawn from this in one place, in
@@ -362,7 +390,7 @@ const fragmentShader = /* glsl */`
   }
 
   void nucleusTissue(inout Tissue t, vec4 P, vec2 p, float px) {
-    float bundle = P.w > 0.0 ? smoothstep(-0.06, 0.06, vnoise(p / 240.0) - 0.76 + 0.5 * P.w) : 0.0;
+    float bundle = bundleAt(p, P.w);
     t.cells = P;
     t.occ = P.x * (1.0 - 0.85 * bundle);
     float cov = t.occ * 0.785 * P.y * P.y / (1.5 * P.y * 1.5 * P.y);
@@ -608,6 +636,7 @@ const fragmentShader = /* glsl */`
     if (t.wD > 0.0) {
       vec3 c = glia(vessels(t.bed, pUm, t.vess, pxUm), pUm + 13.0, t.glia, pxUm);
       if (t.occ > 0.0) c = nucleusCells(c, t.cells, pUm, pxUm, t.occ);
+      if (sub >= 0 && np == ${NUC_KEYS.indexOf('striatum')}) c = striatalGiants(c, pUm, t.cells.w, pxUm);
       if (kind == CORTEX) {
         // in columns; far under the bottom of a sulcus, where one point of the pia is the nearest for a
         // wide area, there is no position along the pia to line them up: scattered there (below)

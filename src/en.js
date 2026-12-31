@@ -266,16 +266,16 @@ export const EN = {
     'Dorsal premotor cortex (area 6) and, in front of it, area 8. Contains the frontal eye field, which in humans lies near the border between the two and drives voluntary saccadic eye movements and spatial attention.',
   'Parte opercular (giro frontal inferior)':
     'Pars opercularis (inferior frontal gyrus)',
-  'Metade posterior da área de Broca. No hemisfério dominante, essencial para a produção e a sintaxe da linguagem.':
-    'Posterior half of Broca\'s area. In the dominant hemisphere, essential for the production and syntax of language.',
+  'Metade posterior da área de Broca. No hemisfério dominante, essencial para a produção e a sintaxe da linguagem. No direito, o córtex frontal inferior participa da inibição de respostas.':
+    'Posterior half of Broca\'s area. In the dominant hemisphere, essential for the production and syntax of language. In the right one, the inferior frontal cortex takes part in the inhibition of responses.',
   'Parte triangular (giro frontal inferior)':
     'Pars triangularis (inferior frontal gyrus)',
-  'Metade anterior da área de Broca: processamento semântico e seleção lexical na fala.':
-    'Anterior half of Broca\'s area: semantic processing and lexical selection in speech.',
+  'Metade anterior da área de Broca: processamento semântico e escolha entre as palavras e ideias recuperadas da memória.':
+    'Anterior half of Broca\'s area: semantic processing and selection among the words and ideas retrieved from memory.',
   'Parte orbital (giro frontal inferior)':
     'Pars orbitalis (inferior frontal gyrus)',
-  'Processamento semântico, avaliação de recompensas e controle inibitório.':
-    'Semantic processing, reward evaluation and inhibitory control.',
+  'Processamento semântico: acesso controlado aos conceitos guardados na memória.':
+    'Semantic processing: controlled access to the concepts stored in memory.',
   'Córtex orbitofrontal lateral':
     'Lateral orbitofrontal cortex',
   'Avalia punições e mudanças de contingência; fundamental para a tomada de decisão flexível.':
@@ -286,12 +286,12 @@ export const EN = {
     'Encodes the subjective value of rewards; integrates emotion and decision. Lesions change social behaviour. The posterior part has no well-defined layer IV. (Area 14 of some atlases comes from the numbering of the monkey.)',
   'Giro pré-central (córtex motor primário, M1)':
     'Precentral gyrus (primary motor cortex, M1)',
-  'Comando motor voluntário, organizado de forma somatotópica (homúnculo motor). O córtex motor primário (área 4) ocupa a parede anterior do sulco central e, perto da linha média, também parte da coroa do giro; é agranular, com as gigantes células de Betz na camada V, cujos axônios participam do trato corticoespinhal. À frente dele, o giro já é córtex pré-motor (área 6).':
-    'Voluntary motor command, organised somatotopically (the motor homunculus). The primary motor cortex (area 4) occupies the anterior wall of the central sulcus and, near the midline, also part of the crown of the gyrus; it is agranular, with the giant Betz cells in layer V, whose axons take part in the corticospinal tract. In front of it, the gyrus is already premotor cortex (area 6).',
+  'Comando motor voluntário, organizado de forma somatotópica (homúnculo motor). Entre as zonas do pé, da mão e da boca há outras, ligadas ao planejamento da ação e aos movimentos do tronco do corpo. O córtex motor primário (área 4) ocupa a parede anterior do sulco central e, perto da linha média, também parte da coroa do giro; é agranular, com as gigantes células de Betz na camada V, cujos axônios participam do trato corticoespinhal. À frente dele, o giro já é córtex pré-motor (área 6).':
+    'Voluntary motor command, organised somatotopically (the motor homunculus). Between the zones of the foot, the hand and the mouth there are others, linked to action planning and to the movements of the trunk. The primary motor cortex (area 4) occupies the anterior wall of the central sulcus and, near the midline, also part of the crown of the gyrus; it is agranular, with the giant Betz cells in layer V, whose axons take part in the corticospinal tract. In front of it, the gyrus is already premotor cortex (area 6).',
   'Lóbulo paracentral':
     'Paracentral lobule',
-  'Continuação medial dos giros pré e pós-central: motora na frente e sensitiva atrás. Controle motor e sensitivo dos membros inferiores e controle voluntário da bexiga.':
-    'Medial continuation of the pre- and postcentral gyri: motor in front and sensory behind. Motor and sensory control of the lower limbs and voluntary control of the bladder.',
+  'Continuação medial dos giros pré e pós-central: motora na frente e sensitiva atrás. Controle motor e sensitivo dos membros inferiores e dos músculos do assoalho pélvico, que ajudam a segurar a urina.':
+    'Medial continuation of the pre- and postcentral gyri: motor in front and sensory behind. Motor and sensory control of the lower limbs and of the pelvic floor muscles, which help to hold urine.',
   'Polo frontal':
     'Frontal pole',
   'O ponto mais anterior do cérebro: metacognição, raciocínio abstrato e manter múltiplos objetivos simultaneamente.':
@@ -318,12 +318,12 @@ export const EN = {
     'Mental imagery, autobiographical episodic memory and self-awareness; a central node of the default mode network.',
   'Giro temporal superior':
     'Superior temporal gyrus',
-  'Córtex auditivo associativo; no hemisfério dominante contém a área de Wernicke (compreensão da linguagem).':
-    'Auditory association cortex; in the dominant hemisphere it contains Wernicke\'s area (language comprehension).',
+  'Córtex auditivo associativo. No hemisfério dominante, a parte de trás é a área de Wernicke, ligada por tradição à compreensão da linguagem; estudos recentes lhe dão um papel maior na produção da fala.':
+    'Auditory association cortex. In the dominant hemisphere, its back part is Wernicke\'s area, traditionally linked to language comprehension; recent studies give it a larger role in speech production.',
   'Giro temporal médio':
     'Middle temporal gyrus',
-  'Memória semântica, reconhecimento de palavras e processamento de movimento visual (área MT/V5 em sua porção posterior).':
-    'Semantic memory, word recognition and visual motion processing (area MT/V5 in its posterior part).',
+  'Memória semântica e compreensão de palavras. Atrás dele, perto do lobo occipital, fica a área MT/V5, do movimento visual.':
+    'Semantic memory and word comprehension. Behind it, near the occipital lobe, lies area MT/V5, for visual motion.',
   'Giro temporal inferior':
     'Inferior temporal gyrus',
   'Final da via visual ventral ("o quê?"): reconhecimento de objetos e formas complexas.':
@@ -358,8 +358,8 @@ export const EN = {
     'Visual association cortex: recognition of shapes and objects (lateral occipital complex).',
   'Giro lingual':
     'Lingual gyrus',
-  'Processamento visual de letras, cores e cenas; contém parte do V1 abaixo do sulco calcarino.':
-    'Visual processing of letters, colours and scenes; contains part of V1 below the calcarine sulcus.',
+  'Visão da metade superior do campo visual: contém parte do V1, abaixo do sulco calcarino, e outras áreas visuais. Participa também da leitura.':
+    'Vision of the upper half of the visual field: contains part of V1, below the calcarine sulcus, and other visual areas. It also takes part in reading.',
   'Cúneo':
     'Cuneus',
   'Processamento visual básico do campo visual inferior.':
@@ -386,8 +386,8 @@ export const EN = {
     'Includes the retrosplenial cortex: spatial navigation and episodic memory.',
   'Tálamo':
     'Thalamus',
-  'Estação de retransmissão de quase toda informação sensorial (exceto olfato) a caminho do córtex, além de regular sono, vigília e atenção.':
-    'Relay station for almost all sensory information (except smell) on its way to the cortex; it also regulates sleep, wakefulness and attention.',
+  'Estação de retransmissão de quase toda a informação sensorial a caminho do córtex (a do olfato chega a ele sem passar antes pelo tálamo). Também regula o sono, a vigília e a atenção.':
+    'Relay station for almost all sensory information on its way to the cortex (that of smell gets there without passing through the thalamus first). It also regulates sleep, wakefulness and attention.',
   'Núcleo caudado':
     'Caudate nucleus',
   'Parte do estriado (núcleos da base): aprendizado de objetivos, controle de movimentos e cognição. Composto na maior parte (~89% no ser humano) por neurônios espinhosos médios.':
@@ -418,8 +418,8 @@ export const EN = {
     'A FreeSurfer label for a set that MRI does not separate; the name is misleading, because part of it is midbrain. Includes the hypothalamus (homeostasis, hormones, hunger, temperature) with the mammillary bodies, the subthalamic nucleus, the zona incerta, the geniculate bodies, the substantia nigra, the red nucleus and the cerebral peduncle, which is white matter.',
   'Córtex cerebelar':
     'Cerebellar cortex',
-  'Coordenação motora fina, equilíbrio, aprendizagem motora e temporização. Contém cerca de 80% de todos os neurônios do encéfalo (~69 bilhões, quase todos células granulares).':
-    'Fine motor coordination, balance, motor learning and timing. Contains about 80% of all the neurons in the brain (~69 billion, nearly all granule cells).',
+  'Coordenação motora fina, equilíbrio, aprendizagem motora e temporização. O lobo posterior participa também da cognição e da regulação das emoções. Contém cerca de 80% de todos os neurônios do encéfalo (~69 bilhões, quase todos células granulares).':
+    'Fine motor coordination, balance, motor learning and timing. The posterior lobe also takes part in cognition and in the regulation of emotions. Contains about 80% of all the neurons in the brain (~69 billion, nearly all granule cells).',
   'Substância branca do cerebelo':
     'Cerebellar white matter',
   'Árvore da vida (arbor vitae): fibras de entrada (musgosas e trepadeiras) e saída do cerebelo.':
@@ -454,16 +454,16 @@ export const EN = {
     'Connects the premotor and supplementary motor areas of the two hemispheres.',
   'Corpo caloso — tronco central':
     'Corpus callosum — central body',
-  'Conecta os córtices motor e somatossensorial dos dois hemisférios.':
-    'Connects the motor and somatosensory cortices of the two hemispheres.',
+  'Conecta os córtices pré-motor e motor primário dos dois hemisférios.':
+    'Connects the premotor and primary motor cortices of the two hemispheres.',
   'Corpo caloso — tronco posterior':
     'Corpus callosum — posterior body',
-  'Conecta áreas parietais e temporais posteriores.':
-    'Connects posterior parietal and temporal areas.',
+  'Conecta os córtices motor primário, somatossensorial e parietal dos dois hemisférios.':
+    'Connects the primary motor, somatosensory and parietal cortices of the two hemispheres.',
   'Corpo caloso — esplênio':
     'Corpus callosum — splenium',
-  'Conecta os lobos occipitais e temporais: informação visual entre os hemisférios.':
-    'Connects the occipital and temporal lobes: visual information between the hemispheres.',
+  'Conecta os lobos occipitais, temporais e parietais: entre outras, a informação visual dos dois hemisférios.':
+    'Connects the occipital, temporal and parietal lobes: among other things, the visual information of the two hemispheres.',
   'Hemisfério esquerdo':
     'Left hemisphere',
   'Hemisfério direito':
@@ -688,8 +688,8 @@ export const EN = {
     'Mossy fibres, climbing fibres and Purkinje axons.',
   'Estriado — matriz e estriossomas':
     'Striatum — matrix and striosomes',
-  'Sem camadas. A maioria dos neurônios são espinhosos médios (GABA): ~89% no ser humano. Dividem-se nas vias direta (D1) e indireta (D2).':
-    'No layers. Most neurons are medium spiny neurons (GABA): ~89% in humans. They split into the direct (D1) and indirect (D2) pathways.',
+  'Sem camadas. A maioria dos neurônios são espinhosos médios (GABA): ~89% no ser humano. Dividem-se nas vias direta (D1) e indireta (D2). Os interneurônios colinérgicos gigantes são só 1 a 2% das células, mas estão entre as maiores.':
+    'No layers. Most neurons are medium spiny neurons (GABA): ~89% in humans. They split into the direct (D1) and indirect (D2) pathways. The giant cholinergic interneurons are only 1 to 2% of the cells, but they are among the largest.',
   'Neurópilo estriatal':
     'Striatal neuropil',
   'Feixes de fibras cortico-estriatais atravessam o tecido (aparência "estriada").':
@@ -1186,8 +1186,8 @@ export const EN = {
     'It surrounds the cerebral aqueduct. It modulates pain through descending pathways sensitive to opioids and organises defensive responses, vocalisation and adjustments of blood pressure and breathing.',
   'Núcleo dorsal da rafe':
     'Dorsal raphe nucleus',
-  'O maior grupo de neurônios de serotonina do encéfalo, com ~165 mil deles no ser humano. Projeta a quase todo o prosencéfalo e participa da regulação do sono e da vigília, do humor e do controle dos impulsos.':
-    'The largest group of serotonin neurons in the brain, with ~165,000 of them in humans. It projects to almost the whole forebrain and takes part in the regulation of sleep and wakefulness, mood and impulse control.',
+  'O maior grupo de neurônios de serotonina do encéfalo, com ~165 mil deles no ser humano. Projeta a quase todo o prosencéfalo e participa da regulação do sono e da vigília, do humor, do aprendizado e da memória.':
+    'The largest group of serotonin neurons in the brain, with ~165,000 of them in humans. It projects to almost the whole forebrain and takes part in the regulation of sleep and wakefulness, mood, learning and memory.',
   'Núcleo mediano da rafe':
     'Median raphe nucleus',
   'Neurônios de serotonina, de glutamato e de GABA que projetam sobretudo ao hipocampo e ao septo, onde influenciam o ritmo teta e a memória.':
